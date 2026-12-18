@@ -89,7 +89,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, 
           {progress !== undefined ? (
             <ProgressBar value={progress} style={{ marginTop: 8, marginBottom: 4 }} />
           ) : subtitle(entry, showSize, showModified) ? (
-            <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
+            <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>
               {subtitle(entry, showSize, showModified)}
             </Text>
           ) : null}
