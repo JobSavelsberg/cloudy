@@ -6,7 +6,7 @@ Items are roughly in priority order.
 
 - [ ] Try restore and permanent delete from the trash bin on the real server (listing is verified; restore was only tested in demo mode and unit tests)
 - [ ] Try Move to / Copy to between two spaces on the real server (done as COPY + DELETE)
-- [ ] Settings screen: more options. Done: the screen (avatar menu), saved file colours/size/date and sort order. Still to add: grid/list (still per session), default space to open, theme (system/light/dark, wallpaper colours on/off), thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
+- [ ] Settings screen: more options. Done: the screen (avatar menu), saved file colours/size/date and sort order. Still to add: grid/list (still per session), default space to open, wallpaper colours on/off, thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
 - [ ] Downloaded files: mark an outdated copy (older etag) differently, and add "Remove download" to the file menu. Done: the checkmark on files with a local copy
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope
