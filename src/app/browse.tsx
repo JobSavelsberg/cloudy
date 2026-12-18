@@ -484,7 +484,8 @@ function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
-  crumbScroll: { height: 44, flexShrink: 0 },
+  // ScrollView defaults to flexGrow: 1, which would let the bar soak up free space in short folders.
+  crumbScroll: { height: 44, flexGrow: 0, flexShrink: 0 },
   crumbContent: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   crumbHome: { padding: 6 },
   crumbSegment: { flexDirection: 'row', alignItems: 'center' },
