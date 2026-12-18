@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { fileColor, fileIcon, formatDate, formatSize } from '@/lib/format';
 import type { Entry, ImageSource } from '@/lib/types';
 import { IconButton } from '@/ui/buttons';
-import { ProgressBar } from '@/ui/misc';
+import { ProgressRing } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
@@ -14,6 +14,8 @@ type Props = {
   thumb: ImageSource | null;
   /** Download progress 0..1 while the file is being fetched for opening. */
   progress?: number;
+  /** Already downloaded to this device. */
+  downloaded?: boolean;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
   showColor?: boolean;
@@ -21,7 +23,25 @@ type Props = {
   showModified?: boolean;
 };
 
-export function Thumb({ entry, thumb, size, radius, colorized }: { entry: Entry; thumb: ImageSource | null; size: number; radius: number; colorized: boolean }) {
+export function Thumb({
+  entry,
+  thumb,
+  size,
+  radius,
+  colorized,
+  progress,
+  downloaded,
+}: {
+  entry: Entry;
+  thumb: ImageSource | null;
+  size: number;
+  radius: number;
+  colorized: boolean;
+  /** 0..1 while downloading: a ring over the thumbnail. */
+  progress?: number;
+  /** Already on the device: a small check badge in the corner. */
+  downloaded?: boolean;
+}) {
   const colors = useColors();
   const [failed, setFailed] = useState(false);
   const folder = entry.isDir;
@@ -31,32 +51,54 @@ export function Thumb({ entry, thumb, size, radius, colorized }: { entry: Entry;
     : colorized
       ? (fileColor(entry.name, entry.mime) ?? colors.onSurfaceVariant)
       : colors.onSurfaceVariant;
+  const large = size >= 80;
+  const badge = large ? 24 : 16;
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-        overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: folder ? colors.secondaryContainer : colors.surfaceContainerHighest,
-      }}
-    >
-      <Icon
-        name={fileIcon(entry.name, entry.mime, entry.isDir)}
-        size={size >= 80 ? 40 : 24}
-        color={iconColor}
-      />
-      {showImage ? (
-        <Image
-          source={thumb}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          recyclingKey={entry.path}
-          onError={() => setFailed(true)}
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: radius,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: folder ? colors.secondaryContainer : colors.surfaceContainerHighest,
+        }}
+      >
+        <Icon
+          name={fileIcon(entry.name, entry.mime, entry.isDir)}
+          size={size >= 80 ? 40 : 24}
+          color={iconColor}
         />
+        {showImage ? (
+          <Image
+            source={thumb}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            recyclingKey={entry.path}
+            onError={() => setFailed(true)}
+          />
+        ) : null}
+        {progress !== undefined ? (
+          // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes
+          <View style={[StyleSheet.absoluteFill, styles.scrim]}>
+            <ProgressRing value={progress} size={large ? 56 : 26} stroke={large ? 4 : 2.5} color="#fff" trackColor="rgba(255,255,255,0.3)" />
+          </View>
+        ) : null}
+      </View>
+      {downloaded && progress === undefined ? (
+        <View
+          style={[
+            styles.badge,
+            { width: badge + 4, height: badge + 4, borderRadius: badge / 2 + 2, backgroundColor: colors.surface },
+            large ? { right: 6, bottom: 6 } : { right: -5, bottom: -5 },
+          ]}
+          accessibilityLabel="Downloaded"
+        >
+          <Icon name="check-circle" size={badge} color={colors.primary} />
+        </View>
       ) : null}
     </View>
   );
@@ -69,7 +111,7 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, onMenu, showColor = true, showSize = true, showModified = true }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, showColor = true, showSize = true, showModified = true }: Props) {
   const colors = useColors();
   return (
     <View style={styles.row}>
@@ -81,14 +123,12 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, 
         accessibilityRole="button"
         accessibilityLabel={entry.name}
       >
-        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} />
+        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} progress={progress} downloaded={downloaded} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
           </Text>
-          {progress !== undefined ? (
-            <ProgressBar value={progress} style={{ marginTop: 8, marginBottom: 4 }} />
-          ) : subtitle(entry, showSize, showModified) ? (
+          {subtitle(entry, showSize, showModified) ? (
             <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>
               {subtitle(entry, showSize, showModified)}
             </Text>
@@ -100,7 +140,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, 
   );
 });
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress, onMenu, width, showColor = true }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, width, showColor = true }: Props & { width: number }) {
   const colors = useColors();
   return (
     <View style={[styles.tile, { width, backgroundColor: colors.surfaceContainerLow }]}>
@@ -117,8 +157,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress
           </Text>
         </View>
         <View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} />
-          {progress !== undefined ? <ProgressBar value={progress} style={{ marginTop: 8 }} /> : null}
+          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} progress={progress} downloaded={downloaded} />
         </View>
       </Pressable>
       {onMenu ? (
@@ -137,4 +176,6 @@ const styles = StyleSheet.create({
   tile: { borderRadius: 16, overflow: 'hidden' },
   tileHead: { flexDirection: 'row', alignItems: 'center', height: 44 },
   tileMenuOverlay: { position: 'absolute', top: 0, right: 0 },
+  scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
+  badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
 });

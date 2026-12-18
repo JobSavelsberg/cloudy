@@ -130,10 +130,20 @@ export class OpenCloudClient implements Client {
     };
   }
 
-  async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+  /** Where a download of this version of the file goes; the etag in the path drops stale copies. */
+  private cached(entry: Entry): { dir: Directory; file: File; complete: boolean } {
     const dir = new Directory(Paths.cache, 'files', cacheSafe(entry.fileId || entry.path), cacheSafe(entry.etag));
-    const target = new File(dir, entry.name);
-    if (target.exists && (entry.size === 0 || target.size === entry.size)) return target.uri;
+    const file = new File(dir, entry.name);
+    return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
+  }
+
+  isDownloaded(_drive: Drive, entry: Entry): boolean {
+    return !entry.isDir && this.cached(entry).complete;
+  }
+
+  async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+    const { dir, file: target, complete } = this.cached(entry);
+    if (complete) return target.uri;
 
     dir.create({ intermediates: true, idempotent: true });
     const token = await this.tokens.getToken();

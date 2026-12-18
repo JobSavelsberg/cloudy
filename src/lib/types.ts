@@ -78,6 +78,8 @@ export interface Client {
   spaceImage(drive: Drive, size: number): ImageSource | null;
   /** Downloads a file into the app cache and returns its local URI. */
   download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;
+  /** Whether this version of the file is already on the device, from an earlier download. */
+  isDownloaded(drive: Drive, entry: Entry): boolean;
   upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress): Promise<void>;
   mkdir(drive: Drive, path: string): Promise<void>;
   rename(drive: Drive, entry: Entry, newName: string): Promise<void>;
