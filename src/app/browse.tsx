@@ -9,7 +9,7 @@ import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { cachedDrives, errorMessage, notifyChanged, useDrives, useListing } from '@/lib/data';
 import { fileIcon, formatDate, formatSize } from '@/lib/format';
-import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
+import { baseName, invalidNameReason, joinPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
 import { useUploads } from '@/lib/uploads';
 import { UploadBar } from '@/components/UploadBar';
@@ -79,8 +79,29 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const title = isRoot ? drive.name : baseName(path);
-  const subtitle = isRoot ? undefined : [drive.name, ...parentPath(path).split('/').filter(Boolean)].join(' / ');
   const canCreate = !(drive.type === 'virtual' && isRoot);
+
+  // Clickable breadcrumb shown in AppBar subtitle when inside a subfolder.
+  const breadcrumb = isRoot ? undefined : (() => {
+    const segments = path.split('/').filter(Boolean);
+    // ancestors = everything except the last segment (which is the title)
+    const ancestors = segments.slice(0, -1);
+    const items: React.ReactNode[] = [
+      <Pressable key="root" onPress={() => setPathStack(['/'])} hitSlop={4}>
+        <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{drive.name}</Text>
+      </Pressable>,
+    ];
+    ancestors.forEach((seg, i) => {
+      const segPath = '/' + segments.slice(0, i + 1).join('/');
+      items.push(
+        <Text key={`sep-${i}`} variant="bodyMedium" color={colors.onSurfaceVariant}> / </Text>,
+        <Pressable key={segPath} onPress={() => setPathStack([segPath])} hitSlop={4}>
+          <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{seg}</Text>
+        </Pressable>,
+      );
+    });
+    return items;
+  })();
 
   const columns = Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
@@ -284,7 +305,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
       ) : (
         <AppBar
           title={title}
-          subtitle={subtitle}
+          subtitle={breadcrumb}
           onBack={goBack}
           actions={
             <>

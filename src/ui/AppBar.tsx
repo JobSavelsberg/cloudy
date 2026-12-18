@@ -15,7 +15,7 @@ export function AppBar({
   backIcon = 'arrow-left',
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   onBack?: () => void;
   actions?: ReactNode;
   backIcon?: 'arrow-left' | 'close';
@@ -35,9 +35,13 @@ export function AppBar({
             {title}
           </Text>
           {subtitle ? (
-            <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1}>
-              {subtitle}
-            </Text>
+            typeof subtitle === 'string' ? (
+              <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : (
+              <View style={styles.subtitleRow}>{subtitle}</View>
+            )
           ) : null}
         </View>
         <View style={styles.actions}>{actions}</View>
@@ -50,5 +54,6 @@ const styles = StyleSheet.create({
   bar: { zIndex: 1 },
   row: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   titles: { flex: 1, marginLeft: 4, justifyContent: 'center' },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   actions: { flexDirection: 'row', alignItems: 'center' },
 });
