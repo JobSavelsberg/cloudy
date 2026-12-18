@@ -15,6 +15,9 @@ Items are roughly in priority order.
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
 - [ ] Silence the dev-only "multiple URI schemes" warning from Expo Router (`cloudy` and `oc`), or move the `oc` scheme into a config plugin
 - [ ] Extend tests to `useSearch` / data store and `OpenCloudClient` (needs a fetch mock)
+- [ ] Slightly more compact layout, especially the list view (smaller rows and padding, more items per screen)
+- [ ] Coloured folders — pick a colour per folder (OpenCloud has no folder colours, so save them on the device per drive+path, or as a tag so they sync)
+- [ ] Move files and folders by dragging them onto a folder (or a breadcrumb), as a quicker way than Move to
 
 ## Web app features to bring over
 
