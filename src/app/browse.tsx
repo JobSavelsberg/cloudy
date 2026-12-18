@@ -239,24 +239,26 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   return (
     <View style={{ flex: 1 }}>
       {searchOpen ? (
-        <View style={[styles.searchTopBar, { paddingTop: insets.top, backgroundColor: colors.surface }]}>
-          <IconButton icon="arrow-left" label="Close search" onPress={goBack} color={colors.onSurface} />
-          <TextInput
-            style={[styles.searchInput, { color: colors.onSurface as string }]}
-            placeholder={`Search in ${isRoot ? drive.name : baseName(path)}`}
-            placeholderTextColor={colors.onSurfaceVariant as string}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            autoFocus
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 ? (
-            <IconButton icon="close" label="Clear" onPress={() => setSearchQuery('')} color={colors.onSurface} />
-          ) : (
-            <View style={{ width: 48 }} />
-          )}
+        <View style={{ paddingTop: insets.top, backgroundColor: colors.surface }}>
+          <View style={styles.searchTopBar}>
+            <IconButton icon="arrow-left" label="Close search" onPress={goBack} color={colors.onSurface} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.onSurface as string }]}
+              placeholder={`Search in ${isRoot ? drive.name : baseName(path)}`}
+              placeholderTextColor={colors.onSurfaceVariant as string}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 ? (
+              <IconButton icon="close" label="Clear" onPress={() => setSearchQuery('')} color={colors.onSurface} />
+            ) : (
+              <View style={{ width: 48 }} />
+            )}
+          </View>
         </View>
       ) : (
         <AppBar
