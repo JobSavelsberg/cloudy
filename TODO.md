@@ -4,7 +4,6 @@ Items are roughly in priority order.
 
 ## Backlog
 
-- [ ] Rethink the home screen — with only a Personal space it is an extra tap on every launch; consider opening Personal directly and moving spaces/shared/account elsewhere
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Test real OIDC login against a real server — verify refresh_token is returned for offline_access scope
 - [ ] Test downloads (File.createDownloadTask) and opening files on a real device
@@ -12,6 +11,26 @@ Items are roughly in priority order.
 - [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
 - [ ] Thumbnails with expired token — cached listings render thumbnails with `currentToken()` before the listing refresh renews it; check if they reload after token refresh, else retry thumbnails once the token is fresh
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
-- [ ] Check whether /graph/v1.0/me/drives lists the virtual "Shares" drive on the real server
 - [ ] If official OpenCloud app is installed, Android shows oc:// chooser on login — document workaround in README
 - [ ] Extend tests to `useSearch` / data store and `OpenCloudClient` (needs a fetch mock)
+
+## Web app features to bring over
+
+From the OpenCloud web UI; most useful first.
+
+- [ ] Move to / Copy to — folder picker (reuse the "Save to" screen's folder list), then WebDAV `MOVE` / `COPY`; allow moving across spaces
+- [ ] Download to device — save a file to Downloads (Storage Access Framework / MediaStore) instead of only opening or sharing it; folders as a zip via the server's archiver
+- [ ] Deleted files (trash bin) — list a space's trash, restore and permanently delete (`/dav/spaces/trash-bin/{driveId}`)
+- [ ] Multi-select — long-press to select, then bulk download, copy, move, favourite and delete; show a selection summary (files, folders, total size)
+- [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
+- [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry
+- [ ] Share with people — invite users/groups to a file or folder (Graph `invite`) and see who it is shared with
+- [ ] Shared by me — list what I've shared, next to "Shared with me"
+- [ ] Details sheet — preview, last modified (with time), owner, size, and for folders the item count ("3 items: 2 files, 1 folder")
+- [ ] Sort options — name, modified, size; ascending/descending (web has an A–Z dropdown)
+- [ ] Folder summary footer — "22 items, 2.2 GB (4 files, 18 folders)" under the listing
+- [ ] Spaces in the switcher show their own quota, and spaces can be opened from search results' location
+- [ ] Activities — per-item timeline ("added X to Accounts") from the Graph activities API
+- [ ] Tags — view and edit tags on a file or folder; search by tag
+- [ ] New text file — create an empty `.txt`/`.md` from the "New" menu
+- [ ] Notifications — show server notifications (e.g. a new share received)
