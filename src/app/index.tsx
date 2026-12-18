@@ -10,6 +10,7 @@ import { clearCaches, useDrives } from '@/lib/data';
 import { driveIcon, formatSize } from '@/lib/format';
 import { usePendingShare } from '@/lib/share';
 import type { Client, Drive } from '@/lib/types';
+import { IconButton } from '@/ui/buttons';
 import { Avatar, EmptyState, ProgressBar, Spinner } from '@/ui/misc';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -62,6 +63,7 @@ export default function Home() {
               {host}
             </Text>
           </View>
+          <IconButton icon="magnify" label="Search" onPress={() => router.push('/search')} />
           <Pressable onPress={() => setAccount(true)} accessibilityRole="button" accessibilityLabel="Account" hitSlop={8}>
             <Avatar name={user?.displayName ?? '?'} size={40} />
           </Pressable>

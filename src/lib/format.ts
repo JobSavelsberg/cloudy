@@ -68,6 +68,23 @@ const EXT_ICONS: Record<string, IconName> = {
   f3d: 'cube-outline',
 };
 
+export function fileColor(name: string, mime: string): string | null {
+  const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  if (ext === 'pdf') return '#EF5350';
+  if (ext === 'doc' || ext === 'docx' || ext === 'odt') return '#42A5F5';
+  if (ext === 'xls' || ext === 'xlsx' || ext === 'ods' || ext === 'csv') return '#66BB6A';
+  if (ext === 'ppt' || ext === 'pptx' || ext === 'odp') return '#FF7043';
+  if (ext === 'zip' || ext === 'gz' || ext === 'tgz' || ext === '7z' || ext === 'rar') return '#A1887F';
+  if (ext === 'md' || ext === 'txt') return '#90A4AE';
+  if (ext === 'js' || ext === 'ts' || ext === 'tsx' || ext === 'jsx' ||
+      ext === 'py' || ext === 'nix' || ext === 'json' ||
+      ext === 'yml' || ext === 'yaml' || ext === 'toml') return '#26A69A';
+  if (mime.startsWith('image/')) return '#AB47BC';
+  if (mime.startsWith('video/')) return '#EC407A';
+  if (mime.startsWith('audio/')) return '#FFA726';
+  return null;
+}
+
 export function fileIcon(name: string, mime: string, isDir: boolean): IconName {
   if (isDir) return 'folder';
   const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();

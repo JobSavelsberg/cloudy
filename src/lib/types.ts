@@ -46,6 +46,11 @@ export interface LocalFile {
 
 export type Progress = (fraction: number) => void;
 
+export interface SearchResult extends Entry {
+  /** The drive this result belongs to — matches Drive.id. */
+  driveId: string;
+}
+
 /** Everything the UI needs from a server. Implemented by OpenCloudClient and DemoClient. */
 export interface Client {
   readonly server: string;
@@ -53,6 +58,7 @@ export interface Client {
   me(): Promise<User>;
   drives(): Promise<Drive[]>;
   list(drive: Drive, path: string): Promise<Entry[]>;
+  search(query: string): Promise<SearchResult[]>;
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
   spaceImage(drive: Drive, size: number): ImageSource | null;
   /** Downloads a file into the app cache and returns its local URI. */

@@ -17,12 +17,15 @@ import { AppBar } from '@/ui/AppBar';
 import { Fab, IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
 import { PromptDialog } from '@/ui/PromptDialog';
-import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
+import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 // Remembered for the session, so the choice sticks while moving between folders.
 let preferGrid = false;
+let preferColors = true;
+let preferSize = true;
+let preferModified = true;
 
 type Dialog = { kind: 'mkdir' } | { kind: 'rename'; entry: Entry } | null;
 
@@ -53,9 +56,13 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
 
   const [grid, setGrid] = useState(preferGrid);
+  const [colorsOn, setColorsOn] = useState(preferColors);
+  const [sizeOn, setSizeOn] = useState(preferSize);
+  const [modifiedOn, setModifiedOn] = useState(preferModified);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<Entry | null>(null);
   const [addMenu, setAddMenu] = useState(false);
+  const [viewMenu, setViewMenu] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const isRoot = path === '/';
@@ -122,13 +129,22 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
   const validateNew = (exclude?: string) => (v: string) =>
     invalidNameReason(v) ?? (v.toLowerCase() !== exclude?.toLowerCase() && names.has(v.toLowerCase()) ? 'That name is already taken' : null);
 
+  const thumbs = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof client.thumbnail>>();
+    for (const e of entries ?? []) map.set(e.path, client.thumbnail(drive, e, THUMB_SIZE));
+    return map;
+  }, [client, drive, entries]);
+
   const renderItem = ({ item }: { item: Entry }) => {
     const props = {
       entry: item,
-      thumb: client.thumbnail(drive, item, THUMB_SIZE),
+      thumb: thumbs.get(item.path) ?? null,
       progress: progress[item.path],
       onPress,
       onMenu: setMenu,
+      showColor: colorsOn,
+      showSize: sizeOn,
+      showModified: modifiedOn,
     };
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
@@ -140,11 +156,15 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
         subtitle={subtitle}
         onBack={() => router.back()}
         actions={
-          <IconButton
-            icon={grid ? 'view-list-outline' : 'view-grid-outline'}
-            label={grid ? 'Show as list' : 'Show as grid'}
-            onPress={() => setGrid((g) => (preferGrid = !g))}
-          />
+          <>
+            <IconButton icon="magnify" label="Search" onPress={() => router.push('/search')} />
+            <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
+            <IconButton
+              icon={grid ? 'view-list-outline' : 'view-grid-outline'}
+              label={grid ? 'Show as list' : 'Show as grid'}
+              onPress={() => setGrid((g) => (preferGrid = !g))}
+            />
+          </>
         }
       />
 
@@ -190,6 +210,27 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
           </View>
         ) : null}
       </View>
+
+      <Sheet visible={viewMenu} onClose={() => setViewMenu(false)}>
+        <SheetToggle
+          icon="palette-outline"
+          label="Colour icons"
+          value={colorsOn}
+          onPress={() => setColorsOn((v) => (preferColors = !v))}
+        />
+        <SheetToggle
+          icon="information-outline"
+          label="Show file size"
+          value={sizeOn}
+          onPress={() => setSizeOn((v) => (preferSize = !v))}
+        />
+        <SheetToggle
+          icon="clock-outline"
+          label="Show date modified"
+          value={modifiedOn}
+          onPress={() => setModifiedOn((v) => (preferModified = !v))}
+        />
+      </Sheet>
 
       <Sheet visible={addMenu} onClose={() => setAddMenu(false)}>
         <SheetItem icon="upload-outline" label="Upload files" onPress={upload} />

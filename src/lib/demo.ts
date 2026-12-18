@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 
 import { DEMO_SERVER } from './config';
 import { baseName, joinPath, parentPath } from './paths';
-import type { Client, Drive, Entry, ImageSource, LocalFile, Progress, User } from './types';
+import type { Client, Drive, Entry, ImageSource, LocalFile, Progress, SearchResult, User } from './types';
 import { sortEntries } from './webdav';
 
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
@@ -160,6 +160,38 @@ export class DemoClient implements Client {
   async remove(drive: Drive, entry: Entry): Promise<void> {
     const node = find(drive, parentPath(entry.path));
     if (node?.children) delete node.children[entry.name];
+  }
+
+  async search(query: string): Promise<SearchResult[]> {
+    await sleep(300);
+    const q = query.toLowerCase();
+    const results: SearchResult[] = [];
+    for (const drive of DRIVES) {
+      const root = TREES[drive.id];
+      if (root?.children) collectMatches(drive.id, '/', root.children, q, results);
+    }
+    return results;
+  }
+}
+
+function collectMatches(driveId: string, dir: string, children: Record<string, Node>, q: string, out: SearchResult[]) {
+  for (const [name, node] of Object.entries(children)) {
+    const path = dir === '/' ? '/' + name : dir + '/' + name;
+    if (name.toLowerCase().includes(q)) {
+      out.push({
+        name,
+        path,
+        isDir: !!node.children,
+        size: node.size ?? 0,
+        modified: new Date(now - (node.ageDays ?? 1) * day),
+        mime: node.children ? 'inode/directory' : (node.mime ?? 'application/octet-stream'),
+        etag: String(node.ageDays),
+        fileId: `${driveId}:${path}`,
+        permissions: 'RDNVWCK',
+        driveId,
+      });
+    }
+    if (node.children) collectMatches(driveId, path, node.children, q, out);
   }
 }
 

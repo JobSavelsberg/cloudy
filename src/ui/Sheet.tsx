@@ -65,6 +65,35 @@ export function SheetItem({
   );
 }
 
+export function SheetToggle({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  value: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      android_ripple={{ color: colors.outlineVariant }}
+      style={styles.item}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+    >
+      <Icon name={icon} color={colors.onSurfaceVariant} />
+      <Text variant="bodyLarge" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      {value ? <Icon name="check" color={colors.primary} /> : <View style={{ width: 24 }} />}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   anchor: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8 },

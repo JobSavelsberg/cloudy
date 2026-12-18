@@ -11,7 +11,7 @@ import {
   type Progress,
   type User,
 } from './types';
-import { PROPFIND_BODY, parseListing, sortEntries } from './webdav';
+import { PROPFIND_BODY, parseListing, parseSearchResults, searchBody, sortEntries } from './webdav';
 
 export interface TokenSource {
   /** Returns a valid access token, refreshing it first if needed (or if `force`). */
@@ -202,5 +202,14 @@ export class OpenCloudClient implements Client {
 
   async remove(drive: Drive, entry: Entry): Promise<void> {
     await this.request(this.davUrl(drive, entry.path), { method: 'DELETE' });
+  }
+
+  async search(query: string): Promise<import('./types').SearchResult[]> {
+    const res = await this.request(`${this.server}/dav/spaces`, {
+      method: 'REPORT',
+      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+      body: searchBody(query),
+    });
+    return parseSearchResults(await res.text());
   }
 }

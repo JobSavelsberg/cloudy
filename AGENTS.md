@@ -48,6 +48,33 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## OpenCloud search API
+
+Search uses a WebDAV `REPORT` to `{server}/dav/spaces` (global, all spaces at once):
+
+```
+REPORT /dav/spaces   Content-Type: application/xml
+<oc:search-files xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
+  <d:prop>...</d:prop>
+  <oc:search>
+    <oc:pattern>(name:"*query*" OR content:"query")</oc:pattern>
+    <oc:limit>50</oc:limit>
+  </oc:search>
+</oc:search-files>
+```
+
+Response is 207 Multi-Status with the same structure as a PROPFIND listing. Each `d:href` is
+`/dav/spaces/{driveId}/path/to/file` — the driveId segment matches `Drive.id` from the Graph API.
+Full-text search (content:) works because the server runs Apache Tika for extraction.
+See `src/lib/webdav.ts` (`searchBody`, `parseSearchResults`) and `src/lib/types.ts` (`SearchResult`).
+
+## React Compiler setState rule
+
+`setState` calls inside `useEffect` bodies are flagged by the lint rule `react-hooks/set-state-in-effect`.
+Only call setState inside async callbacks (setTimeout, Promise.then) — never synchronously in the
+effect body itself. If you need to "reset" state when a dependency changes, derive it in render from
+the dependency value directly instead of resetting via setState.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

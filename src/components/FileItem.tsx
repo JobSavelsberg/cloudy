@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { fileIcon, formatDate, formatSize } from '@/lib/format';
+import { fileColor, fileIcon, formatDate, formatSize } from '@/lib/format';
 import type { Entry, ImageSource } from '@/lib/types';
 import { IconButton } from '@/ui/buttons';
 import { ProgressBar } from '@/ui/misc';
@@ -16,13 +16,21 @@ type Props = {
   progress?: number;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
+  showColor?: boolean;
+  showSize?: boolean;
+  showModified?: boolean;
 };
 
-function Thumb({ entry, thumb, size, radius }: { entry: Entry; thumb: ImageSource | null; size: number; radius: number }) {
+function Thumb({ entry, thumb, size, radius, colorized }: { entry: Entry; thumb: ImageSource | null; size: number; radius: number; colorized: boolean }) {
   const colors = useColors();
   const [failed, setFailed] = useState(false);
   const folder = entry.isDir;
   const showImage = thumb && !failed;
+  const iconColor = folder
+    ? colors.onSecondaryContainer
+    : colorized
+      ? (fileColor(entry.name, entry.mime) ?? colors.onSurfaceVariant)
+      : colors.onSurfaceVariant;
   return (
     <View
       style={{
@@ -38,7 +46,7 @@ function Thumb({ entry, thumb, size, radius }: { entry: Entry; thumb: ImageSourc
       <Icon
         name={fileIcon(entry.name, entry.mime, entry.isDir)}
         size={size >= 80 ? 40 : 24}
-        color={folder ? colors.onSecondaryContainer : colors.onSurfaceVariant}
+        color={iconColor}
       />
       {showImage ? (
         <Image
@@ -54,42 +62,45 @@ function Thumb({ entry, thumb, size, radius }: { entry: Entry; thumb: ImageSourc
   );
 }
 
-function subtitle(entry: Entry): string {
-  const date = formatDate(entry.modified);
+function subtitle(entry: Entry, showSize: boolean, showModified: boolean): string {
+  const date = showModified ? formatDate(entry.modified) : '';
   if (entry.isDir) return date;
+  if (!showSize) return date;
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, onMenu }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, onMenu, showColor = true, showSize = true, showModified = true }: Props) {
   const colors = useColors();
   return (
-    <Pressable
-      onPress={() => onPress(entry)}
-      onLongPress={onMenu ? () => onMenu(entry) : undefined}
-      android_ripple={{ color: colors.outlineVariant }}
-      style={styles.row}
-      accessibilityRole="button"
-      accessibilityLabel={entry.name}
-    >
-      <Thumb entry={entry} thumb={thumb} size={40} radius={entry.isDir ? 12 : 8} />
-      <View style={styles.rowText}>
-        <Text variant="bodyLarge" numberOfLines={1}>
-          {entry.name}
-        </Text>
-        {progress !== undefined ? (
-          <ProgressBar value={progress} style={{ marginTop: 8, marginBottom: 4 }} />
-        ) : (
-          <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
-            {subtitle(entry)}
+    <View style={styles.row}>
+      <Pressable
+        onPress={() => onPress(entry)}
+        onLongPress={onMenu ? () => onMenu(entry) : undefined}
+        android_ripple={{ color: colors.outlineVariant }}
+        style={styles.rowPressable}
+        accessibilityRole="button"
+        accessibilityLabel={entry.name}
+      >
+        <Thumb entry={entry} thumb={thumb} size={40} radius={entry.isDir ? 12 : 8} colorized={showColor} />
+        <View style={styles.rowText}>
+          <Text variant="bodyLarge" numberOfLines={1}>
+            {entry.name}
           </Text>
-        )}
-      </View>
+          {progress !== undefined ? (
+            <ProgressBar value={progress} style={{ marginTop: 8, marginBottom: 4 }} />
+          ) : subtitle(entry, showSize, showModified) ? (
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
+              {subtitle(entry, showSize, showModified)}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
       {onMenu ? <IconButton icon="dots-vertical" label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} /> : null}
-    </Pressable>
+    </View>
   );
 });
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress, onMenu, width }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress, onMenu, width, showColor = true }: Props & { width: number }) {
   const colors = useColors();
   return (
     <View style={[styles.tile, { width, backgroundColor: colors.surfaceContainerLow }]}>
@@ -101,23 +112,29 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress
         accessibilityLabel={entry.name}
       >
         <View style={styles.tileHead}>
-          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: 12 }}>
+          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: 12, marginRight: onMenu ? 48 : 12 }}>
             {entry.name}
           </Text>
-          {onMenu ? <IconButton icon="dots-vertical" size={20} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} /> : null}
         </View>
         <View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} />
+          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} />
           {progress !== undefined ? <ProgressBar value={progress} style={{ marginTop: 8 }} /> : null}
         </View>
       </Pressable>
+      {onMenu ? (
+        <View style={styles.tileMenuOverlay} pointerEvents="box-none">
+          <IconButton icon="dots-vertical" size={20} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
+        </View>
+      ) : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingLeft: 16, paddingRight: 4, gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingRight: 4 },
+  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 16 },
   rowText: { flex: 1, justifyContent: 'center' },
   tile: { borderRadius: 16, overflow: 'hidden' },
   tileHead: { flexDirection: 'row', alignItems: 'center', height: 44 },
+  tileMenuOverlay: { position: 'absolute', top: 0, right: 0 },
 });
