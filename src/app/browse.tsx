@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -272,7 +272,16 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
               </>
             }
           />
-          <BreadcrumbBar drive={drive} path={path} onNavigate={(p) => setPathStack([p])} />
+          <BreadcrumbBar
+            drive={drive}
+            path={path}
+            onNavigate={(p) =>
+              setPathStack((stack) => {
+                const i = stack.indexOf(p);
+                return i >= 0 ? stack.slice(0, i + 1) : [p];
+              })
+            }
+          />
         </>
       )}
 
@@ -420,6 +429,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
 function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string; onNavigate: (p: string) => void }) {
   const colors = useColors();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const segments = path.split('/').filter(Boolean);
   // crumbs = drive root + each path segment; last one is current (chip, not tappable)
   const crumbs = [
@@ -432,12 +442,14 @@ function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string
 
   return (
     <ScrollView
+      ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.crumbScroll}
       contentContainerStyle={styles.crumbContent}
+      onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
     >
-      <Pressable onPress={() => router.back()} style={styles.crumbHome} accessibilityLabel="Home">
+      <Pressable onPress={() => router.dismissTo('/')} style={styles.crumbHome} accessibilityRole="button" accessibilityLabel="Home">
         <Icon name="home-outline" size={16} color={colors.onSurfaceVariant} />
       </Pressable>
       {crumbs.map(({ label, targetPath }, i) => (
