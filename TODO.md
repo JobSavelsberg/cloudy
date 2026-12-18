@@ -9,7 +9,7 @@ Items are roughly in priority order.
 - [ ] Settings screen (from the avatar sheet) — saved preferences that survive a restart: today the view options (grid/list, file colours, size, date) live in memory and reset when the app closes. Also: default sort and filter, default space to open, theme (system/light/dark, wallpaper colours on/off), thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
 - [ ] Show which files are downloaded — like the official OpenCloud app, mark files in the list that already have a local copy (the cache in `Paths.cache/files/{fileId}/{etag}`), so they open instantly; distinguish an outdated copy (older etag) and add a way to clear downloaded files
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
-- [ ] Test real OIDC login against a real server — verify refresh_token is returned for offline_access scope
+- [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope
 - [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
 - [ ] Thumbnails with expired token — cached listings render thumbnails with `currentToken()` before the listing refresh renews it; check if they reload after token refresh, else retry thumbnails once the token is fresh
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
