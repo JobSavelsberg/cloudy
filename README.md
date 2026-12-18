@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/github/license/JobSavelsberg/cloudy)](LICENSE)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-A clean, Material You Android client for [OpenCloud](https://opencloud.eu).
+A modern Android client for [OpenCloud](https://opencloud.eu), built with Material You.
 
 <img src="docs/screenshots.png" alt="Folder list, photo grid, file menu and spaces menu" />
 
@@ -16,6 +16,7 @@ A clean, Material You Android client for [OpenCloud](https://opencloud.eu).
 - Opens straight into your Personal space; switch to project Spaces or "Shared with me"
   from the avatar menu
 - Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
+- Sort by name, date or size and filter by type; a checkmark shows what's already on your phone
 - Search the current folder, or everything at once, including text inside documents
 - Tap a file to open it in any app on your phone; share it from the ⋮ menu
 - Upload files, create folders, rename, move or copy (also between spaces), delete
@@ -60,9 +61,10 @@ npm install
 npm run check          # typecheck + lint + unit tests (needs Node 26)
 npx expo start --web   # quick UI work in the browser, sign in with "demo"
 npx expo run:android   # build and run on a phone/emulator (needs the Android SDK)
+npm run e2e            # UI tests (Maestro) on a connected phone/emulator
 ```
 
-The app uses native modules (share intent, secure storage), so it runs in a development
+`nix develop` gives Node, the Android SDK and Maestro. The app uses native modules (share intent, secure storage), so it runs in a development
 build, not Expo Go. No Android SDK locally? `npx eas-cli build -p android --profile preview`
 builds an APK in Expo's cloud.
 
@@ -74,7 +76,7 @@ Native configuration lives in `app.json`.
 ```
 src/
   app/          screens (Expo Router): login, home (index), browse, search,
-                save (share target), trash
+                save (share target), trash, settings
   components/   app-specific UI: the folder view, file rows/tiles, folder picker,
                 move/copy dialog, upload progress bar
   lib/
@@ -84,6 +86,7 @@ src/
     demo.ts       in-memory fake server for "demo"
     data.ts       cached loading of spaces, folder listings and trash bins
     search.ts     debounced search hook
+    prefs.ts      saved settings; arrange.ts sorts and filters a listing
     trash.ts      restoring from the trash bin
     uploads.tsx   upload queue
     *.test.ts     unit tests (node --test)
@@ -109,7 +112,7 @@ Push a tag and GitHub Actions builds the APK and attaches it to a release:
 
 ```sh
 # bump "version" in package.json and app.json, and android.versionCode in app.json
-git tag v0.2.0 && git push && git push --tags
+git tag vX.Y.Z && git push && git push --tags
 ```
 
 Without signing secrets the APK is signed with a throwaway debug key, so a new build

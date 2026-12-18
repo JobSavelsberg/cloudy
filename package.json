@@ -51,6 +51,6 @@
     "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
   },
   "private": true,
-  "description": "A clean Android client for OpenCloud",
+  "description": "A modern Android client for OpenCloud",
   "license": "MIT"
 }

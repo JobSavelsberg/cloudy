@@ -7,7 +7,7 @@ Items are roughly in priority order.
 - [ ] Try restore and permanent delete from the trash bin on the real server (listing is verified; restore was only tested in demo mode and unit tests)
 - [ ] Try Move to / Copy to between two spaces on the real server (done as COPY + DELETE)
 - [ ] Settings screen: more options. Done: the screen (avatar menu), saved file colours/size/date and sort order. Still to add: grid/list (still per session), default space to open, theme (system/light/dark, wallpaper colours on/off), thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
-- [ ] Show which files are downloaded — like the official OpenCloud app, mark files in the list that already have a local copy (the cache in `Paths.cache/files/{fileId}/{etag}`), so they open instantly; distinguish an outdated copy (older etag) and add a way to clear downloaded files
+- [ ] Downloaded files: mark an outdated copy (older etag) differently, and add "Remove download" to the file menu. Done: the checkmark on files with a local copy
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope
 - [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
@@ -27,7 +27,7 @@ From the OpenCloud web UI; most useful first.
 - [ ] Share with people — invite users/groups to a file or folder (Graph `invite`) and see who it is shared with
 - [ ] Shared by me — list what I've shared, next to "Shared with me"
 - [ ] Details sheet — preview, last modified (with time), owner, size, and for folders the item count ("3 items: 2 files, 1 folder")
-- [ ] Sorting, ordering and filtering — sort by name, modified, size or type, ascending/descending, with folders first as an option; remember the choice (per folder or globally, see grid/list); filter the list by kind (folders, documents, images, videos, audio) or by name as you type; the same filters on search results (kind, space, modified date)
+- [ ] Sort by type, and filters on search results (kind, space, modified date). Done: sort by name/modified/size, reverse, folders first, filter by kind, saved across launches
 - [ ] Folder summary footer — "22 items, 2.2 GB (4 files, 18 folders)" under the listing
 - [ ] Project spaces show their own quota in the avatar sheet, like Personal does
 - [ ] Activities — per-item timeline ("added X to Accounts") from the Graph activities API
