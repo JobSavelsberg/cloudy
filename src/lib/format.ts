@@ -80,7 +80,21 @@ function extension(name: string): string {
   return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-export function fileColor(name: string, mime: string): string | null {
+const MEDIA_EXTS: Record<string, string> = {
+  jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', heic: 'image', heif: 'image', bmp: 'image', svg: 'image',
+  mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video',
+  mp3: 'audio', wav: 'audio', flac: 'audio', ogg: 'audio', m4a: 'audio', aac: 'audio',
+};
+
+/** Rough MIME type from the extension, for places where the server doesn't send one (the trash bin). */
+export function guessMime(name: string): string {
+  const ext = extension(name);
+  const kind = MEDIA_EXTS[ext];
+  return kind ? `${kind}/${ext}` : '';
+}
+
+export function fileColor(name: string, knownMime: string): string | null {
+  const mime = knownMime || guessMime(name);
   const ext = extension(name);
   if (ext === 'pdf') return '#EF5350';
   if (ext === 'doc' || ext === 'docx' || ext === 'odt') return '#42A5F5';
@@ -97,8 +111,9 @@ export function fileColor(name: string, mime: string): string | null {
   return null;
 }
 
-export function fileIcon(name: string, mime: string, isDir: boolean): IconName {
+export function fileIcon(name: string, knownMime: string, isDir: boolean): IconName {
   if (isDir) return 'folder';
+  const mime = knownMime || guessMime(name);
   const ext = extension(name);
   if (EXT_ICONS[ext]) return EXT_ICONS[ext];
   if (mime.startsWith('image/')) return 'file-image-outline';

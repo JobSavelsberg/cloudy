@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { driveIcon, fileColor, fileIcon, formatDate, formatSize, initials } from './format';
+import { driveIcon, fileColor, fileIcon, formatDate, formatSize, guessMime, initials } from './format';
 
 describe('formatSize', () => {
   test('shows bytes below 1 kB', () => {
@@ -107,5 +107,21 @@ describe('initials', () => {
   });
   test('falls back to ? for an empty name', () => {
     assert.equal(initials(''), '?');
+  });
+});
+
+describe('guessMime', () => {
+  test('recognises common media by extension', () => {
+    assert.equal(guessMime('IMG_1.JPG'), 'image/jpg');
+    assert.equal(guessMime('clip.mp4'), 'video/mp4');
+    assert.equal(guessMime('song.flac'), 'audio/flac');
+  });
+  test('is empty for everything else', () => {
+    assert.equal(guessMime('notes.txt'), '');
+    assert.equal(guessMime('README'), '');
+  });
+  test('lets icons work without a MIME type', () => {
+    assert.equal(fileIcon('photo.jpg', '', false), 'file-image-outline');
+    assert.equal(fileIcon('photo.jpg', 'application/octet-stream', false), 'file-outline');
   });
 });
