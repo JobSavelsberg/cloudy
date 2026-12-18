@@ -88,6 +88,16 @@ export default function Home() {
             ))}
           </ScrollView>
         ) : null}
+        {drive && drive.type !== 'virtual' ? (
+          <SheetItem
+            icon="delete-outline"
+            label={drive.type === 'personal' ? 'Deleted files' : `Deleted files in ${drive.name}`}
+            onPress={() => {
+              setSheet(false);
+              router.push({ pathname: '/trash', params: { driveId: drive.id } });
+            }}
+          />
+        ) : null}
         <SheetItem
           icon="magnify"
           label="Search everywhere"

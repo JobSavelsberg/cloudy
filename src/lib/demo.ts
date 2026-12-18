@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 
 import { DEMO_SERVER } from './config';
 import { baseName, joinPath, parentPath } from './paths';
-import type { Client, Drive, Entry, ImageSource, LocalFile, Progress, SearchResult, User } from './types';
+import { type Client, type Drive, type Entry, HttpError, type ImageSource, type LocalFile, type Progress, type SearchResult, type TrashItem, type User } from './types';
 import { sortEntries } from './webdav';
 
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
@@ -65,6 +65,31 @@ const DRIVES: Drive[] = [
   { id: 'shares', name: 'Shared with me', type: 'virtual', webDavUrl: 'demo://shares' },
 ];
 
+type Trashed = { item: TrashItem; node: Node };
+
+let nextKey = 1;
+function trashed(originalPath: string, node: Node, ageDays: number): Trashed {
+  return {
+    item: {
+      key: String(nextKey++),
+      name: baseName(originalPath),
+      originalPath,
+      isDir: !!node.children,
+      size: node.size ?? 0,
+      deleted: new Date(now - ageDays * day),
+    },
+    node,
+  };
+}
+
+const TRASH: Record<string, Trashed[]> = {
+  personal: [
+    trashed('/Documents/Old CV.pdf', file(184_000, 'application/pdf', 400), 2),
+    trashed('/Photos/Blurry', dir({ 'IMG_0001.jpg': file(2_400_000, 'image/jpeg', 90) }), 6),
+    trashed('/Notes from 2019.txt', file(3_200, 'text/plain', 2000), 21),
+  ],
+};
+
 function find(drive: Drive, path: string): Node | undefined {
   let node: Node | undefined = TREES[drive.id];
   for (const part of path.split('/').filter(Boolean)) node = node?.children?.[part];
@@ -102,7 +127,7 @@ export class DemoClient implements Client {
   async list(drive: Drive, path: string): Promise<Entry[]> {
     await sleep(300);
     const node = find(drive, path);
-    if (!node?.children) throw new Error('Folder not found');
+    if (!node?.children) throw new HttpError(404, 'Folder not found');
     return sortEntries(
       Object.entries(node.children).map(([name, n]) => ({
         name,
@@ -147,7 +172,9 @@ export class DemoClient implements Client {
 
   async mkdir(drive: Drive, path: string): Promise<void> {
     const node = find(drive, parentPath(path));
-    if (node?.children) node.children[baseName(path)] = dir({}, 0);
+    if (!node?.children) throw new HttpError(409, 'Parent folder not found');
+    if (node.children[baseName(path)]) throw new HttpError(405, 'That name is already taken');
+    node.children[baseName(path)] = dir({}, 0);
   }
 
   async rename(drive: Drive, entry: Entry, newName: string): Promise<void> {
@@ -168,12 +195,38 @@ export class DemoClient implements Client {
 
   async move(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void> {
     await this.copy(drive, entry, destDrive, destPath);
-    await this.remove(drive, entry);
+    const parent = find(drive, parentPath(entry.path));
+    if (parent?.children) delete parent.children[entry.name];
   }
 
   async remove(drive: Drive, entry: Entry): Promise<void> {
-    const node = find(drive, parentPath(entry.path));
-    if (node?.children) delete node.children[entry.name];
+    const parent = find(drive, parentPath(entry.path));
+    const node = parent?.children?.[entry.name];
+    if (!parent?.children || !node) return;
+    delete parent.children[entry.name];
+    (TRASH[drive.id] ??= []).unshift(trashed(entry.path, node, 0));
+  }
+
+  async trash(drive: Drive): Promise<TrashItem[]> {
+    await sleep(300);
+    return (TRASH[drive.id] ?? []).map((t) => t.item);
+  }
+
+  async restore(drive: Drive, item: TrashItem, destPath: string): Promise<void> {
+    await sleep(300);
+    const bin = TRASH[drive.id] ?? [];
+    const t = bin.find((x) => x.item.key === item.key);
+    const parent = find(drive, parentPath(destPath));
+    if (!t) throw new Error('Not in the trash bin');
+    if (!parent?.children) throw new Error('Folder not found');
+    if (parent.children[baseName(destPath)]) throw new Error('That name is already taken');
+    parent.children[baseName(destPath)] = t.node;
+    bin.splice(bin.indexOf(t), 1);
+  }
+
+  async purge(drive: Drive, item: TrashItem | null): Promise<void> {
+    await sleep(300);
+    TRASH[drive.id] = item ? (TRASH[drive.id] ?? []).filter((t) => t.item.key !== item.key) : [];
   }
 
   async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {

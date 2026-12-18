@@ -38,6 +38,7 @@ function fetchKey(key: string, pulled: boolean) {
 }
 
 const drivesKey = (client: Client) => `drives|${client.server}`;
+const trashKey = (client: Client, driveId: string) => `trash|${client.server}|${driveId}`;
 const listKey = (client: Client, driveId: string, path: string) => `list|${client.server}|${driveId}|${path}`;
 
 /** Reload a folder on any screen that shows it (after upload, rename, delete, ...). */
@@ -117,4 +118,8 @@ export function useDrives(client: Client) {
 
 export function useListing(client: Client, drive: Drive | undefined, path: string) {
   return useLoadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path));
+}
+
+export function useTrash(client: Client, drive: Drive) {
+  return useLoadable(trashKey(client, drive.id), () => client.trash(drive));
 }

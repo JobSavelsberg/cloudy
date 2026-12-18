@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { Entry } from './types';
-import { parseHttpDate, parseListing, parseSearchResults, searchBody, sortEntries } from './webdav';
+import { parseHttpDate, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries } from './webdav';
 
 const ROOT = 'https://cloud.example.com/dav/spaces/abc%24123';
 
@@ -144,5 +144,60 @@ describe('sortEntries', () => {
       input.map((x) => x.name),
       ['b', 'a'],
     );
+  });
+});
+
+describe('parseTrash', () => {
+  const BIN = '/dav/spaces/trash-bin/abc%24123';
+  const item = (key: string, props: string, collection = false) => `<d:response><d:href>${BIN}/${key}${collection ? '/' : ''}</d:href>
+  <d:propstat><d:prop>
+    <d:resourcetype>${collection ? '<d:collection/>' : ''}</d:resourcetype>${props}
+  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+</d:response>`;
+  const xml = multistatus(
+    `<d:response><d:href>${BIN}/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+    item(
+      'f1',
+      `<d:getcontentlength>1234</d:getcontentlength>
+      <oc:trashbin-original-filename>report.pdf</oc:trashbin-original-filename>
+      <oc:trashbin-original-location>Documents/report.pdf</oc:trashbin-original-location>
+      <oc:trashbin-delete-timestamp>1735732800</oc:trashbin-delete-timestamp>`,
+    ),
+    item(
+      'd%20two',
+      `<oc:size>99</oc:size>
+      <oc:trashbin-original-filename>My folder</oc:trashbin-original-filename>
+      <oc:trashbin-original-location>My%20folder</oc:trashbin-original-location>
+      <oc:trashbin-delete-datetime>Thu, 02 Jan 2025 12:00:00 +0000</oc:trashbin-delete-datetime>`,
+      true,
+    ),
+  );
+
+  test('skips the bin itself and returns items newest first', () => {
+    assert.deepEqual(
+      parseTrash(xml).map((t) => t.key),
+      ['d two', 'f1'],
+    );
+  });
+
+  test('reads names, locations, sizes and dates', () => {
+    const [folder, file] = parseTrash(xml);
+    assert.deepEqual(file, {
+      key: 'f1',
+      name: 'report.pdf',
+      originalPath: '/Documents/report.pdf',
+      isDir: false,
+      size: 1234,
+      deleted: new Date('2025-01-01T12:00:00Z'),
+    });
+    assert.equal(folder.isDir, true);
+    assert.equal(folder.size, 99);
+    assert.equal(folder.deleted?.toISOString(), '2025-01-02T12:00:00.000Z');
+  });
+
+  test('falls back to the location for the name', () => {
+    const [t] = parseTrash(multistatus(item('k', '<oc:trashbin-original-location>a/b.txt</oc:trashbin-original-location>')));
+    assert.equal(t.name, 'b.txt');
+    assert.equal(t.deleted, null);
   });
 });

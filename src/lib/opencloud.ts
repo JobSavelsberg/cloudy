@@ -10,9 +10,10 @@ import {
   type LocalFile,
   type Progress,
   type SearchResult,
+  type TrashItem,
   type User,
 } from './types';
-import { PROPFIND_BODY, parseListing, parseSearchResults, searchBody, sortEntries } from './webdav';
+import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {
   /** Returns a valid access token, refreshing it first if needed (or if `force`). */
@@ -223,6 +224,32 @@ export class OpenCloudClient implements Client {
 
   async remove(drive: Drive, entry: Entry): Promise<void> {
     await this.request(this.davUrl(drive, entry.path), { method: 'DELETE' });
+  }
+
+  /** The drive's trash bin: /dav/spaces/{id} becomes /dav/spaces/trash-bin/{id}. */
+  private trashUrl(drive: Drive, key?: string): string {
+    const root = drive.webDavUrl.replace(/\/([^/]+)$/, '/trash-bin/$1');
+    return key ? root + encodePath('/' + key) : root;
+  }
+
+  async trash(drive: Drive): Promise<TrashItem[]> {
+    const res = await this.request(this.trashUrl(drive), {
+      method: 'PROPFIND',
+      headers: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+      body: TRASH_PROPFIND_BODY,
+    });
+    return parseTrash(await res.text());
+  }
+
+  async restore(drive: Drive, item: TrashItem, destPath: string): Promise<void> {
+    await this.request(this.trashUrl(drive, item.key), {
+      method: 'MOVE',
+      headers: { Destination: this.davUrl(drive, destPath), Overwrite: 'F' },
+    });
+  }
+
+  async purge(drive: Drive, item: TrashItem | null): Promise<void> {
+    await this.request(this.trashUrl(drive, item?.key), { method: 'DELETE' });
   }
 
   async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {

@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 
-import type { Entry, SearchResult } from './types';
+import type { Entry, SearchResult, TrashItem } from './types';
 
 export const PROPFIND_BODY = `<?xml version="1.0" encoding="UTF-8"?>
 <d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
@@ -65,10 +65,15 @@ function cleanPath(path: string): string {
   return p.length > 1 ? p.replace(/\/+$/, '') : p;
 }
 
-function toEntry(r: Props, path: string): Entry {
+/** The properties the server could answer (status 200). */
+function okProp(r: Props): Props {
   const propstats = (r.propstat as Props[] | undefined) ?? [];
   const ok = propstats.find((p) => str(p.status).includes(' 200')) ?? propstats[0];
-  const prop = (ok?.prop ?? {}) as Props;
+  return (ok?.prop ?? {}) as Props;
+}
+
+function toEntry(r: Props, path: string): Entry {
+  const prop = okProp(r);
   const rt = prop.resourcetype;
   const isDir = typeof rt === 'object' && rt !== null && 'collection' in rt;
   return {
@@ -135,6 +140,50 @@ export function parseSearchResults(xml: string): SearchResult[] {
     results.push({ ...toEntry(r, path), driveId });
   }
   return results;
+}
+
+export const TRASH_PROPFIND_BODY = `<?xml version="1.0" encoding="UTF-8"?>
+<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
+  <d:prop>
+    <d:resourcetype/>
+    <d:getcontentlength/>
+    <oc:size/>
+    <oc:trashbin-original-filename/>
+    <oc:trashbin-original-location/>
+    <oc:trashbin-delete-timestamp/>
+    <oc:trashbin-delete-datetime/>
+  </d:prop>
+</d:propfind>`;
+
+/**
+ * Parses a PROPFIND of a trash bin (`/dav/spaces/trash-bin/{driveId}`), newest first.
+ * The bin itself is left out: it has no original location.
+ */
+export function parseTrash(xml: string): TrashItem[] {
+  const marker = '/trash-bin/';
+  const items: TrashItem[] = [];
+  for (const r of responses(xml)) {
+    const prop = okProp(r);
+    const location = str(prop['trashbin-original-location']);
+    if (!location) continue;
+    // The href is .../trash-bin/{driveId}/{key}; the key may itself contain slashes.
+    const href = decodedPath(str(r.href));
+    const afterBin = href.slice(href.indexOf(marker) + marker.length);
+    const key = afterBin.slice(afterBin.indexOf('/') + 1);
+    const originalPath = cleanPath(location);
+    const rt = prop.resourcetype;
+    const isDir = typeof rt === 'object' && rt !== null && 'collection' in rt;
+    const seconds = Number(str(prop['trashbin-delete-timestamp']));
+    items.push({
+      key,
+      name: str(prop['trashbin-original-filename']) || originalPath.slice(originalPath.lastIndexOf('/') + 1),
+      originalPath,
+      isDir,
+      size: Number(str(isDir ? prop.size : prop.getcontentlength || prop.size)) || 0,
+      deleted: seconds > 0 ? new Date(seconds * 1000) : parseHttpDate(str(prop['trashbin-delete-datetime'])),
+    });
+  }
+  return items.sort((a, b) => (b.deleted?.getTime() ?? 0) - (a.deleted?.getTime() ?? 0));
 }
 
 export function sortEntries(entries: Entry[]): Entry[] {

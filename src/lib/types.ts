@@ -51,6 +51,18 @@ export interface SearchResult extends Entry {
   driveId: string;
 }
 
+/** Something deleted from a drive, waiting in its trash bin. */
+export interface TrashItem {
+  /** Server-side id of the item within the trash bin. */
+  key: string;
+  name: string;
+  /** Where it was before it was deleted, relative to the drive root. */
+  originalPath: string;
+  isDir: boolean;
+  size: number;
+  deleted: Date | null;
+}
+
 /** Everything the UI needs from a server. Implemented by OpenCloudClient and DemoClient. */
 export interface Client {
   readonly server: string;
@@ -71,7 +83,14 @@ export interface Client {
   copy(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void>;
   /** Moves an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */
   move(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void>;
+  /** Moves an entry to the drive's trash bin. */
   remove(drive: Drive, entry: Entry): Promise<void>;
+  /** The drive's trash bin, newest first. */
+  trash(drive: Drive): Promise<TrashItem[]>;
+  /** Puts a trashed item back at `destPath` (including its name). Fails if that path exists. */
+  restore(drive: Drive, item: TrashItem, destPath: string): Promise<void>;
+  /** Deletes a trashed item for good, or empties the whole trash bin if `item` is null. */
+  purge(drive: Drive, item: TrashItem | null): Promise<void>;
 }
 
 export class HttpError extends Error {

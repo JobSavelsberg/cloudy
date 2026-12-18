@@ -17,7 +17,6 @@ Items are roughly in priority order.
 From the OpenCloud web UI; most useful first.
 
 - [ ] Download to device — save a file to Downloads (Storage Access Framework / MediaStore) instead of only opening or sharing it; folders as a zip via the server's archiver
-- [ ] Deleted files (trash bin) — list a space's trash, restore and permanently delete (`/dav/spaces/trash-bin/{driveId}`)
 - [ ] Multi-select — long-press to select, then bulk download, copy, move, favourite and delete; show a selection summary (files, folders, total size)
 - [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
 - [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry
