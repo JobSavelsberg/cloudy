@@ -69,11 +69,16 @@ export function SheetToggle({
   icon,
   label,
   value,
+  detail,
+  checkIcon = 'check',
   onPress,
 }: {
   icon: IconName;
   label: string;
   value: boolean;
+  /** Short text before the check, e.g. the sort direction. */
+  detail?: string;
+  checkIcon?: IconName;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -89,7 +94,12 @@ export function SheetToggle({
       <Text variant="bodyLarge" style={{ flex: 1 }}>
         {label}
       </Text>
-      {value ? <Icon name="check" color={colors.primary} /> : <View style={{ width: 24 }} />}
+      {detail ? (
+        <Text variant="labelLarge" color={colors.primary}>
+          {detail}
+        </Text>
+      ) : null}
+      {value ? <Icon name={checkIcon} color={colors.primary} /> : <View style={{ width: 24 }} />}
     </Pressable>
   );
 }

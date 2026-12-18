@@ -29,10 +29,11 @@ import { useColors } from '@/ui/theme';
 // Remembered for the session, so the choice sticks while moving between folders.
 let preferGrid = false;
 
-const SORTS: { key: SortKey; label: string; icon: IconName }[] = [
-  { key: 'name', label: 'Name', icon: 'sort-alphabetical-ascending' },
-  { key: 'modified', label: 'Date modified', icon: 'clock-outline' },
-  { key: 'size', label: 'Size', icon: 'sort-numeric-descending' },
+/** `order`: how each sort reads in its natural direction, then reversed. */
+const SORTS: { key: SortKey; label: string; icon: IconName; order: [string, string] }[] = [
+  { key: 'name', label: 'Name', icon: 'sort-alphabetical-ascending', order: ['A–Z', 'Z–A'] },
+  { key: 'modified', label: 'Date modified', icon: 'clock-outline', order: ['Newest first', 'Oldest first'] },
+  { key: 'size', label: 'Size', icon: 'sort-numeric-descending', order: ['Largest first', 'Smallest first'] },
 ];
 const FILTERS: { key: TypeFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -397,10 +398,27 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
       <Sheet visible={viewMenu} onClose={() => setViewMenu(false)}>
         <SheetLabel>Sort by</SheetLabel>
-        {SORTS.map((s) => (
-          <SheetToggle key={s.key} icon={s.icon} label={s.label} value={prefs.sort === s.key} onPress={() => setPref('sort', s.key)} />
-        ))}
-        <SheetToggle icon="swap-vertical" label="Reverse order" value={prefs.reverse} onPress={() => setPref('reverse', !prefs.reverse)} />
+        {SORTS.map((s) => {
+          const active = prefs.sort === s.key;
+          return (
+            <SheetToggle
+              key={s.key}
+              icon={s.icon}
+              label={s.label}
+              value={active}
+              // Tap the active sort again to flip its direction
+              detail={active ? s.order[prefs.reverse ? 1 : 0] : undefined}
+              checkIcon={prefs.reverse ? 'arrow-up' : 'arrow-down'}
+              onPress={() => {
+                if (active) setPref('reverse', !prefs.reverse);
+                else {
+                  setPref('sort', s.key);
+                  setPref('reverse', false);
+                }
+              }}
+            />
+          );
+        })}
         <SheetToggle icon="folder-outline" label="Folders first" value={prefs.foldersFirst} onPress={() => setPref('foldersFirst', !prefs.foldersFirst)} />
         <SheetLabel>Show</SheetLabel>
         <View style={styles.chips}>
