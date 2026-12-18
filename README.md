@@ -2,7 +2,7 @@
 
 A clean, Material You Android client for [OpenCloud](https://opencloud.eu).
 
-<img src="docs/screenshots.png" alt="Home, folder list, photo grid and file menu" />
+<img src="docs/screenshots.png" alt="Folder list, photo grid, file menu and spaces menu" />
 
 > Unofficial. Not affiliated with OpenCloud GmbH.
 
