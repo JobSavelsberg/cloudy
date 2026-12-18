@@ -5,7 +5,7 @@ Items are roughly in priority order.
 ## Backlog
 
 - [ ] Redesign app icon — more minimal, no colour; inspiration: OpenCloud's geometric isometric logo but shaped as an actual cloud
-- [ ] UI compactness pass — tighten row heights, spacing, and typography to feel more like Google Drive; needs screenshot comparison to iterate
+- [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Test real OIDC login against a real server — verify refresh_token is returned for offline_access scope
 - [ ] Test downloads (File.createDownloadTask) and opening files on a real device
 - [ ] Test uploads — PUT with content:// URI fallback to cache copy

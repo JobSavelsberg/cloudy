@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, BackHandler, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
@@ -8,9 +8,9 @@ import { openEntry, pickFiles, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { cachedDrives, errorMessage, notifyChanged, useDrives, useListing } from '@/lib/data';
-import { fileIcon, formatDate, formatSize } from '@/lib/format';
+import { fileColor, fileIcon, formatDate, formatSize } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
-import type { Drive, Entry } from '@/lib/types';
+import type { Drive, Entry, SearchResult } from '@/lib/types';
 import { useUploads } from '@/lib/uploads';
 import { UploadBar } from '@/components/UploadBar';
 import { AppBar } from '@/ui/AppBar';
@@ -31,7 +31,6 @@ type Dialog = { kind: 'mkdir' } | { kind: 'rename'; entry: Entry } | null;
 
 export default function Browse() {
   const params = useLocalSearchParams<{ driveId: string; path?: string }>();
-  const path = params.path || '/';
   const client = useClient();
   const drives = useDrives(client);
   const drive = (cachedDrives(client) ?? drives.data)?.find((d) => d.id === params.driveId);
@@ -44,15 +43,22 @@ export default function Browse() {
       </View>
     );
   }
-  return <Folder drive={drive} path={path} />;
+  return <Folder drive={drive} initialPath={params.path ?? '/'} />;
 }
 
-function Folder({ drive, path }: { drive: Drive; path: string }) {
+function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const client = useClient();
   const uploads = useUploads();
+
+  // Internal path stack — folder taps push here instead of navigating to a new screen.
+  const [pathStack, setPathStack] = useState([initialPath]);
+  const path = pathStack[pathStack.length - 1];
+  const isRoot = path === '/';
+  const canGoUp = pathStack.length > 1;
+
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
 
   const [grid, setGrid] = useState(preferGrid);
@@ -65,13 +71,59 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
   const [viewMenu, setViewMenu] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
 
-  const isRoot = path === '/';
-  const canCreate = !(drive.type === 'virtual' && isRoot);
+  // Inline search state
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
   const title = isRoot ? drive.name : baseName(path);
   const subtitle = isRoot ? undefined : [drive.name, ...parentPath(path).split('/').filter(Boolean)].join(' / ');
+  const canCreate = !(drive.type === 'virtual' && isRoot);
 
   const columns = Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
+
+  function goBack() {
+    if (searchOpen) {
+      setSearchOpen(false);
+      setSearchQuery('');
+      setSearchResults([]);
+    } else if (canGoUp) {
+      setPathStack((p) => p.slice(0, -1));
+    } else {
+      router.back();
+    }
+  }
+
+  // Android hardware back button
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (searchOpen || canGoUp) {
+        goBack();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchOpen, canGoUp]);
+
+  // Debounced inline search
+  useEffect(() => {
+    if (!searchOpen || searchQuery.length < 2) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      setSearchLoading(true);
+      client.search(searchQuery, drive, isRoot ? undefined : path).then(
+        (r) => { if (!cancelled) { setSearchResults(r); setSearchError(null); setSearchLoading(false); } },
+        (e: unknown) => { if (!cancelled) { setSearchError(errorMessage(e)); setSearchLoading(false); } },
+      );
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [searchQuery, client, drive, path, isRoot, searchOpen]);
 
   const withProgress = useCallback(
     async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
@@ -88,13 +140,24 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
   const onPress = useCallback(
     (entry: Entry) => {
       if (entry.isDir) {
-        router.push({ pathname: '/browse', params: { driveId: drive.id, path: entry.path } });
+        setPathStack((p) => [...p, entry.path]);
       } else if (!(entry.path in progress)) {
         withProgress(entry, (p) => openEntry(client, drive, entry, p));
       }
     },
     [client, drive, progress, withProgress],
   );
+
+  function onSearchResultPress(result: SearchResult) {
+    if (result.isDir) {
+      setSearchOpen(false);
+      setSearchQuery('');
+      setSearchResults([]);
+      setPathStack((p) => [...p, result.path]);
+    } else {
+      openEntry(client, drive, result);
+    }
+  }
 
   const upload = async () => {
     setAddMenu(false);
@@ -106,7 +169,7 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
     setMenu(null);
     Alert.alert(
       `Delete ${entry.isDir ? 'folder' : 'file'}?`,
-      `“${entry.name}” will be moved to the trash bin of ${drive.name}.`,
+      `"${entry.name}" will be moved to the trash bin of ${drive.name}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -149,110 +212,157 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
 
+  const renderSearchResult = ({ item }: { item: SearchResult }) => {
+    const folder = item.isDir;
+    const iconBg = folder ? colors.secondaryContainer : colors.surfaceContainerHighest;
+    const iconColor = folder ? colors.onSecondaryContainer : (fileColor(item.name, item.mime) ?? colors.onSurfaceVariant);
+    const parentDir = item.path.slice(0, item.path.lastIndexOf('/')) || '/';
+    return (
+      <Pressable
+        onPress={() => onSearchResultPress(item)}
+        android_ripple={{ color: colors.outlineVariant }}
+        style={styles.searchResultRow}
+        accessibilityRole="button"
+        accessibilityLabel={item.name}
+      >
+        <View style={[styles.searchResultIcon, { backgroundColor: iconBg }]}>
+          <Icon name={fileIcon(item.name, item.mime, item.isDir)} size={20} color={iconColor} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyLarge" numberOfLines={1}>{item.name}</Text>
+          <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{parentDir}</Text>
+        </View>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={{ flex: 1 }}>
-      <AppBar
-        title={title}
-        subtitle={subtitle}
-        onBack={() => router.back()}
-        actions={
-          <>
-            <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
-            <IconButton
-              icon={grid ? 'view-list-outline' : 'view-grid-outline'}
-              label={grid ? 'Show as list' : 'Show as grid'}
-              onPress={() => setGrid((g) => (preferGrid = !g))}
-            />
-          </>
-        }
-      />
-
-      <Pressable
-        onPress={() => router.push({ pathname: '/search', params: { driveId: drive.id, path } })}
-        style={[styles.searchBar, { backgroundColor: colors.surfaceContainerHigh }]}
-        accessibilityRole="search"
-        accessibilityLabel="Search"
-      >
-        <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
-        <Text variant="bodyLarge" color={colors.onSurfaceVariant}>
-          Search in {isRoot ? drive.name : baseName(path)}
-        </Text>
-      </Pressable>
-
-      {loading ? (
-        <Spinner />
-      ) : error && !entries ? (
-        <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />
+      {searchOpen ? (
+        <View style={[styles.searchTopBar, { paddingTop: insets.top, backgroundColor: colors.surface }]}>
+          <IconButton icon="arrow-left" label="Close search" onPress={goBack} color={colors.onSurface} />
+          <TextInput
+            style={[styles.searchInput, { color: colors.onSurface as string }]}
+            placeholder={`Search in ${isRoot ? drive.name : baseName(path)}`}
+            placeholderTextColor={colors.onSurfaceVariant as string}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 ? (
+            <IconButton icon="close" label="Clear" onPress={() => setSearchQuery('')} color={colors.onSurface} />
+          ) : (
+            <View style={{ width: 48 }} />
+          )}
+        </View>
       ) : (
-        <FlatList
-          key={grid ? `grid-${columns}` : 'list'}
-          data={entries}
-          keyExtractor={(e) => e.path}
-          renderItem={renderItem}
-          numColumns={grid ? columns : 1}
-          columnWrapperStyle={grid ? { gap: 8 } : undefined}
-          contentContainerStyle={[
-            grid ? { paddingHorizontal: 16, gap: 8 } : null,
-            { paddingTop: 4, paddingBottom: insets.bottom + 120, flexGrow: 1 },
-          ]}
-          ListEmptyComponent={
-            <EmptyState
-              icon="folder-open-outline"
-              title="This folder is empty"
-              body={canCreate ? 'Upload files or create a folder with the button below.' : undefined}
-            />
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              colors={[colors.primary as string]}
-              progressBackgroundColor={colors.surfaceContainerHigh as string}
-            />
+        <AppBar
+          title={title}
+          subtitle={subtitle}
+          onBack={goBack}
+          actions={
+            <>
+              <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
+              <IconButton
+                icon={grid ? 'view-list-outline' : 'view-grid-outline'}
+                label={grid ? 'Show as list' : 'Show as grid'}
+                onPress={() => setGrid((g) => (preferGrid = !g))}
+              />
+            </>
           }
         />
       )}
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]} pointerEvents="box-none">
-        <UploadBar />
-        {canCreate ? (
-          <View style={{ alignSelf: 'flex-end' }}>
-            <Fab icon="plus" label="New" onPress={() => setAddMenu(true)} />
-          </View>
-        ) : null}
-      </View>
+      {searchOpen ? (
+        searchLoading ? (
+          <Spinner />
+        ) : searchError ? (
+          <EmptyState icon="cloud-off-outline" title="Search failed" body={searchError} />
+        ) : searchQuery.length < 2 ? (
+          <EmptyState icon="magnify" title={`Search in ${isRoot ? drive.name : baseName(path)}`} body="Searches file names and content." />
+        ) : searchResults.length === 0 ? (
+          <EmptyState icon="file-search-outline" title="No results" body={`Nothing matched "${searchQuery}"`} />
+        ) : (
+          <FlatList
+            data={searchResults}
+            keyExtractor={(r) => r.path}
+            renderItem={renderSearchResult}
+            contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 16 }}
+          />
+        )
+      ) : (
+        <>
+          <Pressable
+            onPress={() => setSearchOpen(true)}
+            style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
+            accessibilityRole="search"
+            accessibilityLabel="Search"
+          >
+            <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
+            <Text variant="bodyLarge" color={colors.onSurfaceVariant}>
+              Search in {isRoot ? drive.name : baseName(path)}
+            </Text>
+          </Pressable>
+
+          {loading ? (
+            <Spinner />
+          ) : error && !entries ? (
+            <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />
+          ) : (
+            <FlatList
+              key={grid ? `grid-${columns}` : 'list'}
+              data={entries}
+              keyExtractor={(e) => e.path}
+              renderItem={renderItem}
+              numColumns={grid ? columns : 1}
+              columnWrapperStyle={grid ? { gap: 8 } : undefined}
+              contentContainerStyle={[
+                grid ? { paddingHorizontal: 16, gap: 8 } : null,
+                { paddingTop: 4, paddingBottom: insets.bottom + 120, flexGrow: 1 },
+              ]}
+              ListEmptyComponent={
+                <EmptyState
+                  icon="folder-open-outline"
+                  title="This folder is empty"
+                  body={canCreate ? 'Upload files or create a folder with the button below.' : undefined}
+                />
+              }
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={refresh}
+                  colors={[colors.primary as string]}
+                  progressBackgroundColor={colors.surfaceContainerHigh as string}
+                />
+              }
+            />
+          )}
+        </>
+      )}
+
+      {!searchOpen ? (
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]} pointerEvents="box-none">
+          <UploadBar />
+          {canCreate ? (
+            <View style={{ alignSelf: 'flex-end' }}>
+              <Fab icon="plus" label="New" onPress={() => setAddMenu(true)} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <Sheet visible={viewMenu} onClose={() => setViewMenu(false)}>
-        <SheetToggle
-          icon="palette-outline"
-          label="Colour icons"
-          value={colorsOn}
-          onPress={() => setColorsOn((v) => (preferColors = !v))}
-        />
-        <SheetToggle
-          icon="information-outline"
-          label="Show file size"
-          value={sizeOn}
-          onPress={() => setSizeOn((v) => (preferSize = !v))}
-        />
-        <SheetToggle
-          icon="clock-outline"
-          label="Show date modified"
-          value={modifiedOn}
-          onPress={() => setModifiedOn((v) => (preferModified = !v))}
-        />
+        <SheetToggle icon="palette-outline" label="Colour icons" value={colorsOn} onPress={() => setColorsOn((v) => (preferColors = !v))} />
+        <SheetToggle icon="information-outline" label="Show file size" value={sizeOn} onPress={() => setSizeOn((v) => (preferSize = !v))} />
+        <SheetToggle icon="clock-outline" label="Show date modified" value={modifiedOn} onPress={() => setModifiedOn((v) => (preferModified = !v))} />
       </Sheet>
 
       <Sheet visible={addMenu} onClose={() => setAddMenu(false)}>
         <SheetItem icon="upload-outline" label="Upload files" onPress={upload} />
-        <SheetItem
-          icon="folder-plus-outline"
-          label="New folder"
-          onPress={() => {
-            setAddMenu(false);
-            setDialog({ kind: 'mkdir' });
-          }}
-        />
+        <SheetItem icon="folder-plus-outline" label="New folder" onPress={() => { setAddMenu(false); setDialog({ kind: 'mkdir' }); }} />
       </Sheet>
 
       <Sheet visible={!!menu} onClose={() => setMenu(null)}>
@@ -263,33 +373,15 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
               title={menu.name}
               subtitle={[menu.isDir ? null : formatSize(menu.size), formatDate(menu.modified)].filter(Boolean).join(' · ')}
             />
-            <SheetItem
-              icon={menu.isDir ? 'folder-open-outline' : 'open-in-new'}
-              label="Open"
-              onPress={() => {
-                setMenu(null);
-                onPress(menu);
-              }}
-            />
+            <SheetItem icon={menu.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={() => { setMenu(null); onPress(menu); }} />
             {!menu.isDir ? (
               <SheetItem
                 icon="share-variant-outline"
                 label="Share file"
-                onPress={() => {
-                  const entry = menu;
-                  setMenu(null);
-                  withProgress(entry, (p) => shareEntry(client, drive, entry, p));
-                }}
+                onPress={() => { const entry = menu; setMenu(null); withProgress(entry, (p) => shareEntry(client, drive, entry, p)); }}
               />
             ) : null}
-            <SheetItem
-              icon="pencil-outline"
-              label="Rename"
-              onPress={() => {
-                setDialog({ kind: 'rename', entry: menu });
-                setMenu(null);
-              }}
-            />
+            <SheetItem icon="pencil-outline" label="Rename" onPress={() => { setDialog({ kind: 'rename', entry: menu }); setMenu(null); }} />
             <SheetItem icon="delete-outline" label="Delete" color={colors.error} onPress={() => confirmDelete(menu)} />
           </>
         ) : null}
@@ -327,5 +419,9 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
+  searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
+  searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
+  searchResultRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, minHeight: 60 },
+  searchResultIcon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });
