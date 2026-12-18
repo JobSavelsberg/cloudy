@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" alt="Cloudy logo" />
+
 # Cloudy
 
 [![CI](https://github.com/JobSavelsberg/cloudy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JobSavelsberg/cloudy/actions/workflows/ci.yml)
@@ -7,7 +9,10 @@
 
 A modern Android client for [OpenCloud](https://opencloud.eu), built with Material You.
 
-<img src="docs/screenshots.png" alt="Folder list, photo grid, file menu and spaces menu" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots-dark.png" />
+  <img src="docs/screenshots-light.png" alt="Folder list, photo grid, file details and spaces menu" />
+</picture>
 
 > Unofficial. Not affiliated with OpenCloud GmbH.
 
@@ -22,7 +27,7 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - Upload files, create folders, rename, move or copy (also between spaces), delete
 - Trash bin: restore deleted files or delete them for good
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
-- Follows your wallpaper colours on Android 12+ and the system dark mode
+- Follows your wallpaper colours on Android 12+; light or dark like your phone, or pick one
 
 Not yet: offline/sync, saving to the phone's Downloads, automatic camera upload,
 public links, favourites. See [TODO.md](TODO.md).
