@@ -36,6 +36,7 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const queue = useRef<Job[]>([]);
   const running = useRef(false);
+  const current = useRef<Job | null>(null);
 
   const update = useCallback((id: number, patch: Partial<UploadItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -47,6 +48,7 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
     try {
       let job: Job | undefined;
       while ((job = queue.current.shift())) {
+        current.current = job;
         const { item, client, drive, dir, file } = job;
         update(item.id, { status: 'uploading', progress: 0 });
         let lastTick = 0;
@@ -67,6 +69,7 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
         }
       }
     } finally {
+      current.current = null;
       running.current = false;
     }
   }, [update]);
@@ -75,7 +78,11 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
     (client: Client, drive: Drive, dir: string, files: LocalFile[]) => {
       if (!files.length) return;
       (async () => {
+        // Taken before listing: anything still pending now is either in this set or on the server by then.
         const taken = new Set<string>();
+        for (const j of [current.current, ...queue.current]) {
+          if (j && j.drive.id === drive.id && j.dir === dir) taken.add(j.file.name);
+        }
         try {
           for (const e of await client.list(drive, dir)) taken.add(e.name);
         } catch {
