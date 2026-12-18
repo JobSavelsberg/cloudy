@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
   crumbSegment: { flexDirection: 'row', alignItems: 'center' },
   crumbItem: { paddingVertical: 5, paddingHorizontal: 6 },
   crumbChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 },
-  searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
+  searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 0, marginBottom: 8, paddingHorizontal: 16, height: 48, borderRadius: 24 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
   searchResultRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
