@@ -97,7 +97,7 @@ export function Thumb({
           ]}
           accessibilityLabel="Downloaded"
         >
-          <Icon name="check-circle" size={badge} color={colors.primary} />
+          <Icon name="check-circle" size={badge} color={colors.onSurfaceVariant} />
         </View>
       ) : null}
     </View>

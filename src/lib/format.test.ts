@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { driveIcon, fileColor, fileIcon, formatDate, formatSize, guessMime, initials } from './format';
+import { driveIcon, fileColor, fileIcon, formatDate, formatDateTime, formatSize, guessMime, initials } from './format';
 
 describe('formatSize', () => {
   test('shows bytes below 1 kB', () => {
@@ -23,6 +23,13 @@ describe('formatSize', () => {
   });
   test('caps at TB', () => {
     assert.equal(formatSize(5e15), '5000 TB');
+  });
+});
+
+describe('formatDateTime', () => {
+  test('gives weekday, full date and time', () => {
+    assert.equal(formatDateTime(new Date(2026, 10, 18, 9, 5)), 'Wed 18 Nov 2026, 09:05');
+    assert.equal(formatDateTime(null), '');
   });
 });
 

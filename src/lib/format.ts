@@ -37,6 +37,15 @@ export function formatDate(d: Date | null, now = new Date()): string {
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Full date and time, for details: "Wed 18 Nov 2026, 14:32". */
+export function formatDateTime(d: Date | null): string {
+  if (!d) return '';
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${time}`;
+}
+
 const EXT_ICONS: Record<string, IconName> = {
   pdf: 'file-pdf-box',
   zip: 'folder-zip-outline',

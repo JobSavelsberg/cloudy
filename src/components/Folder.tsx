@@ -10,7 +10,7 @@ import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { errorMessage, notifyChanged, useListing } from '@/lib/data';
 import { arrange, type SortKey, type TypeFilter } from '@/lib/arrange';
-import { fileIcon, formatDate, formatSize, type IconName } from '@/lib/format';
+import { fileIcon, formatDateTime, formatSize, type IconName } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
 import { setPref, usePrefs } from '@/lib/prefs';
@@ -439,7 +439,14 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <SheetHeader
               leading={<Icon name={fileIcon(menu.name, menu.mime, menu.isDir)} color={colors.onSurfaceVariant} />}
               title={menu.name}
-              subtitle={[menu.isDir ? null : formatSize(menu.size), formatDate(menu.modified)].filter(Boolean).join(' · ')}
+            />
+            <Details
+              rows={[
+                ['Modified', formatDateTime(menu.modified)],
+                ['Size', menu.isDir || menu.size < 1000 ? (menu.size ? formatSize(menu.size) : '') : `${formatSize(menu.size)} (${menu.size.toLocaleString('en')} bytes)`],
+                ['Location', [drive.name, ...parentPath(menu.path).split('/').filter(Boolean)].join(' › ')],
+                ['On this device', !menu.isDir && client.isDownloaded(drive, menu) ? 'Yes, opens without downloading' : ''],
+              ]}
             />
             <SheetItem icon={menu.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={() => { setMenu(null); onPress(menu); }} />
             {!menu.isDir ? (
@@ -535,7 +542,31 @@ function Breadcrumbs({ drive, path, onNavigate }: { drive: Drive; path: string; 
   );
 }
 
+/** Label/value lines under the file menu's header; empty values are left out. */
+function Details({ rows }: { rows: [string, string][] }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.details, { borderColor: colors.outlineVariant }]}>
+      {rows
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <View key={label} style={styles.detailRow}>
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={styles.detailLabel}>
+              {label}
+            </Text>
+            <Text variant="bodyMedium" style={{ flex: 1 }}>
+              {value}
+            </Text>
+          </View>
+        ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  details: { paddingHorizontal: 24, paddingBottom: 12, marginBottom: 4, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  detailRow: { flexDirection: 'row', gap: 16 },
+  detailLabel: { width: 112 },
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
   crumbScroll: { flexGrow: 0 },
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
