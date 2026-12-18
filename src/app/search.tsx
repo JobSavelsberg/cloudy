@@ -20,7 +20,7 @@ function matchDrive(drives: Drive[], driveId: string): Drive | undefined {
   );
 }
 
-function SearchRow({ result, drives, onPress }: { result: SearchResult; drives: Drive[]; onPress: (r: SearchResult) => void }) {
+function SearchRow({ result, drives, onPress, onFolder }: { result: SearchResult; drives: Drive[]; onPress: (r: SearchResult) => void; onFolder: (r: SearchResult) => void }) {
   const colors = useColors();
   const drive = matchDrive(drives, result.driveId);
   if (!drive) return null;
@@ -35,21 +35,26 @@ function SearchRow({ result, drives, onPress }: { result: SearchResult; drives: 
     : (fileColor(result.name, result.mime) ?? colors.onSurfaceVariant);
 
   return (
-    <Pressable
-      onPress={() => onPress(result)}
-      android_ripple={{ color: colors.outlineVariant }}
-      style={styles.row}
-      accessibilityRole="button"
-      accessibilityLabel={result.name}
-    >
-      <View style={[styles.icon, { backgroundColor: iconBg }]}>
-        <Icon name={fileIcon(result.name, result.mime, result.isDir)} size={24} color={iconColor} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyLarge" numberOfLines={1}>{result.name}</Text>
-        <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{location}</Text>
-      </View>
-    </Pressable>
+    <View style={styles.row}>
+      <Pressable
+        onPress={() => onPress(result)}
+        android_ripple={{ color: colors.outlineVariant }}
+        style={styles.rowPressable}
+        accessibilityRole="button"
+        accessibilityLabel={result.name}
+      >
+        <View style={[styles.icon, { backgroundColor: iconBg }]}>
+          <Icon name={fileIcon(result.name, result.mime, result.isDir)} size={24} color={iconColor} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyLarge" numberOfLines={1}>{result.name}</Text>
+          <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{location}</Text>
+        </View>
+      </Pressable>
+      {!result.isDir ? (
+        <IconButton icon="folder-open-outline" size={20} label="Go to containing folder" onPress={() => onFolder(result)} />
+      ) : null}
+    </View>
   );
 }
 
@@ -89,6 +94,13 @@ export default function SearchScreen() {
     }
   }
 
+  function onFolder(result: SearchResult) {
+    const drive = matchDrive(drives, result.driveId);
+    if (!drive) return;
+    const parent = result.path.slice(0, result.path.lastIndexOf('/')) || '/';
+    router.push({ pathname: '/browse', params: { driveId: drive.id, path: parent } });
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.barOuter, { paddingTop: insets.top, backgroundColor: colors.surface }]}>
@@ -125,7 +137,8 @@ export default function SearchScreen() {
         <FlatList
           data={results}
           keyExtractor={(r) => `${r.driveId}:${r.path}`}
-          renderItem={({ item }) => <SearchRow result={item} drives={drives} onPress={onPress} />}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item }) => <SearchRow result={item} drives={drives} onPress={onPress} onFolder={onFolder} />}
           contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 16 }}
         />
       )}
@@ -137,6 +150,7 @@ const styles = StyleSheet.create({
   barOuter: { zIndex: 1, elevation: 1 },
   bar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, fontSize: 16, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, minHeight: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
+  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
   icon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });

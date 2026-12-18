@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile, Thumb } from '@/components/FileItem';
@@ -110,6 +110,19 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchOpen, canGoUp]);
 
+  // On Android the system intercepts the first hardware back press to dismiss the keyboard,
+  // so BackHandler never fires for it. Close search when the keyboard hides instead.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
+      if (searchOpen) {
+        setSearchOpen(false);
+        setSearchQuery('');
+        setSearchResults([]);
+      }
+    });
+    return () => sub.remove();
+  }, [searchOpen]);
+
   // Debounced inline search
   useEffect(() => {
     if (!searchOpen || searchQuery.length < 2) return;
@@ -157,6 +170,14 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
     } else {
       openEntry(client, drive, result);
     }
+  }
+
+  function goToContainingFolder(result: SearchResult) {
+    const parent = result.path.slice(0, result.path.lastIndexOf('/')) || '/';
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults([]);
+    setPathStack([parent]);
   }
 
   const upload = async () => {
@@ -215,19 +236,24 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   const renderSearchResult = ({ item }: { item: SearchResult }) => {
     const parentDir = item.path.slice(0, item.path.lastIndexOf('/')) || '/';
     return (
-      <Pressable
-        onPress={() => onSearchResultPress(item)}
-        android_ripple={{ color: colors.outlineVariant }}
-        style={styles.searchResultRow}
-        accessibilityRole="button"
-        accessibilityLabel={item.name}
-      >
-        <Thumb entry={item} thumb={client.thumbnail(drive, item, THUMB_SIZE)} size={36} radius={item.isDir ? 10 : 8} colorized={colorsOn} />
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyLarge" numberOfLines={1}>{item.name}</Text>
-          <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{parentDir}</Text>
-        </View>
-      </Pressable>
+      <View style={styles.searchResultRow}>
+        <Pressable
+          onPress={() => onSearchResultPress(item)}
+          android_ripple={{ color: colors.outlineVariant }}
+          style={styles.searchResultPressable}
+          accessibilityRole="button"
+          accessibilityLabel={item.name}
+        >
+          <Thumb entry={item} thumb={client.thumbnail(drive, item, THUMB_SIZE)} size={36} radius={item.isDir ? 10 : 8} colorized={colorsOn} />
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyLarge" numberOfLines={1}>{item.name}</Text>
+            <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{parentDir}</Text>
+          </View>
+        </Pressable>
+        {!item.isDir ? (
+          <IconButton icon="folder-open-outline" size={20} label="Go to containing folder" onPress={() => goToContainingFolder(item)} />
+        ) : null}
+      </View>
     );
   };
 
@@ -420,6 +446,6 @@ const styles = StyleSheet.create({
   searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
-  searchResultRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, minHeight: 60 },
-  searchResultIcon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  searchResultRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
+  searchResultPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
 });
