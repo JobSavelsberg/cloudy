@@ -73,6 +73,8 @@ function Body({ title, initialValue = '', confirmLabel, validate, onCancel, onCo
           setError(null);
         }}
         onSubmitEditing={submit}
+        // Keep the keyboard up on Enter: if the name is refused, it can be fixed right away
+        submitBehavior="submit"
         autoCorrect={false}
         autoCapitalize="none"
         // Not selectionColor: on Android that paints an opaque highlight over the text

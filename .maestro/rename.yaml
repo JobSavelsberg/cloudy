@@ -2,7 +2,9 @@ appId: com.jobsavelsberg.cloudy
 name: Rename checks the new name
 ---
 - runFlow: subflows/demo-sign-in.yaml
-- tapOn: "More options for README.txt"
+# A folder, not a file: for files the dialog selects only the part before the
+# extension, so eraseText would leave ".txt" behind.
+- tapOn: "More options for Photos"
 - tapOn: "Rename"
 - eraseText
 - inputText: "Music"
@@ -13,7 +15,7 @@ name: Rename checks the new name
 - pressKey: Enter
 - assertVisible: "Name cannot contain.*"
 - eraseText
-- inputText: "Notes.txt"
+- inputText: "Pictures"
 - pressKey: Enter
-- assertVisible: "Notes.txt"
-- assertNotVisible: "README.txt"
+- assertVisible: "Pictures"
+- assertNotVisible: "Photos"
