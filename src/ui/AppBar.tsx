@@ -14,7 +14,8 @@ export function AppBar({
   actions,
   backIcon = 'arrow-left',
 }: {
-  title: string;
+  /** Text, or a component such as breadcrumbs that draws its own titleLarge text. */
+  title: string | ReactNode;
   subtitle?: ReactNode;
   onBack?: () => void;
   actions?: ReactNode;
@@ -31,9 +32,13 @@ export function AppBar({
           <View style={{ width: 8 }} />
         )}
         <View style={styles.titles}>
-          <Text variant="titleLarge" numberOfLines={1}>
-            {title}
-          </Text>
+          {typeof title === 'string' ? (
+            <Text variant="titleLarge" numberOfLines={1}>
+              {title}
+            </Text>
+          ) : (
+            title
+          )}
           {subtitle ? (
             typeof subtitle === 'string' ? (
               <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>

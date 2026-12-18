@@ -107,6 +107,14 @@ export default function Home() {
           }}
         />
         <SheetItem
+          icon="cog-outline"
+          label="Settings"
+          onPress={() => {
+            setSheet(false);
+            router.push('/settings');
+          }}
+        />
+        <SheetItem
           icon="logout"
           label="Sign out"
           onPress={() => {

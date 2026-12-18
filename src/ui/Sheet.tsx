@@ -101,3 +101,15 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, height: 56 },
 });
+
+/** A small heading over a group of rows, in a sheet or a settings list. */
+export function SheetLabel({ children }: { children: string }) {
+  const colors = useColors();
+  return (
+    <Text variant="titleSmall" color={colors.primary} style={labelStyle}>
+      {children}
+    </Text>
+  );
+}
+
+const labelStyle = { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 4 };

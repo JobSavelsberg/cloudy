@@ -9,9 +9,11 @@ import { openEntry, pickFiles, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { errorMessage, notifyChanged, useListing } from '@/lib/data';
-import { fileIcon, formatDate, formatSize } from '@/lib/format';
+import { arrange, type SortKey, type TypeFilter } from '@/lib/arrange';
+import { fileIcon, formatDate, formatSize, type IconName } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
+import { setPref, usePrefs } from '@/lib/prefs';
 import { useSearch } from '@/lib/search';
 import { useUploads } from '@/lib/uploads';
 import { UploadBar } from '@/components/UploadBar';
@@ -20,15 +22,25 @@ import { Fab, IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
 import { type Transfer, TransferDialog } from '@/components/TransferDialog';
 import { PromptDialog } from '@/ui/PromptDialog';
-import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
+import { Sheet, SheetHeader, SheetItem, SheetLabel, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 // Remembered for the session, so the choice sticks while moving between folders.
 let preferGrid = false;
-let preferColors = true;
-let preferSize = true;
-let preferModified = true;
+
+const SORTS: { key: SortKey; label: string; icon: IconName }[] = [
+  { key: 'name', label: 'Name', icon: 'sort-alphabetical-ascending' },
+  { key: 'modified', label: 'Date modified', icon: 'clock-outline' },
+  { key: 'size', label: 'Size', icon: 'sort-numeric-descending' },
+];
+const FILTERS: { key: TypeFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'folders', label: 'Folders' },
+  { key: 'images', label: 'Images' },
+  { key: 'media', label: 'Audio & video' },
+  { key: 'documents', label: 'Documents' },
+];
 
 type Dialog = { kind: 'mkdir' } | { kind: 'rename'; entry: Entry } | null;
 
@@ -58,9 +70,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
 
   const [grid, setGrid] = useState(preferGrid);
-  const [colorsOn, setColorsOn] = useState(preferColors);
-  const [sizeOn, setSizeOn] = useState(preferSize);
-  const [modifiedOn, setModifiedOn] = useState(preferModified);
+  const prefs = usePrefs();
+  // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
+  const [filter, setFilter] = useState<TypeFilter>('all');
+  const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<Entry | null>(null);
   const [addMenu, setAddMenu] = useState(false);
@@ -78,7 +91,6 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     setSearchQuery('');
   }
 
-  const title = isRoot ? drive.name : baseName(path);
   const canCreate = !(drive.type === 'virtual' && isRoot);
 
   const columns = Math.max(2, Math.floor((width - 16) / 176));
@@ -207,9 +219,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       progress: progress[item.path],
       onPress,
       onMenu: setMenu,
-      showColor: colorsOn,
-      showSize: sizeOn,
-      showModified: modifiedOn,
+      showColor: prefs.colorIcons,
+      showSize: prefs.showSize,
+      showModified: prefs.showModified,
     };
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
@@ -220,7 +232,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       query={searchQuery}
       location={[drive.name, ...parentPath(item.path).split('/').filter(Boolean)].join(' › ')}
       thumb={client.thumbnail(drive, item, THUMB_SIZE)}
-      colorized={colorsOn}
+      colorized={prefs.colorIcons}
       onPress={onSearchResultPress}
       onFolder={goToContainingFolder}
     />
@@ -253,11 +265,21 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       ) : (
         <>
           <AppBar
-            title={title}
+            title={
+              <Breadcrumbs
+                drive={drive}
+                path={path}
+                onNavigate={(p) =>
+                  setPathStack((stack) => {
+                    const i = stack.indexOf(p);
+                    return i >= 0 ? stack.slice(0, i + 1) : [p];
+                  })
+                }
+              />
+            }
             onBack={isHome && !canGoUp ? undefined : goBack}
             actions={
               <>
-                <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
                 <IconButton
                   icon={grid ? 'view-list-outline' : 'view-grid-outline'}
                   label={grid ? 'Show as list' : 'Show as grid'}
@@ -267,20 +289,6 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               </>
             }
           />
-          {/* On the home drive root the bar would only repeat the title. */}
-          {isHome && isRoot ? null : (
-            <BreadcrumbBar
-              drive={drive}
-              path={path}
-              showHome={!isHome}
-              onNavigate={(p) =>
-                setPathStack((stack) => {
-                  const i = stack.indexOf(p);
-                  return i >= 0 ? stack.slice(0, i + 1) : [p];
-                })
-              }
-            />
-          )}
         </>
       )}
 
@@ -304,17 +312,31 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         )
       ) : (
         <>
-          <Pressable
-            onPress={() => setSearchOpen(true)}
-            style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
-            accessibilityRole="search"
-            accessibilityLabel="Search"
-          >
-            <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
-            <Text variant="bodyLarge" color={colors.onSurfaceVariant}>
-              Search in {isRoot ? drive.name : baseName(path)}
-            </Text>
-          </Pressable>
+          <View style={styles.searchRow}>
+            <Pressable
+              onPress={() => setSearchOpen(true)}
+              style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
+              accessibilityRole="search"
+              accessibilityLabel="Search"
+            >
+              <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
+              {/* Just "Search": the folder's name is already in the title right above */}
+              <Text variant="bodyLarge" color={colors.onSurfaceVariant}>
+                Search
+              </Text>
+            </Pressable>
+            {/* Sorting and filters sit with search: they all change which files you see and in what order */}
+            <Pressable
+              onPress={() => setViewMenu(true)}
+              // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
+              style={[styles.searchSide, { backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: 24 }}
+              accessibilityRole="button"
+              accessibilityLabel="View options"
+            >
+              <Icon name="tune-variant" size={22} color={colors.onSurfaceVariant} />
+            </Pressable>
+          </View>
 
           {loading ? (
             <Spinner />
@@ -323,7 +345,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           ) : (
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
-              data={entries}
+              data={shown}
               keyExtractor={(e) => e.path}
               renderItem={renderItem}
               numColumns={grid ? columns : 1}
@@ -333,11 +355,19 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 { paddingTop: 4, paddingBottom: insets.bottom + 120 },
               ]}
               ListEmptyComponent={
-                <EmptyState
-                  icon="folder-open-outline"
-                  title="This folder is empty"
-                  body={canCreate ? 'Upload files or create a folder with the button below.' : undefined}
-                />
+                filter !== 'all' && entries?.length ? (
+                  <EmptyState
+                    icon="filter-off-outline"
+                    title="Nothing matches this filter"
+                    action={{ title: 'Show everything', onPress: () => setFilter('all') }}
+                  />
+                ) : (
+                  <EmptyState
+                    icon="folder-open-outline"
+                    title="This folder is empty"
+                    body={canCreate ? 'Upload files or create a folder with the button below.' : undefined}
+                  />
+                )
               }
               refreshControl={
                 <RefreshControl
@@ -364,9 +394,18 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       ) : null}
 
       <Sheet visible={viewMenu} onClose={() => setViewMenu(false)}>
-        <SheetToggle icon="palette-outline" label="Colour icons" value={colorsOn} onPress={() => setColorsOn((v) => (preferColors = !v))} />
-        <SheetToggle icon="information-outline" label="Show file size" value={sizeOn} onPress={() => setSizeOn((v) => (preferSize = !v))} />
-        <SheetToggle icon="clock-outline" label="Show date modified" value={modifiedOn} onPress={() => setModifiedOn((v) => (preferModified = !v))} />
+        <SheetLabel>Sort by</SheetLabel>
+        {SORTS.map((s) => (
+          <SheetToggle key={s.key} icon={s.icon} label={s.label} value={prefs.sort === s.key} onPress={() => setPref('sort', s.key)} />
+        ))}
+        <SheetToggle icon="swap-vertical" label="Reverse order" value={prefs.reverse} onPress={() => setPref('reverse', !prefs.reverse)} />
+        <SheetToggle icon="folder-outline" label="Folders first" value={prefs.foldersFirst} onPress={() => setPref('foldersFirst', !prefs.foldersFirst)} />
+        <SheetLabel>Show</SheetLabel>
+        <View style={styles.chips}>
+          {FILTERS.map((x) => (
+            <Chip key={x.key} label={x.label} selected={filter === x.key} onPress={() => setFilter(x.key)} />
+          ))}
+        </View>
       </Sheet>
 
       <Sheet visible={addMenu} onClose={() => setAddMenu(false)}>
@@ -429,21 +468,23 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   );
 }
 
-function BreadcrumbBar({ drive, path, showHome, onNavigate }: { drive: Drive; path: string; showHome: boolean; onNavigate: (p: string) => void }) {
+/**
+ * The app bar title: the path from the drive root to this folder, at title size.
+ * Folders above this one are dimmed and tappable; long paths scroll to keep this folder in view.
+ */
+function Breadcrumbs({ drive, path, onNavigate }: { drive: Drive; path: string; onNavigate: (p: string) => void }) {
   const colors = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const segments = path.split('/').filter(Boolean);
-  // crumbs = drive root + each path segment; last one is current (chip, not tappable)
   const crumbs = [
-    { label: drive.name, targetPath: path === '/' ? null : '/' },
-    ...segments.map((seg, i) => ({
-      label: seg,
-      targetPath: i < segments.length - 1 ? '/' + segments.slice(0, i + 1).join('/') : null,
-    })),
+    { label: drive.name, targetPath: '/' },
+    ...segments.map((seg, i) => ({ label: seg, targetPath: '/' + segments.slice(0, i + 1).join('/') })),
   ];
 
   return (
     <ScrollView
+      // A fresh view per folder: a reused one kept its old content width and stopped short of the end
+      key={path}
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -451,39 +492,62 @@ function BreadcrumbBar({ drive, path, showHome, onNavigate }: { drive: Drive; pa
       contentContainerStyle={styles.crumbContent}
       onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
     >
-      {showHome ? (
-        <Pressable onPress={() => router.dismissTo('/')} style={styles.crumbHome} accessibilityRole="button" accessibilityLabel="Home">
-          <Icon name="home-outline" size={16} color={colors.onSurfaceVariant} />
-        </Pressable>
-      ) : null}
-      {crumbs.map(({ label, targetPath }, i) => (
-        <View key={i} style={styles.crumbSegment}>
-          {showHome || i > 0 ? <Icon name="chevron-right" size={14} color={colors.outlineVariant} /> : null}
-          {targetPath ? (
-            <Pressable onPress={() => onNavigate(targetPath)} style={styles.crumbItem}>
-              <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{label}</Text>
-            </Pressable>
-          ) : (
-            <View style={[styles.crumbChip, { backgroundColor: colors.secondaryContainer }]}>
-              <Text variant="bodyMedium" color={colors.onSecondaryContainer}>{label}</Text>
-            </View>
-          )}
-        </View>
-      ))}
+      {crumbs.map(({ label, targetPath }, i) => {
+        const current = i === crumbs.length - 1;
+        return (
+          <View key={targetPath} style={styles.crumbSegment}>
+            {i > 0 ? <Icon name="chevron-right" size={20} color={colors.outline} /> : null}
+            {current ? (
+              <Text variant="titleLarge" accessibilityRole="header">
+                {label}
+              </Text>
+            ) : (
+              <Pressable onPress={() => onNavigate(targetPath)} hitSlop={12}>
+                <Text variant="titleLarge" color={colors.onSurfaceVariant}>
+                  {label}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
-  // ScrollView defaults to flexGrow: 1, which would let the bar soak up free space in short folders.
-  crumbScroll: { height: 44, flexGrow: 0, flexShrink: 0 },
-  crumbContent: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  crumbHome: { padding: 6 },
-  crumbSegment: { flexDirection: 'row', alignItems: 'center' },
-  crumbItem: { paddingVertical: 5, paddingHorizontal: 6 },
-  crumbChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 },
-  searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 0, marginBottom: 8, paddingHorizontal: 16, height: 48, borderRadius: 24 },
+  crumbScroll: { flexGrow: 0 },
+  crumbContent: { flexDirection: 'row', alignItems: 'center' },
+  crumbSegment: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  searchRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 8 },
+  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 48, borderRadius: 24 },
+  searchSide: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
 });
+
+/** Material 3 filter chip. */
+function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={[
+        styles.chip,
+        selected
+          ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer, paddingLeft: 8 }
+          : { borderColor: colors.outlineVariant },
+      ]}
+    >
+      {selected ? <Icon name="check" size={18} color={colors.onSecondaryContainer} /> : null}
+      <Text variant="labelLarge" color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

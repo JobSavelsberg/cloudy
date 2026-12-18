@@ -6,7 +6,7 @@ Items are roughly in priority order.
 
 - [ ] Try restore and permanent delete from the trash bin on the real server (listing is verified; restore was only tested in demo mode and unit tests)
 - [ ] Try Move to / Copy to between two spaces on the real server (done as COPY + DELETE)
-- [ ] Settings screen (from the avatar sheet) — saved preferences that survive a restart: today the view options (grid/list, file colours, size, date) live in memory and reset when the app closes. Also: default sort and filter, default space to open, theme (system/light/dark, wallpaper colours on/off), thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
+- [ ] Settings screen: more options. Done: the screen (avatar menu), saved file colours/size/date and sort order. Still to add: grid/list (still per session), default space to open, theme (system/light/dark, wallpaper colours on/off), thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
 - [ ] Show which files are downloaded — like the official OpenCloud app, mark files in the list that already have a local copy (the cache in `Paths.cache/files/{fileId}/{etag}`), so they open instantly; distinguish an outdated copy (older etag) and add a way to clear downloaded files
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope

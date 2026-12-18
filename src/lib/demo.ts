@@ -19,6 +19,18 @@ const file = (size: number, mime: string, ageDays = 5): Node => ({ size, mime, m
 const TREES: Record<string, Node> = {
   personal: dir({
     Documents: dir({
+      // Deep on purpose, to show how long paths look in the breadcrumbs
+      Work: dir({
+        Northwind: dir({
+          '2026': dir({
+            Invoices: dir({
+              'Invoice 031.docx': file(48_000, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 6),
+              'Invoice 032.docx': file(51_000, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 2),
+            }),
+            'Kickoff notes.md': file(3_100, 'text/markdown', 20),
+          }),
+        }),
+      }),
       'Rental contract.pdf': file(1_840_000, 'application/pdf', 40),
       'Tax return 2025.pdf': file(612_000, 'application/pdf', 200),
       'Notes.md': file(4_200, 'text/markdown', 1),

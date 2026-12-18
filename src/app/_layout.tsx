@@ -56,6 +56,7 @@ function Root() {
           <Stack.Screen name="index" />
           <Stack.Screen name="browse" />
           <Stack.Screen name="trash" />
+          <Stack.Screen name="settings" />
           <Stack.Screen name="save" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
