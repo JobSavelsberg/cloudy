@@ -21,7 +21,7 @@ type Props = {
   showModified?: boolean;
 };
 
-function Thumb({ entry, thumb, size, radius, colorized }: { entry: Entry; thumb: ImageSource | null; size: number; radius: number; colorized: boolean }) {
+export function Thumb({ entry, thumb, size, radius, colorized }: { entry: Entry; thumb: ImageSource | null; size: number; radius: number; colorized: boolean }) {
   const colors = useColors();
   const [failed, setFailed] = useState(false);
   const folder = entry.isDir;

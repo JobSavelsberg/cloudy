@@ -3,12 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, BackHandler, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FileRow, FileTile } from '@/components/FileItem';
+import { FileRow, FileTile, Thumb } from '@/components/FileItem';
 import { openEntry, pickFiles, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { cachedDrives, errorMessage, notifyChanged, useDrives, useListing } from '@/lib/data';
-import { fileColor, fileIcon, formatDate, formatSize } from '@/lib/format';
+import { fileIcon, formatDate, formatSize } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
 import { useUploads } from '@/lib/uploads';
@@ -213,9 +213,6 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   };
 
   const renderSearchResult = ({ item }: { item: SearchResult }) => {
-    const folder = item.isDir;
-    const iconBg = folder ? colors.secondaryContainer : colors.surfaceContainerHighest;
-    const iconColor = folder ? colors.onSecondaryContainer : (fileColor(item.name, item.mime) ?? colors.onSurfaceVariant);
     const parentDir = item.path.slice(0, item.path.lastIndexOf('/')) || '/';
     return (
       <Pressable
@@ -225,9 +222,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
         accessibilityRole="button"
         accessibilityLabel={item.name}
       >
-        <View style={[styles.searchResultIcon, { backgroundColor: iconBg }]}>
-          <Icon name={fileIcon(item.name, item.mime, item.isDir)} size={20} color={iconColor} />
-        </View>
+        <Thumb entry={item} thumb={client.thumbnail(drive, item, THUMB_SIZE)} size={36} radius={item.isDir ? 10 : 8} colorized={colorsOn} />
         <View style={{ flex: 1 }}>
           <Text variant="bodyLarge" numberOfLines={1}>{item.name}</Text>
           <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{parentDir}</Text>
@@ -292,6 +287,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
             data={searchResults}
             keyExtractor={(r) => r.path}
             renderItem={renderSearchResult}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 16 }}
           />
         )
