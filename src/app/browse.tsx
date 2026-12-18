@@ -117,12 +117,23 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
     };
   }, []);
 
+  // Paths with a download in flight; a ref so onPress stays stable while progress ticks.
+  const busy = useRef(new Set<string>());
   const withProgress = useCallback(
     async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
+      if (busy.current.has(entry.path)) return;
+      busy.current.add(entry.path);
       setProgress((p) => ({ ...p, [entry.path]: 0 }));
+      let lastTick = 0;
       try {
-        await fn((value) => setProgress((p) => (entry.path in p ? { ...p, [entry.path]: value } : p)));
+        await fn((value) => {
+          const now = Date.now();
+          if (now - lastTick < 100 && value < 1) return;
+          lastTick = now;
+          setProgress((p) => (entry.path in p ? { ...p, [entry.path]: value } : p));
+        });
       } finally {
+        busy.current.delete(entry.path);
         setProgress(({ [entry.path]: _, ...rest }) => rest);
       }
     },
@@ -131,13 +142,10 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
   const onPress = useCallback(
     (entry: Entry) => {
-      if (entry.isDir) {
-        setPathStack((p) => [...p, entry.path]);
-      } else if (!(entry.path in progress)) {
-        withProgress(entry, (p) => openEntry(client, drive, entry, p));
-      }
+      if (entry.isDir) setPathStack((p) => [...p, entry.path]);
+      else withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
-    [client, drive, progress, withProgress],
+    [client, drive, withProgress],
   );
 
   function onSearchResultPress(result: SearchResult) {
@@ -145,7 +153,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
       closeSearch();
       setPathStack((p) => [...p, result.path]);
     } else {
-      openEntry(client, drive, result);
+      withProgress(result, (p) => openEntry(client, drive, result, p));
     }
   }
 
