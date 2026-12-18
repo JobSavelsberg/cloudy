@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile, Thumb } from '@/components/FileItem';
@@ -80,28 +80,6 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
   const title = isRoot ? drive.name : baseName(path);
   const canCreate = !(drive.type === 'virtual' && isRoot);
-
-  // Clickable breadcrumb shown in AppBar subtitle when inside a subfolder.
-  const breadcrumb = isRoot ? undefined : (() => {
-    const segments = path.split('/').filter(Boolean);
-    // ancestors = everything except the last segment (which is the title)
-    const ancestors = segments.slice(0, -1);
-    const items: React.ReactNode[] = [
-      <Pressable key="root" onPress={() => setPathStack(['/'])} hitSlop={4}>
-        <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{drive.name}</Text>
-      </Pressable>,
-    ];
-    ancestors.forEach((seg, i) => {
-      const segPath = '/' + segments.slice(0, i + 1).join('/');
-      items.push(
-        <Text key={`sep-${i}`} variant="bodyMedium" color={colors.onSurfaceVariant}> / </Text>,
-        <Pressable key={segPath} onPress={() => setPathStack([segPath])} hitSlop={4}>
-          <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{seg}</Text>
-        </Pressable>,
-      );
-    });
-    return items;
-  })();
 
   const columns = Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
@@ -303,21 +281,23 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
           </View>
         </View>
       ) : (
-        <AppBar
-          title={title}
-          subtitle={breadcrumb}
-          onBack={goBack}
-          actions={
-            <>
-              <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
-              <IconButton
-                icon={grid ? 'view-list-outline' : 'view-grid-outline'}
-                label={grid ? 'Show as list' : 'Show as grid'}
-                onPress={() => setGrid((g) => (preferGrid = !g))}
-              />
-            </>
-          }
-        />
+        <>
+          <AppBar
+            title={title}
+            onBack={goBack}
+            actions={
+              <>
+                <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
+                <IconButton
+                  icon={grid ? 'view-list-outline' : 'view-grid-outline'}
+                  label={grid ? 'Show as list' : 'Show as grid'}
+                  onPress={() => setGrid((g) => (preferGrid = !g))}
+                />
+              </>
+            }
+          />
+          <BreadcrumbBar drive={drive} path={path} onNavigate={(p) => setPathStack([p])} />
+        </>
       )}
 
       {searchOpen ? (
@@ -462,8 +442,53 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   );
 }
 
+function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string; onNavigate: (p: string) => void }) {
+  const colors = useColors();
+  const segments = path.split('/').filter(Boolean);
+  // crumbs = drive root + each path segment; last one is current (chip, not tappable)
+  const crumbs = [
+    { label: drive.name, targetPath: path === '/' ? null : '/' },
+    ...segments.map((seg, i) => ({
+      label: seg,
+      targetPath: i < segments.length - 1 ? '/' + segments.slice(0, i + 1).join('/') : null,
+    })),
+  ];
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={styles.crumbContent}
+    >
+      <Pressable onPress={() => router.back()} style={styles.crumbHome} accessibilityLabel="Home">
+        <Icon name="home-outline" size={16} color={colors.onSurfaceVariant} />
+      </Pressable>
+      {crumbs.map(({ label, targetPath }, i) => (
+        <View key={i} style={styles.crumbSegment}>
+          <Icon name="chevron-right" size={14} color={colors.outlineVariant} />
+          {targetPath ? (
+            <Pressable onPress={() => onNavigate(targetPath)} style={styles.crumbItem}>
+              <Text variant="bodyMedium" color={colors.onSurfaceVariant}>{label}</Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.crumbChip, { backgroundColor: colors.secondaryContainer }]}>
+              <Text variant="bodyMedium" color={colors.onSecondaryContainer}>{label}</Text>
+            </View>
+          )}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
+  crumbContent: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 },
+  crumbHome: { padding: 6 },
+  crumbSegment: { flexDirection: 'row', alignItems: 'center' },
+  crumbItem: { paddingVertical: 4, paddingHorizontal: 6 },
+  crumbChip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12 },
   searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
