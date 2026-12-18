@@ -157,7 +157,7 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
         onBack={() => router.back()}
         actions={
           <>
-            <IconButton icon="magnify" label="Search" onPress={() => router.push('/search')} />
+            <IconButton icon="magnify" label="Search" onPress={() => router.push({ pathname: '/search', params: { driveId: drive.id, path } })} />
             <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
             <IconButton
               icon={grid ? 'view-list-outline' : 'view-grid-outline'}

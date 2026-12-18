@@ -204,8 +204,9 @@ export class OpenCloudClient implements Client {
     await this.request(this.davUrl(drive, entry.path), { method: 'DELETE' });
   }
 
-  async search(query: string): Promise<import('./types').SearchResult[]> {
-    const res = await this.request(`${this.server}/dav/spaces`, {
+  async search(query: string, drive?: Drive, path?: string): Promise<import('./types').SearchResult[]> {
+    const url = drive ? this.davUrl(drive, path ?? '/') : `${this.server}/dav/spaces`;
+    const res = await this.request(url, {
       method: 'REPORT',
       headers: { 'Content-Type': 'application/xml; charset=utf-8' },
       body: searchBody(query),

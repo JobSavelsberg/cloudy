@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +7,7 @@ import { openEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { cachedDrives, errorMessage, useDrives } from '@/lib/data';
 import { fileColor, fileIcon } from '@/lib/format';
+import { baseName } from '@/lib/paths';
 import type { Drive, SearchResult } from '@/lib/types';
 import { IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
@@ -58,12 +59,22 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const client = useClient();
   const { data: fetchedDrives } = useDrives(client);
-  const drives = cachedDrives(client) ?? fetchedDrives ?? [];
+  const drives = useMemo(() => cachedDrives(client) ?? fetchedDrives ?? [], [client, fetchedDrives]);
+
+  const params = useLocalSearchParams<{ driveId?: string; path?: string }>();
+  const scopeDriveId = params.driveId;
+  const scopePath = params.path ?? '/';
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // Start scoped if launched from a folder, global otherwise.
+  const [global, setGlobal] = useState(!scopeDriveId);
+
+  const scopeDrive = !global && scopeDriveId ? matchDrive(drives, scopeDriveId) : undefined;
+  const scopeLabel = scopePath === '/' ? scopeDrive?.name : baseName(scopePath);
+  const placeholder = scopeDrive ? `Search in ${scopeLabel}` : 'Search files and folders';
 
   useEffect(() => {
     if (query.length < 2) return;
@@ -71,13 +82,15 @@ export default function SearchScreen() {
     const timer = setTimeout(() => {
       if (cancelled) return;
       setLoading(true);
-      client.search(query).then(
+      const searchDrive = !global && scopeDriveId ? matchDrive(drives, scopeDriveId) : undefined;
+      const searchPath = !global && scopePath !== '/' ? scopePath : undefined;
+      client.search(query, searchDrive, searchPath).then(
         (r) => { if (!cancelled) { setResults(r); setSearchError(null); setLoading(false); } },
         (e: unknown) => { if (!cancelled) { setSearchError(errorMessage(e)); setLoading(false); } },
       );
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, client]);
+  }, [query, client, global, scopeDriveId, scopePath, drives]);
 
   function onPress(result: SearchResult) {
     const drive = matchDrive(drives, result.driveId);
@@ -96,7 +109,7 @@ export default function SearchScreen() {
           <IconButton icon="arrow-left" label="Back" onPress={() => router.back()} color={colors.onSurface} />
           <TextInput
             style={[styles.input, { color: colors.onSurface as string }]}
-            placeholder="Search files and folders"
+            placeholder={placeholder}
             placeholderTextColor={colors.onSurfaceVariant as string}
             value={query}
             onChangeText={setQuery}
@@ -111,6 +124,24 @@ export default function SearchScreen() {
             <View style={{ width: 48 }} />
           )}
         </View>
+
+        {scopeDrive ? (
+          <View style={[styles.scopeBar, { borderBottomColor: colors.outlineVariant }]}>
+            <Icon name="folder-outline" size={16} color={colors.onSurfaceVariant} />
+            <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ flex: 1 }}>
+              {scopeLabel}
+            </Text>
+            <Pressable
+              onPress={() => setGlobal(true)}
+              style={styles.everywhereBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Search everywhere"
+            >
+              <Icon name="earth" size={14} color={colors.primary} />
+              <Text variant="labelMedium" color={colors.primary}>Everywhere</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {loading ? (
@@ -139,4 +170,13 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 16, minHeight: 72 },
   icon: { width: 40, height: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  scopeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    gap: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  everywhereBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8 },
 });

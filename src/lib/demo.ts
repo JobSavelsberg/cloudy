@@ -162,13 +162,15 @@ export class DemoClient implements Client {
     if (node?.children) delete node.children[entry.name];
   }
 
-  async search(query: string): Promise<SearchResult[]> {
+  async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {
     await sleep(300);
     const q = query.toLowerCase();
     const results: SearchResult[] = [];
-    for (const drive of DRIVES) {
-      const root = TREES[drive.id];
-      if (root?.children) collectMatches(drive.id, '/', root.children, q, results);
+    for (const d of DRIVES) {
+      if (drive && drive.id !== d.id) continue;
+      const startPath = path ?? '/';
+      const node = find(d, startPath);
+      if (node?.children) collectMatches(d.id, startPath, node.children, q, results);
     }
     return results;
   }

@@ -58,7 +58,8 @@ export interface Client {
   me(): Promise<User>;
   drives(): Promise<Drive[]>;
   list(drive: Drive, path: string): Promise<Entry[]>;
-  search(query: string): Promise<SearchResult[]>;
+  /** Pass drive+path to scope to a folder; omit both for global search. */
+  search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]>;
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
   spaceImage(drive: Drive, size: number): ImageSource | null;
   /** Downloads a file into the app cache and returns its local URI. */
