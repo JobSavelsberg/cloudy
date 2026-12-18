@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/lib/auth';
 import { DEMO_SERVER } from '@/lib/config';
 import { errorMessage } from '@/lib/data';
 import { Button } from '@/ui/buttons';
-import { Icon, Text } from '@/ui/Text';
+import { Text } from '@/ui/Text';
 import { type, useColors } from '@/ui/theme';
 
 export default function Login() {
@@ -37,8 +37,12 @@ export default function Login() {
         contentContainerStyle={[styles.page, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.logo, { backgroundColor: colors.primaryContainer }]}>
-          <Icon name="cloud-outline" size={44} color={colors.onPrimaryContainer} />
+        <View style={[styles.logo, { backgroundColor: colors.inverseSurface }]}>
+          <Image
+            source={require('../../assets/images/logo-mark.png')}
+            style={{ width: 56, height: 56, tintColor: colors.inverseOnSurface }}
+            resizeMode="contain"
+          />
         </View>
         <Text variant="headlineMedium" style={{ marginTop: 24 }}>
           Your files, your server
