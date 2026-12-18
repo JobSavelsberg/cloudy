@@ -30,17 +30,20 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files and secrets
+.env
 .env*.local
+*.keystore
+google-services.json
+
+# personal editor / agent settings
+.claude/settings.local.json
+.claude/*.local.*
 
 # typescript
 *.tsbuildinfo
 
 example
-
-# generated native folders
-/ios
-/android
 
 # Generated native projects (Continuous Native Generation: `npx expo prebuild`)
 /android
