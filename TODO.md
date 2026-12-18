@@ -26,7 +26,7 @@ From the OpenCloud web UI; most useful first.
 - [ ] Share with people — invite users/groups to a file or folder (Graph `invite`) and see who it is shared with
 - [ ] Shared by me — list what I've shared, next to "Shared with me"
 - [ ] Details sheet — preview, last modified (with time), owner, size, and for folders the item count ("3 items: 2 files, 1 folder")
-- [ ] Sort options — name, modified, size; ascending/descending (web has an A–Z dropdown)
+- [ ] Sorting, ordering and filtering — sort by name, modified, size or type, ascending/descending, with folders first as an option; remember the choice (per folder or globally, see grid/list); filter the list by kind (folders, documents, images, videos, audio) or by name as you type; the same filters on search results (kind, space, modified date)
 - [ ] Folder summary footer — "22 items, 2.2 GB (4 files, 18 folders)" under the listing
 - [ ] Project spaces show their own quota in the avatar sheet, like Personal does
 - [ ] Activities — per-item timeline ("added X to Accounts") from the Graph activities API
