@@ -9,6 +9,7 @@ import {
   type ImageSource,
   type LocalFile,
   type Progress,
+  type SearchResult,
   type User,
 } from './types';
 import { PROPFIND_BODY, parseListing, parseSearchResults, searchBody, sortEntries } from './webdav';
@@ -204,7 +205,7 @@ export class OpenCloudClient implements Client {
     await this.request(this.davUrl(drive, entry.path), { method: 'DELETE' });
   }
 
-  async search(query: string, drive?: Drive, path?: string): Promise<import('./types').SearchResult[]> {
+  async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {
     // OpenCloud REPORT scopes by space (URL) but not by subfolder — filter that client-side.
     const url = drive ? drive.webDavUrl : `${this.server}/dav/spaces`;
     const res = await this.request(url, {
