@@ -81,7 +81,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, 
         accessibilityRole="button"
         accessibilityLabel={entry.name}
       >
-        <Thumb entry={entry} thumb={thumb} size={40} radius={entry.isDir ? 12 : 8} colorized={showColor} />
+        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -131,8 +131,8 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingRight: 4 },
-  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
+  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
   rowText: { flex: 1, justifyContent: 'center' },
   tile: { borderRadius: 16, overflow: 'hidden' },
   tileHead: { flexDirection: 'row', alignItems: 'center', height: 44 },
