@@ -3,6 +3,7 @@ import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { LogBox } from 'react-native';
 
 import { sharedFiles } from '@/lib/incoming';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -11,6 +12,10 @@ import { UploadsProvider } from '@/lib/uploads';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Two schemes on purpose: cloudy:// for the app's own links, oc:// for the OIDC redirect.
+// Left in, this dev-only warning's banner also covers the "Try it with demo data" button.
+LogBox.ignoreLogs(['Linking found multiple possible URI schemes']);
 
 export default function RootLayout() {
   return (

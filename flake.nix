@@ -39,6 +39,7 @@
           pkgs.nodejs_26
           pkgs.jdk17
           android.androidsdk # includes adb
+          pkgs.maestro # UI tests in .maestro/
         ];
         ANDROID_HOME = sdk;
         ANDROID_SDK_ROOT = sdk;

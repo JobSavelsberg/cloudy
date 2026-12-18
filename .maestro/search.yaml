@@ -1,0 +1,11 @@
+appId: com.jobsavelsberg.cloudy
+name: Search
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "Search"
+- inputText: "pdf"
+- assertVisible: "Rental contract.pdf"
+- assertVisible: "Tax return 2025.pdf"
+- tapOn: "Clear"
+- inputText: "zzq"
+- assertVisible: "No results"

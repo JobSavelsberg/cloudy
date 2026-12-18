@@ -47,6 +47,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "check": "tsc --noEmit && expo lint && npm test",
+    "e2e": "maestro test .maestro",
     "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
   },
   "private": true,

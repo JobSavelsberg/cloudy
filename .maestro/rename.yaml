@@ -1,0 +1,19 @@
+appId: com.jobsavelsberg.cloudy
+name: Rename checks the new name
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "More options for README.txt"
+- tapOn: "Rename"
+- eraseText
+- inputText: "Music"
+- pressKey: Enter
+- assertVisible: "That name is already taken"
+- eraseText
+- inputText: "a/b"
+- pressKey: Enter
+- assertVisible: "Name cannot contain.*"
+- eraseText
+- inputText: "Notes.txt"
+- pressKey: Enter
+- assertVisible: "Notes.txt"
+- assertNotVisible: "README.txt"

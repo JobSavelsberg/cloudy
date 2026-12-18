@@ -1,0 +1,29 @@
+appId: com.jobsavelsberg.cloudy
+name: New folder, move, delete and restore
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "New"
+- tapOn: "New folder"
+- inputText: "Tests"
+- pressKey: Enter
+- assertVisible: "Tests"
+
+- tapOn: "More options for README.txt"
+- tapOn: "Move to"
+- tapOn: "Tests"
+- tapOn: "Move to Tests"
+- assertNotVisible: "README.txt"
+
+- tapOn: "More options for Tests"
+- tapOn: "Delete"
+- tapOn: "(?i)delete" # the confirm button
+- assertNotVisible: "Tests"
+
+- tapOn: "Spaces and account"
+- tapOn: "Deleted files"
+- tapOn: "Tests"
+- tapOn: "Restore"
+- assertNotVisible: "Tests"
+- back
+- tapOn: "Tests"
+- assertVisible: "README.txt"

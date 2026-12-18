@@ -1,0 +1,12 @@
+appId: com.jobsavelsberg.cloudy
+name: Browse folders
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "Documents"
+- assertVisible: "Notes.md"
+- assertVisible: "Rental contract.pdf"
+- back
+- assertVisible: "Budget 2027.xlsx"
+- tapOn: "Show as grid"
+- assertVisible: "Show as list"
+- tapOn: "Show as list"

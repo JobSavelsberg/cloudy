@@ -1,0 +1,10 @@
+# Starts the app from scratch and signs in with the built-in demo data,
+# so every flow begins on the Personal space with the same files.
+appId: com.jobsavelsberg.cloudy
+---
+- launchApp:
+    clearState: true
+- tapOn: "Try it with demo data"
+- extendedWaitUntil:
+    visible: "Budget 2027.xlsx"
+    timeout: 15000
