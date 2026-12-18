@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
 import { useClient } from '@/lib/auth';
-import { errorMessage, notifyChanged } from '@/lib/data';
-import { baseName, isWithin, joinPath, parentPath, uniqueName } from '@/lib/paths';
+import { errorMessage, notifyChanged, useListing } from '@/lib/data';
+import { baseName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/lib/paths';
 import type { Drive, Entry } from '@/lib/types';
 import { AppBar } from '@/ui/AppBar';
-import { Button } from '@/ui/buttons';
+import { Button, IconButton } from '@/ui/buttons';
+import { PromptDialog } from '@/ui/PromptDialog';
 import { useColors } from '@/ui/theme';
 
 export type Transfer = { mode: 'move' | 'copy'; drive: Drive; entry: Entry };
@@ -56,6 +57,9 @@ function Body({
   const client = useClient();
   const source = parentPath(entry.path);
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const listing = useListing(client, location.drive ?? undefined, location.path);
+  const names = new Set((listing.data ?? []).map((e) => e.name.toLowerCase()));
 
   const sameFolder = location.drive?.id === drive.id && location.path === source;
   const intoItself = entry.isDir && location.drive?.id === drive.id && isWithin(location.path, entry.path);
@@ -83,7 +87,16 @@ function Body({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppBar title={`${verb} “${entry.name}”`} onBack={onClose} backIcon="close" />
+      <AppBar
+        title={`${verb} “${entry.name}”`}
+        onBack={onClose}
+        backIcon="close"
+        actions={
+          canWriteTo(location) && !intoItself ? (
+            <IconButton icon="folder-plus-outline" label="New folder" onPress={() => setCreating(true)} color={colors.onSurface} />
+          ) : null
+        }
+      />
       <FolderPicker location={location} onNavigate={onNavigate} exclude={entry.isDir ? { driveId: drive.id, path: entry.path } : undefined} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surfaceContainer }]}>
         <Button
@@ -95,6 +108,22 @@ function Body({
         />
       </View>
 
+      <PromptDialog
+        visible={creating}
+        title="New folder"
+        confirmLabel="Create"
+        validate={(v) => invalidNameReason(v) ?? (names.has(v.toLowerCase()) ? 'That name is already taken' : null)}
+        onCancel={() => setCreating(false)}
+        onConfirm={async (name) => {
+          if (!canWriteTo(location)) return;
+          const path = joinPath(location.path, name);
+          await client.mkdir(location.drive, path);
+          setCreating(false);
+          notifyChanged(client, location.drive, location.path);
+          // Step into the new folder, since that's almost always where things are going.
+          onNavigate({ drive: location.drive, path });
+        }}
+      />
     </View>
   );
 }
