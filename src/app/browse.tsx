@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -98,27 +98,24 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
     }
   }
 
-  // Android hardware back button
+  const onHardwareBack = useEffectEvent(() => {
+    if (!searchOpen && !canGoUp) return false;
+    goBack();
+    return true;
+  });
+  // The system swallows the back press that dismisses the keyboard, so BackHandler never sees it.
+  // An empty search closes right away; with a query the results stay until the next back press.
+  const onKeyboardHide = useEffectEvent(() => {
+    if (searchOpen && !searchQuery.trim()) closeSearch();
+  });
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (searchOpen || canGoUp) {
-        goBack();
-        return true;
-      }
-      return false;
-    });
-    return () => sub.remove();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchOpen, canGoUp]);
-
-  // On Android the system intercepts the first hardware back press to dismiss the keyboard,
-  // so BackHandler never fires for it. Close search when the keyboard hides instead.
-  useEffect(() => {
-    const sub = Keyboard.addListener('keyboardDidHide', () => {
-      if (searchOpen) closeSearch();
-    });
-    return () => sub.remove();
-  }, [searchOpen]);
+    const back = BackHandler.addEventListener('hardwareBackPress', onHardwareBack);
+    const keyboard = Keyboard.addListener('keyboardDidHide', onKeyboardHide);
+    return () => {
+      back.remove();
+      keyboard.remove();
+    };
+  }, []);
 
   const withProgress = useCallback(
     async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
