@@ -458,7 +458,7 @@ function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0 }}
+      style={styles.crumbScroll}
       contentContainerStyle={styles.crumbContent}
     >
       <Pressable onPress={() => router.back()} style={styles.crumbHome} accessibilityLabel="Home">
@@ -484,11 +484,12 @@ function BreadcrumbBar({ drive, path, onNavigate }: { drive: Drive; path: string
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
-  crumbContent: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 },
+  crumbScroll: { height: 44, flexShrink: 0 },
+  crumbContent: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   crumbHome: { padding: 6 },
   crumbSegment: { flexDirection: 'row', alignItems: 'center' },
-  crumbItem: { paddingVertical: 4, paddingHorizontal: 6 },
-  crumbChip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12 },
+  crumbItem: { paddingVertical: 5, paddingHorizontal: 6 },
+  crumbChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 },
   searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
