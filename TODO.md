@@ -4,12 +4,14 @@ Items are roughly in priority order.
 
 ## Backlog
 
+- [ ] Try restore and permanent delete from the trash bin on the real server (listing is verified; restore was only tested in demo mode and unit tests)
+- [ ] Try Move to / Copy to between two spaces on the real server (done as COPY + DELETE)
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Test real OIDC login against a real server — verify refresh_token is returned for offline_access scope
 - [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
 - [ ] Thumbnails with expired token — cached listings render thumbnails with `currentToken()` before the listing refresh renews it; check if they reload after token refresh, else retry thumbnails once the token is fresh
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
-- [ ] If official OpenCloud app is installed, Android shows oc:// chooser on login — document workaround in README
+- [ ] Silence the dev-only "multiple URI schemes" warning from Expo Router (`cloudy` and `oc`), or move the `oc` scheme into a config plugin
 - [ ] Extend tests to `useSearch` / data store and `OpenCloudClient` (needs a fetch mock)
 
 ## Web app features to bring over
@@ -25,7 +27,7 @@ From the OpenCloud web UI; most useful first.
 - [ ] Details sheet — preview, last modified (with time), owner, size, and for folders the item count ("3 items: 2 files, 1 folder")
 - [ ] Sort options — name, modified, size; ascending/descending (web has an A–Z dropdown)
 - [ ] Folder summary footer — "22 items, 2.2 GB (4 files, 18 folders)" under the listing
-- [ ] Spaces in the switcher show their own quota, and spaces can be opened from search results' location
+- [ ] Project spaces show their own quota in the avatar sheet, like Personal does
 - [ ] Activities — per-item timeline ("added X to Accounts") from the Graph activities API
 - [ ] Tags — view and edit tags on a file or folder; search by tag
 - [ ] New text file — create an empty `.txt`/`.md` from the "New" menu

@@ -8,18 +8,30 @@ A clean, Material You Android client for [OpenCloud](https://opencloud.eu).
 
 ## Features
 
-- Browse your Personal space, project Spaces and files shared with you
-- Thumbnails for images and PDFs, list or grid view
+- Opens straight into your Personal space; switch to project Spaces or "Shared with me"
+  from the avatar menu
+- Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
+- Search the current folder, or everything at once, including text inside documents
 - Tap a file to open it in any app on your phone; share it from the ⋮ menu
-- Upload files, create folders, rename, delete (to the space's trash bin)
+- Upload files, create folders, rename, move or copy (also between spaces), delete
+- Trash bin: restore deleted files or delete them for good
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
 - Follows your wallpaper colours on Android 12+ and the system dark mode
 
-Not yet: offline/sync, automatic camera upload, public links, search.
+Not yet: offline/sync, saving to the phone's Downloads, automatic camera upload,
+public links, favourites. See [TODO.md](TODO.md).
 
 ## Install
 
-Download the APK from [Releases](../../releases) and open it on your phone.
+**Recommended: [Obtainium](https://obtainium.imranr.dev).** It installs straight from this
+repo's GitHub releases and tells you when there's an update. In Obtainium, tap *Add App*
+and paste `https://github.com/JobSavelsberg/cloudy`.
+
+**Or by hand:** download `cloudy-vX.Y.Z.apk` from [Releases](../../releases) on your phone
+and open it. Android asks once to allow installing apps from your browser.
+
+Newer releases install over older ones and keep you signed in. A development build
+(`npx expo run:android`) is signed with a different key, so uninstall it first.
 
 Sign in with the address you use for OpenCloud in the browser (e.g. `cloud.example.com`).
 Type `demo` instead to look around with fake data.
@@ -40,7 +52,7 @@ so **no server changes are needed**.
 
 ```sh
 npm install
-npm run check          # typecheck + lint
+npm run check          # typecheck + lint + unit tests (needs Node 26)
 npx expo start --web   # quick UI work in the browser, sign in with "demo"
 npx expo run:android   # build and run on a phone/emulator (needs the Android SDK)
 ```
@@ -56,15 +68,20 @@ Native configuration lives in `app.json`.
 
 ```
 src/
-  app/          screens (Expo Router): login, home (index), browse, save (share target)
-  components/   app-specific UI: file rows/tiles, upload progress bar
+  app/          screens (Expo Router): login, home (index), browse, search,
+                save (share target), trash
+  components/   app-specific UI: the folder view, file rows/tiles, folder picker,
+                move/copy dialog, upload progress bar
   lib/
     auth.tsx      OIDC sign-in, token storage and refresh
     opencloud.ts  OpenCloud API: Graph (spaces) + WebDAV (files)
-    webdav.ts     PROPFIND parsing
+    webdav.ts     PROPFIND / REPORT parsing
     demo.ts       in-memory fake server for "demo"
-    data.ts       cached loading of spaces and folder listings
+    data.ts       cached loading of spaces, folder listings and trash bins
+    search.ts     debounced search hook
+    trash.ts      restoring from the trash bin
     uploads.tsx   upload queue
+    *.test.ts     unit tests (node --test)
   ui/           small Material 3 component kit and theme (dynamic colours)
 ```
 
@@ -72,7 +89,11 @@ src/
 
 - `GET /graph/v1.0/me/drives`: list spaces; each has a `root.webDavUrl`
 - WebDAV on that URL: `PROPFIND` (list), `GET` (download, `?preview=1` for thumbnails),
-  `PUT` (upload), `MKCOL`, `MOVE`, `DELETE`
+  `PUT` (upload), `MKCOL`, `MOVE`, `COPY`, `DELETE`. The server refuses `MOVE` between
+  spaces, so that is a `COPY` and a `DELETE`.
+- `REPORT /dav/spaces` with `oc:search-files`: search across all spaces
+- `/dav/spaces/trash-bin/{id}`: `PROPFIND` lists the trash bin, `MOVE` restores,
+  `DELETE` purges
 
 Uploads are a single `PUT`, so very large files (several GB) are better uploaded from a
 desktop client for now.
@@ -82,7 +103,8 @@ desktop client for now.
 Push a tag and GitHub Actions builds the APK and attaches it to a release:
 
 ```sh
-git tag v0.1.0 && git push --tags
+# bump "version" in package.json and app.json, and android.versionCode in app.json
+git tag v0.2.0 && git push && git push --tags
 ```
 
 Without signing secrets the APK is signed with a throwaway debug key, so a new build
