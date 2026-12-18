@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { Entry } from './types';
-import { parseHttpDate, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries } from './webdav';
+import { highlightParts, nameParts, parseHttpDate, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries } from './webdav';
 
 const ROOT = 'https://cloud.example.com/dav/spaces/abc%24123';
 
@@ -199,5 +199,51 @@ describe('parseTrash', () => {
     const [t] = parseTrash(multistatus(item('k', '<oc:trashbin-original-location>a/b.txt</oc:trashbin-original-location>')));
     assert.equal(t.name, 'b.txt');
     assert.equal(t.deleted, null);
+  });
+});
+
+describe('highlightParts', () => {
+  test('splits marked matches from the rest', () => {
+    assert.deepEqual(highlightParts('the <mark>invoice</mark> for March'), [
+      { text: 'the ', match: false },
+      { text: 'invoice', match: true },
+      { text: ' for March', match: false },
+    ]);
+  });
+  test('decodes entities left over from double escaping', () => {
+    assert.deepEqual(highlightParts('Netherlands&#xA;Tel&#10;&amp; <mark>Invoice</mark>'), [
+      { text: 'Netherlands Tel & ', match: false },
+      { text: 'Invoice', match: true },
+    ]);
+  });
+  test('collapses whitespace and drops other tags', () => {
+    assert.deepEqual(highlightParts('a\n\n <b>b</b> <mark>c</mark>'), [
+      { text: 'a b ', match: false },
+      { text: 'c', match: true },
+    ]);
+  });
+});
+
+describe('nameParts', () => {
+  test('marks each query word, case-insensitively', () => {
+    assert.deepEqual(nameParts('Maxin Invoice 2025.pdf', 'invoice max'), [
+      { text: 'Max', match: true },
+      { text: 'in ', match: false },
+      { text: 'Invoice', match: true },
+      { text: ' 2025.pdf', match: false },
+    ]);
+  });
+  test('returns the whole name when nothing matches', () => {
+    assert.deepEqual(nameParts('notes.txt', 'tax'), [{ text: 'notes.txt', match: false }]);
+  });
+});
+
+describe('parseSearchResults highlights', () => {
+  test('reads the escaped snippet, and leaves it out when empty', () => {
+    const hit = (href: string, h: string) => `<d:response><d:href>${href}</d:href><d:propstat><d:prop>
+      <d:resourcetype/><oc:highlights>${h}</oc:highlights></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
+    const [a, b] = parseSearchResults(multistatus(hit('/dav/spaces/x/a.pdf', 'the &lt;mark&gt;tax&lt;/mark&gt; form'), hit('/dav/spaces/x/b.pdf', '')));
+    assert.equal(a.highlights, 'the <mark>tax</mark> form');
+    assert.equal('highlights' in b, false);
   });
 });

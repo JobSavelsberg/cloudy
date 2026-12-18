@@ -3,13 +3,14 @@ import { type ComponentRef, type ReactNode, useCallback, useEffect, useEffectEve
 import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FileRow, FileTile, Thumb } from '@/components/FileItem';
+import { FileRow, FileTile } from '@/components/FileItem';
+import { SearchResultRow } from '@/components/SearchResultRow';
 import { openEntry, pickFiles, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { errorMessage, notifyChanged, useListing } from '@/lib/data';
 import { fileIcon, formatDate, formatSize } from '@/lib/format';
-import { baseName, invalidNameReason, joinPath } from '@/lib/paths';
+import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
 import { useSearch } from '@/lib/search';
 import { useUploads } from '@/lib/uploads';
@@ -213,29 +214,17 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
 
-  const renderSearchResult = ({ item }: { item: SearchResult }) => {
-    const parentDir = item.path.slice(0, item.path.lastIndexOf('/')) || '/';
-    return (
-      <View style={styles.searchResultRow}>
-        <Pressable
-          onPress={() => onSearchResultPress(item)}
-          android_ripple={{ color: colors.outlineVariant }}
-          style={styles.searchResultPressable}
-          accessibilityRole="button"
-          accessibilityLabel={item.name}
-        >
-          <Thumb entry={item} thumb={client.thumbnail(drive, item, THUMB_SIZE)} size={36} radius={item.isDir ? 10 : 8} colorized={colorsOn} />
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyLarge" numberOfLines={1}>{item.name}</Text>
-            <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{parentDir}</Text>
-          </View>
-        </Pressable>
-        {!item.isDir ? (
-          <IconButton icon="folder-open-outline" size={20} label="Go to containing folder" onPress={() => goToContainingFolder(item)} />
-        ) : null}
-      </View>
-    );
-  };
+  const renderSearchResult = ({ item }: { item: SearchResult }) => (
+    <SearchResultRow
+      result={item}
+      query={searchQuery}
+      location={[drive.name, ...parentPath(item.path).split('/').filter(Boolean)].join(' › ')}
+      thumb={client.thumbnail(drive, item, THUMB_SIZE)}
+      colorized={colorsOn}
+      onPress={onSearchResultPress}
+      onFolder={goToContainingFolder}
+    />
+  );
 
   return (
     <View style={{ flex: 1 }}>
@@ -297,13 +286,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
       {searchOpen ? (
         !search.active ? (
-          <EmptyState icon="magnify" title={`Search in ${isRoot ? drive.name : baseName(path)}`} body="Searches file names and content." />
+          <EmptyState top icon="magnify" title={`Search in ${isRoot ? drive.name : baseName(path)}`} body="Finds names and text inside documents, including scans and photos." />
         ) : search.error ? (
-          <EmptyState icon="cloud-off-outline" title="Search failed" body={search.error} />
+          <EmptyState top icon="cloud-off-outline" title="Search failed" body={search.error} />
         ) : search.loading && !search.results.length ? (
           <Spinner />
         ) : search.results.length === 0 ? (
-          <EmptyState icon="file-search-outline" title="No results" body={`Nothing matched "${searchQuery}"`} />
+          <EmptyState top icon="file-search-outline" title="No results" body={`Nothing matched "${searchQuery}"`} />
         ) : (
           <FlatList
             data={search.results}
@@ -497,6 +486,4 @@ const styles = StyleSheet.create({
   searchPill: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 0, marginBottom: 8, paddingHorizontal: 16, height: 48, borderRadius: 24 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
-  searchResultRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
-  searchResultPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
 });

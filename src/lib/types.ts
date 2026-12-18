@@ -49,6 +49,8 @@ export type Progress = (fraction: number) => void;
 export interface SearchResult extends Entry {
   /** The drive this result belongs to — matches Drive.id. */
   driveId: string;
+  /** Snippet of matching text from the file's content, with matches in <mark> tags. */
+  highlights?: string;
 }
 
 /** Something deleted from a drive, waiting in its trash bin. */

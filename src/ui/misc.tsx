@@ -34,15 +34,18 @@ export function EmptyState({
   title,
   body,
   action,
+  top,
 }: {
   icon: IconName;
   title: string;
   body?: string;
   action?: { title: string; onPress: () => void };
+  /** Sit near the top instead of centred, e.g. above a keyboard. */
+  top?: boolean;
 }) {
   const colors = useColors();
   return (
-    <View style={styles.center}>
+    <View style={top ? styles.top : styles.center}>
       <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Icon name={icon} size={36} color={colors.onSurfaceVariant} />
       </View>
@@ -83,5 +86,6 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, minHeight: 300 },
+  top: { alignItems: 'center', paddingHorizontal: 32, paddingTop: 56 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
 });

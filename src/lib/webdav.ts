@@ -118,6 +118,7 @@ export function searchBody(query: string): string {
     <d:getcontentlength/><oc:size/>
     <d:getlastmodified/><d:getetag/>
     <d:getcontenttype/><d:resourcetype/>
+    <oc:highlights/>
   </d:prop>
   <oc:search>
     <oc:pattern>(name:"*${q}*" OR content:"${q}")</oc:pattern>
@@ -137,7 +138,8 @@ export function parseSearchResults(xml: string): SearchResult[] {
     const slash = rest.indexOf('/');
     const driveId = slash >= 0 ? rest.slice(0, slash) : rest;
     const path = cleanPath(slash >= 0 ? rest.slice(slash) : '/');
-    results.push({ ...toEntry(r, path), driveId });
+    const highlights = okProp(r).highlights;
+    results.push({ ...toEntry(r, path), driveId, ...(typeof highlights === 'string' && highlights.trim() ? { highlights } : {}) });
   }
   return results;
 }
@@ -184,6 +186,49 @@ export function parseTrash(xml: string): TrashItem[] {
     });
   }
   return items.sort((a, b) => (b.deleted?.getTime() ?? 0) - (a.deleted?.getTime() ?? 0));
+}
+
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+/** The server escapes snippets twice, so some entities (e.g. &#xA;) survive XML parsing. */
+function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+    if (code[0] !== '#') return NAMED[code.toLowerCase()] ?? whole;
+    const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+    return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+  });
+}
+
+/** Splits a highlights snippet into plain and matched parts, dropping any other markup. */
+export function highlightParts(snippet: string): { text: string; match: boolean }[] {
+  const parts: { text: string; match: boolean }[] = [];
+  const clean = (t: string) => decodeEntities(t.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ');
+  const re = /<mark>([\s\S]*?)<\/mark>/g;
+  let last = 0;
+  for (let m = re.exec(snippet); m; m = re.exec(snippet)) {
+    if (m.index > last) parts.push({ text: clean(snippet.slice(last, m.index)), match: false });
+    parts.push({ text: clean(m[1]), match: true });
+    last = m.index + m[0].length;
+  }
+  if (last < snippet.length) parts.push({ text: clean(snippet.slice(last)), match: false });
+  return parts.filter((p) => p.text);
+}
+
+/** Splits a name into plain and matched parts for each word of the query, case-insensitively. */
+export function nameParts(name: string, query: string): { text: string; match: boolean }[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const lower = name.toLowerCase();
+  const hit = new Array<boolean>(name.length).fill(false);
+  for (const w of words) {
+    for (let i = lower.indexOf(w); i >= 0; i = lower.indexOf(w, i + 1)) hit.fill(true, i, i + w.length);
+  }
+  const parts: { text: string; match: boolean }[] = [];
+  for (let i = 0; i < name.length; i++) {
+    const prev = parts[parts.length - 1];
+    if (prev && prev.match === hit[i]) prev.text += name[i];
+    else parts.push({ text: name[i], match: hit[i] });
+  }
+  return parts;
 }
 
 export function sortEntries(entries: Entry[]): Entry[] {

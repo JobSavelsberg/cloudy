@@ -1,61 +1,24 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openEntry } from '@/lib/actions';
+import { SearchResultRow } from '@/components/SearchResultRow';
 import { useClient } from '@/lib/auth';
 import { cachedDrives, useDrives } from '@/lib/data';
-import { fileColor, fileIcon } from '@/lib/format';
+import { THUMB_SIZE } from '@/lib/config';
+import { parentPath } from '@/lib/paths';
 import { useSearch } from '@/lib/search';
 import type { Drive, SearchResult } from '@/lib/types';
 import { IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
-import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 function matchDrive(drives: Drive[], driveId: string): Drive | undefined {
   return (
     drives.find((d) => d.id === driveId) ??
     drives.find((d) => d.webDavUrl.includes('/dav/spaces/' + driveId))
-  );
-}
-
-function SearchRow({ result, drives, onPress, onFolder }: { result: SearchResult; drives: Drive[]; onPress: (r: SearchResult) => void; onFolder: (r: SearchResult) => void }) {
-  const colors = useColors();
-  const drive = matchDrive(drives, result.driveId);
-  if (!drive) return null;
-
-  const parentDir = result.path.slice(0, result.path.lastIndexOf('/'));
-  const parts = parentDir.split('/').filter(Boolean);
-  const location = [drive.name, ...parts].join(' · ');
-  const folder = result.isDir;
-  const iconBg = folder ? colors.secondaryContainer : colors.surfaceContainerHighest;
-  const iconColor = folder
-    ? colors.onSecondaryContainer
-    : (fileColor(result.name, result.mime) ?? colors.onSurfaceVariant);
-
-  return (
-    <View style={styles.row}>
-      <Pressable
-        onPress={() => onPress(result)}
-        android_ripple={{ color: colors.outlineVariant }}
-        style={styles.rowPressable}
-        accessibilityRole="button"
-        accessibilityLabel={result.name}
-      >
-        <View style={[styles.icon, { backgroundColor: iconBg }]}>
-          <Icon name={fileIcon(result.name, result.mime, result.isDir)} size={24} color={iconColor} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyLarge" numberOfLines={1}>{result.name}</Text>
-          <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>{location}</Text>
-        </View>
-      </Pressable>
-      {!result.isDir ? (
-        <IconButton icon="folder-open-outline" size={20} label="Go to containing folder" onPress={() => onFolder(result)} />
-      ) : null}
-    </View>
   );
 }
 
@@ -111,19 +74,32 @@ export default function SearchScreen() {
       </View>
 
       {!active ? (
-        <EmptyState icon="magnify" title="Search your files" body="Searches file names and content across all spaces." />
+        <EmptyState top icon="magnify" title="Search everywhere" body="Finds names and text inside documents, including scans and photos, in all your spaces." />
       ) : error ? (
-        <EmptyState icon="cloud-off-outline" title="Search failed" body={error} />
+        <EmptyState top icon="cloud-off-outline" title="Search failed" body={error} />
       ) : loading && !results.length ? (
         <Spinner />
       ) : results.length === 0 ? (
-        <EmptyState icon="file-search-outline" title="No results" body={`Nothing matched "${query}"`} />
+        <EmptyState top icon="file-search-outline" title="No results" body={`Nothing matched "${query}"`} />
       ) : (
         <FlatList
           data={results}
           keyExtractor={(r) => `${r.driveId}:${r.path}`}
           keyboardShouldPersistTaps="handled"
-          renderItem={({ item }) => <SearchRow result={item} drives={drives} onPress={onPress} onFolder={onFolder} />}
+          renderItem={({ item }) => {
+            const drive = matchDrive(drives, item.driveId);
+            if (!drive) return null;
+            return (
+              <SearchResultRow
+                result={item}
+                query={query}
+                location={[drive.name, ...parentPath(item.path).split('/').filter(Boolean)].join(' › ')}
+                thumb={client.thumbnail(drive, item, THUMB_SIZE)}
+                onPress={onPress}
+                onFolder={onFolder}
+              />
+            );
+          }}
           contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 16 }}
         />
       )}
@@ -135,7 +111,4 @@ const styles = StyleSheet.create({
   barOuter: { zIndex: 1, elevation: 1 },
   bar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, fontSize: 16, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
-  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
-  icon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });
