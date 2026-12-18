@@ -314,7 +314,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
             <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />
           ) : (
             <FlatList
-              key={grid ? `grid-${columns}` : 'list'}
+              key={`${path}|${grid ? columns : 'list'}`}
               data={entries}
               keyExtractor={(e) => e.path}
               renderItem={renderItem}
