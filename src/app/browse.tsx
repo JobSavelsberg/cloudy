@@ -346,7 +346,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
               columnWrapperStyle={grid ? { gap: 8 } : undefined}
               contentContainerStyle={[
                 grid ? { paddingHorizontal: 16, gap: 8 } : null,
-                { paddingTop: 4, paddingBottom: insets.bottom + 120, flexGrow: 1 },
+                { paddingTop: 4, paddingBottom: insets.bottom + 120 },
               ]}
               ListEmptyComponent={
                 <EmptyState
