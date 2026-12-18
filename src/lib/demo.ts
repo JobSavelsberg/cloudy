@@ -107,7 +107,8 @@ function hue(s: string): number {
 function fakePhoto(seed: string): string {
   const h = hue(seed);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,72%)"/><stop offset="1" stop-color="hsl(${(h + 50) % 360},60%,42%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="72" cy="30" r="12" fill="hsl(${(h + 20) % 360},90%,88%)"/><path d="M0 78 Q30 58 55 72 T100 66 V100 H0Z" fill="hsl(${(h + 70) % 360},40%,30%)" opacity=".7"/></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  // base64, not ;utf8: expo-image on Android decodes every data URI as base64
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
