@@ -205,12 +205,18 @@ export class OpenCloudClient implements Client {
   }
 
   async search(query: string, drive?: Drive, path?: string): Promise<import('./types').SearchResult[]> {
-    const url = drive ? this.davUrl(drive, path ?? '/') : `${this.server}/dav/spaces`;
+    // OpenCloud REPORT scopes by space (URL) but not by subfolder — filter that client-side.
+    const url = drive ? drive.webDavUrl : `${this.server}/dav/spaces`;
     const res = await this.request(url, {
       method: 'REPORT',
       headers: { 'Content-Type': 'application/xml; charset=utf-8' },
       body: searchBody(query),
     });
-    return parseSearchResults(await res.text());
+    let results = parseSearchResults(await res.text());
+    if (path && path !== '/') {
+      const prefix = path + '/';
+      results = results.filter((r) => r.path === path || r.path.startsWith(prefix));
+    }
+    return results;
   }
 }
