@@ -10,7 +10,6 @@ import { clearCaches, useDrives } from '@/lib/data';
 import { driveIcon, formatSize } from '@/lib/format';
 import { usePendingShare } from '@/lib/share';
 import type { Client, Drive } from '@/lib/types';
-import { IconButton } from '@/ui/buttons';
 import { Avatar, EmptyState, ProgressBar, Spinner } from '@/ui/misc';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -63,11 +62,20 @@ export default function Home() {
               {host}
             </Text>
           </View>
-          <IconButton icon="magnify" label="Search" onPress={() => router.push('/search')} />
           <Pressable onPress={() => setAccount(true)} accessibilityRole="button" accessibilityLabel="Account" hitSlop={8}>
             <Avatar name={user?.displayName ?? '?'} size={40} />
           </Pressable>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/search')}
+          style={[styles.searchBar, { backgroundColor: colors.surfaceContainerHigh }]}
+          accessibilityRole="search"
+          accessibilityLabel="Search"
+        >
+          <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
+          <Text variant="bodyLarge" color={colors.onSurfaceVariant}>Search files and folders</Text>
+        </Pressable>
 
         {loading ? <Spinner /> : null}
         {error && !drives ? (
@@ -190,4 +198,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 16, paddingHorizontal: 16, height: 48, borderRadius: 24 },
 });

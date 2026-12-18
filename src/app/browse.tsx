@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
@@ -18,7 +18,7 @@ import { Fab, IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
 import { PromptDialog } from '@/ui/PromptDialog';
 import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
-import { Icon } from '@/ui/Text';
+import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 // Remembered for the session, so the choice sticks while moving between folders.
@@ -157,7 +157,6 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
         onBack={() => router.back()}
         actions={
           <>
-            <IconButton icon="magnify" label="Search" onPress={() => router.push({ pathname: '/search', params: { driveId: drive.id, path } })} />
             <IconButton icon="tune-variant" label="View options" onPress={() => setViewMenu(true)} />
             <IconButton
               icon={grid ? 'view-list-outline' : 'view-grid-outline'}
@@ -167,6 +166,18 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
           </>
         }
       />
+
+      <Pressable
+        onPress={() => router.push({ pathname: '/search', params: { driveId: drive.id, path } })}
+        style={[styles.searchBar, { backgroundColor: colors.surfaceContainerHigh }]}
+        accessibilityRole="search"
+        accessibilityLabel="Search"
+      >
+        <Icon name="magnify" size={20} color={colors.onSurfaceVariant} />
+        <Text variant="bodyLarge" color={colors.onSurfaceVariant}>
+          Search in {isRoot ? drive.name : baseName(path)}
+        </Text>
+      </Pressable>
 
       {loading ? (
         <Spinner />
@@ -316,4 +327,5 @@ function Folder({ drive, path }: { drive: Drive; path: string }) {
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, height: 48, borderRadius: 24 },
 });
