@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { canWriteTo, FolderPicker, type Location } from '@/components/FolderPicker';
+import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
 import { useClient } from '@/lib/auth';
 import { errorMessage, notifyChanged } from '@/lib/data';
 import { baseName, isWithin, joinPath, parentPath, uniqueName } from '@/lib/paths';
@@ -15,21 +15,46 @@ export type Transfer = { mode: 'move' | 'copy'; drive: Drive; entry: Entry };
 
 /** Full-screen destination picker for moving or copying one file or folder. */
 export function TransferDialog({ transfer, onClose }: { transfer: Transfer | null; onClose: () => void }) {
+  // The location belongs to one transfer; a new transfer starts in its entry's own folder.
+  const [picked, setPicked] = useState<{ for: Transfer; location: Location } | null>(null);
+  const location: Location | null = transfer
+    ? picked?.for === transfer
+      ? picked.location
+      : { drive: transfer.drive, path: parentPath(transfer.entry.path) }
+    : null;
+  const navigate = (to: Location) => {
+    if (transfer) setPicked({ for: transfer, location: to });
+  };
+
+  // Back goes up a folder, and closes from the list of spaces.
+  const back = () => {
+    if (location?.drive) navigate(upFrom(location));
+    else onClose();
+  };
+
   return (
-    <Modal visible={!!transfer} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      {/* Mounted only while open, so every opening starts in the entry's own folder. */}
-      {transfer ? <Body transfer={transfer} onClose={onClose} /> : null}
+    <Modal visible={!!transfer} animationType="slide" onRequestClose={back} statusBarTranslucent navigationBarTranslucent>
+      {transfer && location ? <Body transfer={transfer} location={location} onNavigate={navigate} onClose={onClose} /> : null}
     </Modal>
   );
 }
 
-function Body({ transfer, onClose }: { transfer: Transfer; onClose: () => void }) {
+function Body({
+  transfer,
+  location,
+  onNavigate,
+  onClose,
+}: {
+  transfer: Transfer;
+  location: Location;
+  onNavigate: (to: Location) => void;
+  onClose: () => void;
+}) {
   const { mode, drive, entry } = transfer;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const client = useClient();
   const source = parentPath(entry.path);
-  const [location, setLocation] = useState<Location>({ drive, path: source });
   const [busy, setBusy] = useState(false);
 
   const sameFolder = location.drive?.id === drive.id && location.path === source;
@@ -59,11 +84,7 @@ function Body({ transfer, onClose }: { transfer: Transfer; onClose: () => void }
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <AppBar title={`${verb} “${entry.name}”`} onBack={onClose} backIcon="close" />
-      <FolderPicker
-        location={location}
-        onNavigate={setLocation}
-        exclude={entry.isDir ? { driveId: drive.id, path: entry.path } : undefined}
-      />
+      <FolderPicker location={location} onNavigate={onNavigate} exclude={entry.isDir ? { driveId: drive.id, path: entry.path } : undefined} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surfaceContainer }]}>
         <Button
           title={target ? `${verb} to ${target}` : 'Choose a folder'}
@@ -73,6 +94,7 @@ function Body({ transfer, onClose }: { transfer: Transfer; onClose: () => void }
           disabled={!allowed || busy}
         />
       </View>
+
     </View>
   );
 }
