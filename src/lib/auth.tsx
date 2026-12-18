@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { DEMO_SERVER, OIDC } from './config';
+import { clearCaches } from './data';
 import { DemoClient } from './demo';
 import { OpenCloudClient, type TokenSource } from './opencloud';
 import { getItem, setItem } from './storage';
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await saveSession(null);
+    clearCaches();
     setClient(null);
     setUser(null);
     setStatus('signedOut');

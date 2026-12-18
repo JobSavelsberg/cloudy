@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UploadBar } from '@/components/UploadBar';
 import { useAuth, useClient } from '@/lib/auth';
-import { clearCaches, useDrives } from '@/lib/data';
+import { useDrives } from '@/lib/data';
 import { driveIcon, formatSize } from '@/lib/format';
 import { usePendingShare } from '@/lib/share';
 import type { Client, Drive } from '@/lib/types';
@@ -124,7 +124,6 @@ export default function Home() {
           label="Sign out"
           onPress={() => {
             setAccount(false);
-            clearCaches();
             signOut();
           }}
         />
