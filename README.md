@@ -1,5 +1,10 @@
 # Cloudy
 
+[![CI](https://github.com/JobSavelsberg/cloudy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JobSavelsberg/cloudy/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/JobSavelsberg/cloudy)](https://github.com/JobSavelsberg/cloudy/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/JobSavelsberg/cloudy)](LICENSE)
+![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
+
 A clean, Material You Android client for [OpenCloud](https://opencloud.eu).
 
 <img src="docs/screenshots.png" alt="Folder list, photo grid, file menu and spaces menu" />
