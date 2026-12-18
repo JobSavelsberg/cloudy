@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -93,15 +93,17 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     }
   }
 
+  // Screens opened over this one (trash, search) leave it mounted; their back presses aren't ours.
+  const focused = useIsFocused();
   const onHardwareBack = useEffectEvent(() => {
-    if (!searchOpen && !canGoUp) return false;
+    if (!focused || (!searchOpen && !canGoUp)) return false;
     goBack();
     return true;
   });
   // The system swallows the back press that dismisses the keyboard, so BackHandler never sees it.
   // An empty search closes right away; with a query the results stay until the next back press.
   const onKeyboardHide = useEffectEvent(() => {
-    if (searchOpen && !searchQuery.trim()) closeSearch();
+    if (focused && searchOpen && !searchQuery.trim()) closeSearch();
   });
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', onHardwareBack);
