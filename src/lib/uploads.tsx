@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef
 
 import { errorMessage, notifyChanged } from './data';
 import { uniqueName } from './paths';
-import type { Client, Drive, LocalFile } from './types';
+import { type Client, type Drive, HttpError, type LocalFile } from './types';
 
 export type UploadItem = {
   id: number;
@@ -52,14 +52,27 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
         const { item, client, drive, dir, file } = job;
         update(item.id, { status: 'uploading', progress: 0 });
         let lastTick = 0;
+        const onProgress = (p: number) => {
+          const now = Date.now();
+          if (now - lastTick > 150 || p === 1) {
+            lastTick = now;
+            update(item.id, { progress: p });
+          }
+        };
         try {
-          await client.upload(drive, dir, file, (p) => {
-            const now = Date.now();
-            if (now - lastTick > 150 || p === 1) {
-              lastTick = now;
-              update(item.id, { progress: p });
+          let target = file;
+          for (let attempt = 1; ; attempt++) {
+            try {
+              await client.upload(drive, dir, target, onProgress);
+              break;
+            } catch (e) {
+              // The name was taken while this file waited or uploaded: pick a free one again
+              if (!(e instanceof HttpError && e.status === 412) || attempt >= 3) throw e;
+              const taken = (await client.list(drive, dir)).map((entry) => entry.name);
+              target = { ...target, name: uniqueName(target.name, taken) };
+              update(item.id, { name: target.name, progress: 0 });
             }
-          });
+          }
           update(item.id, { status: 'done', progress: 1 });
         } catch (e) {
           update(item.id, { status: 'error', error: errorMessage(e) });

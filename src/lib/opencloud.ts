@@ -168,6 +168,8 @@ export class OpenCloudClient implements Client {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': local.mime || 'application/octet-stream',
+          // Only create, never replace: a file made elsewhere meanwhile answers 412 instead
+          'If-None-Match': '*',
         },
         onProgress: ({ bytesSent, totalBytes }) => {
           if (totalBytes > 0) onProgress?.(Math.min(1, bytesSent / totalBytes));

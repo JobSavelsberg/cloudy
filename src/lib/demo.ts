@@ -190,6 +190,7 @@ export class DemoClient implements Client {
       onProgress?.(i / 10);
     }
     const node = find(drive, dirPath);
+    if (node?.children?.[local.name]) throw new HttpError(412, 'A file with this name already exists');
     if (node?.children) node.children[local.name] = file(local.size ?? 1000, local.mime, 0);
   }
 
