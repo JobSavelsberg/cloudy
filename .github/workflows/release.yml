@@ -31,13 +31,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Releases build from tags, which the action would otherwise never cache from.
+          cache-read-only: false
 
       - run: npm ci
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        # Only 64-bit ARM: every current Android phone. Skipping 32-bit ARM and the x86
+        # emulator builds roughly halves the build time and shrinks the APK a lot.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Sign with release key (if configured)
         run: |
