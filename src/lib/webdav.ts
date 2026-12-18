@@ -109,8 +109,14 @@ function xmlEscape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** Escapes a value for use inside a quoted KQL phrase ("..."). */
+function kqlEscape(s: string): string {
+  return s.replace(/[\\"]/g, '\\$&');
+}
+
 export function searchBody(query: string): string {
-  const q = xmlEscape(query);
+  // KQL first (the pattern is KQL), then XML (it sits in an XML document)
+  const q = xmlEscape(kqlEscape(query));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <oc:search-files xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
   <d:prop>

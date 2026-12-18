@@ -122,9 +122,16 @@ describe('parseSearchResults', () => {
 
 describe('searchBody', () => {
   test('escapes XML in the query', () => {
-    const body = searchBody('a<b & "c"');
-    assert.match(body, /name:"\*a&lt;b &amp; &quot;c&quot;\*"/);
+    const body = searchBody('a<b & c');
+    assert.match(body, /name:"\*a&lt;b &amp; c\*"/);
     assert.doesNotMatch(body, /a<b/);
+  });
+
+  test('escapes quotes and backslashes so they stay inside the KQL phrase', () => {
+    const body = searchBody('my "draft" \\ v2');
+    // XML-decoded this is: name:"*my \"draft\" \\ v2*"
+    assert.match(body, /name:"\*my \\&quot;draft\\&quot; \\\\ v2\*"/);
+    assert.match(body, /content:"my \\&quot;draft\\&quot; \\\\ v2"/);
   });
 });
 

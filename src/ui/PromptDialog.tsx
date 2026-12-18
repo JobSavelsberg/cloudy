@@ -75,7 +75,9 @@ function Body({ title, initialValue = '', confirmLabel, validate, onCancel, onCo
         onSubmitEditing={submit}
         autoCorrect={false}
         autoCapitalize="none"
-        selectionColor={colors.primary as string}
+        // Not selectionColor: on Android that paints an opaque highlight over the text
+        cursorColor={colors.primary}
+        selectionHandleColor={colors.primary}
         style={[type.bodyLarge, styles.input, { color: colors.onSurface, borderColor: error ? colors.error : colors.primary }]}
       />
       <Text variant="bodySmall" color={colors.error} style={{ minHeight: 20, marginTop: 4, marginLeft: 16 }}>

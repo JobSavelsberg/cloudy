@@ -8,12 +8,13 @@ import { sortEntries } from './webdav';
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
 
 const day = 86_400_000;
-const now = Date.now();
+const ago = (days: number) => Date.now() - days * day;
 
-type Node = { size?: number; mime?: string; ageDays?: number; children?: Record<string, Node> };
+/** `mtime` is a timestamp in ms, so items made while the app runs get the real time. */
+type Node = { size?: number; mime?: string; mtime: number; children?: Record<string, Node> };
 
-const dir = (children: Record<string, Node>, ageDays = 3): Node => ({ children, ageDays });
-const file = (size: number, mime: string, ageDays = 5): Node => ({ size, mime, ageDays });
+const dir = (children: Record<string, Node>, ageDays = 3): Node => ({ children, mtime: ago(ageDays) });
+const file = (size: number, mime: string, ageDays = 5): Node => ({ size, mime, mtime: ago(ageDays) });
 
 const TREES: Record<string, Node> = {
   personal: dir({
@@ -76,7 +77,7 @@ function trashed(originalPath: string, node: Node, ageDays: number): Trashed {
       originalPath,
       isDir: !!node.children,
       size: node.size ?? 0,
-      deleted: new Date(now - ageDays * day),
+      deleted: new Date(ago(ageDays)),
     },
     node,
   };
@@ -134,9 +135,9 @@ export class DemoClient implements Client {
         path: joinPath(path, name),
         isDir: !!n.children,
         size: n.size ?? Object.values(n.children ?? {}).reduce((s, c) => s + (c.size ?? 0), 0),
-        modified: new Date(now - (n.ageDays ?? 1) * day),
+        modified: new Date(n.mtime),
         mime: n.children ? 'inode/directory' : n.mime ?? 'application/octet-stream',
-        etag: String(n.ageDays),
+        etag: String(n.mtime),
         fileId: `${drive.id}:${path}/${name}`,
         permissions: 'RDNVWCK',
       })),
@@ -252,9 +253,9 @@ function collectMatches(driveId: string, dir: string, children: Record<string, N
         path,
         isDir: !!node.children,
         size: node.size ?? 0,
-        modified: new Date(now - (node.ageDays ?? 1) * day),
+        modified: new Date(node.mtime),
         mime: node.children ? 'inode/directory' : (node.mime ?? 'application/octet-stream'),
-        etag: String(node.ageDays),
+        etag: String(node.mtime),
         fileId: `${driveId}:${path}`,
         permissions: 'RDNVWCK',
         driveId,

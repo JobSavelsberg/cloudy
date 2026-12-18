@@ -75,7 +75,9 @@ export default function Login() {
             keyboardType="url"
             returnKeyType="go"
             editable={!busy}
-            selectionColor={colors.primary as string}
+            // Not selectionColor: on Android that paints an opaque highlight over the text
+            cursorColor={colors.primary}
+            selectionHandleColor={colors.primary}
             style={[
               type.bodyLarge,
               styles.input,
