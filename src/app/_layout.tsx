@@ -1,0 +1,79 @@
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { sharedFiles } from '@/lib/incoming';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { setPendingShare } from '@/lib/share';
+import { UploadsProvider } from '@/lib/uploads';
+import { staticColors, useColors, useIsDark } from '@/ui/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  return (
+    <ShareIntentProvider options={{ resetOnBackground: false }}>
+      <AuthProvider>
+        <UploadsProvider>
+          <Root />
+        </UploadsProvider>
+      </AuthProvider>
+    </ShareIntentProvider>
+  );
+}
+
+function Root() {
+  const { status } = useAuth();
+  const dark = useIsDark();
+  const colors = useColors();
+  const base = dark ? DarkTheme : DefaultTheme;
+  const fixed = dark ? staticColors.dark : staticColors.light;
+
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hideAsync();
+  }, [status]);
+
+  if (status === 'loading') return null;
+
+  return (
+    <ThemeProvider
+      value={{
+        ...base,
+        colors: { ...base.colors, background: fixed.background as string, card: fixed.surface as string, primary: fixed.primary as string },
+      }}
+    >
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <IncomingShares />
+      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="browse" />
+          <Stack.Screen name="save" options={{ animation: 'slide_from_bottom' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        </Stack.Protected>
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+/** Picks up files shared from other apps and opens the "Save to" screen. */
+function IncomingShares() {
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
+  const { status } = useAuth();
+
+  useEffect(() => {
+    if (!hasShareIntent) return;
+    const files = sharedFiles(shareIntent);
+    resetShareIntent();
+    if (!files.length) return;
+    setPendingShare(files);
+    // When signed out, the home screen opens "save" after login.
+    if (status === 'signedIn') router.push('/save');
+  }, [hasShareIntent, shareIntent, resetShareIntent, status]);
+
+  return null;
+}

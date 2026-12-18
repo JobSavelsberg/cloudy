@@ -1,0 +1,167 @@
+import { Alert } from 'react-native';
+
+import { DEMO_SERVER } from './config';
+import { baseName, joinPath, parentPath } from './paths';
+import type { Client, Drive, Entry, ImageSource, LocalFile, Progress, User } from './types';
+import { sortEntries } from './webdav';
+
+/** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
+
+const day = 86_400_000;
+const now = Date.now();
+
+type Node = { size?: number; mime?: string; ageDays?: number; children?: Record<string, Node> };
+
+const dir = (children: Record<string, Node>, ageDays = 3): Node => ({ children, ageDays });
+const file = (size: number, mime: string, ageDays = 5): Node => ({ size, mime, ageDays });
+
+const TREES: Record<string, Node> = {
+  personal: dir({
+    Documents: dir({
+      'Rental contract.pdf': file(1_840_000, 'application/pdf', 40),
+      'Tax return 2025.pdf': file(612_000, 'application/pdf', 200),
+      'Notes.md': file(4_200, 'text/markdown', 1),
+    }),
+    Music: dir({
+      Stems: dir({
+        'Bass.wav': file(48_200_000, 'audio/wav', 12),
+        'Keys.wav': file(51_700_000, 'audio/wav', 12),
+        'Drums.wav': file(49_900_000, 'audio/wav', 12),
+      }),
+      'Sketch 14 – final.flac': file(38_400_000, 'audio/flac', 2),
+      'Sketch 15.als': file(210_000, 'application/octet-stream', 0.2),
+    }),
+    Photos: dir({
+      'Beach.jpg': file(3_400_000, 'image/jpeg', 30),
+      'Dunes.jpg': file(2_900_000, 'image/jpeg', 31),
+      'Studio.jpg': file(4_100_000, 'image/jpeg', 8),
+      'Bike.heic': file(1_700_000, 'image/heic', 60),
+      'Sunset.png': file(6_200_000, 'image/png', 90),
+      'Clip.mp4': file(84_000_000, 'video/mp4', 14),
+    }),
+    'Budget 2027.xlsx': file(38_000, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 4),
+    'homelab.tar.gz': file(12_800_000, 'application/gzip', 18),
+    'README.txt': file(900, 'text/plain', 100),
+  }),
+  band: dir({
+    Rehearsals: dir({ '2026-12-10.m4a': file(22_000_000, 'audio/mp4', 8) }),
+    Artwork: dir({ 'Cover v3.png': file(5_100_000, 'image/png', 6) }),
+    'Setlist.pdf': file(80_000, 'application/pdf', 3),
+  }),
+  homelab: dir({
+    'docker-compose.yml': file(6_400, 'text/yaml', 2),
+    'opencloud.yaml': file(1_900, 'text/yaml', 2),
+    Backups: dir({}),
+  }),
+  shares: dir({
+    'Holiday 2027': dir({ 'Flights.pdf': file(220_000, 'application/pdf', 1) }),
+  }),
+};
+
+const DRIVES: Drive[] = [
+  { id: 'personal', name: 'Personal', type: 'personal', webDavUrl: 'demo://personal', quota: { used: 2_254_000_000, total: 50_000_000_000 } },
+  { id: 'band', name: 'Band', type: 'project', webDavUrl: 'demo://band', description: 'Rehearsals and artwork' },
+  { id: 'homelab', name: 'Homelab', type: 'project', webDavUrl: 'demo://homelab', description: 'Configs and backups' },
+  { id: 'shares', name: 'Shared with me', type: 'virtual', webDavUrl: 'demo://shares' },
+];
+
+function find(drive: Drive, path: string): Node | undefined {
+  let node: Node | undefined = TREES[drive.id];
+  for (const part of path.split('/').filter(Boolean)) node = node?.children?.[part];
+  return node;
+}
+
+function hue(s: string): number {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+/** A soft two-colour gradient as an SVG data URI, standing in for photos. */
+function fakePhoto(seed: string): string {
+  const h = hue(seed);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,72%)"/><stop offset="1" stop-color="hsl(${(h + 50) % 360},60%,42%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="72" cy="30" r="12" fill="hsl(${(h + 20) % 360},90%,88%)"/><path d="M0 78 Q30 58 55 72 T100 66 V100 H0Z" fill="hsl(${(h + 70) % 360},40%,30%)" opacity=".7"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class DemoClient implements Client {
+  readonly server = DEMO_SERVER;
+  readonly isDemo = true;
+
+  async me(): Promise<User> {
+    return { displayName: 'Demo User', email: 'demo@example.com' };
+  }
+
+  async drives(): Promise<Drive[]> {
+    await sleep(250);
+    return DRIVES;
+  }
+
+  async list(drive: Drive, path: string): Promise<Entry[]> {
+    await sleep(300);
+    const node = find(drive, path);
+    if (!node?.children) throw new Error('Folder not found');
+    return sortEntries(
+      Object.entries(node.children).map(([name, n]) => ({
+        name,
+        path: joinPath(path, name),
+        isDir: !!n.children,
+        size: n.size ?? Object.values(n.children ?? {}).reduce((s, c) => s + (c.size ?? 0), 0),
+        modified: new Date(now - (n.ageDays ?? 1) * day),
+        mime: n.children ? 'inode/directory' : n.mime ?? 'application/octet-stream',
+        etag: String(n.ageDays),
+        fileId: `${drive.id}:${path}/${name}`,
+        permissions: 'RDNVWCK',
+      })),
+    );
+  }
+
+  thumbnail(_drive: Drive, entry: Entry): ImageSource | null {
+    if (!/^image\/(jpeg|png)/.test(entry.mime)) return null;
+    return { uri: fakePhoto(entry.name) };
+  }
+
+  spaceImage(drive: Drive): ImageSource | null {
+    return drive.type === 'project' ? { uri: fakePhoto(drive.name) } : null;
+  }
+
+  async download(_drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+    for (let i = 1; i <= 10; i++) {
+      await sleep(60);
+      onProgress?.(i / 10);
+    }
+    Alert.alert('Demo mode', `“${entry.name}” would open in another app now.`);
+    throw new DemoNoop();
+  }
+
+  async upload(drive: Drive, dirPath: string, local: LocalFile, onProgress?: Progress): Promise<void> {
+    for (let i = 1; i <= 10; i++) {
+      await sleep(120);
+      onProgress?.(i / 10);
+    }
+    const node = find(drive, dirPath);
+    if (node?.children) node.children[local.name] = file(local.size ?? 1000, local.mime, 0);
+  }
+
+  async mkdir(drive: Drive, path: string): Promise<void> {
+    const node = find(drive, parentPath(path));
+    if (node?.children) node.children[baseName(path)] = dir({}, 0);
+  }
+
+  async rename(drive: Drive, entry: Entry, newName: string): Promise<void> {
+    const node = find(drive, parentPath(entry.path));
+    if (!node?.children) return;
+    node.children[newName] = node.children[entry.name];
+    delete node.children[entry.name];
+  }
+
+  async remove(drive: Drive, entry: Entry): Promise<void> {
+    const node = find(drive, parentPath(entry.path));
+    if (node?.children) delete node.children[entry.name];
+  }
+}
+
+/** Thrown by the demo client where a real client would hand a file to another app. */
+export class DemoNoop extends Error {}

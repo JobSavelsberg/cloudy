@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAuth } from '@/lib/auth';
+import { DEMO_SERVER } from '@/lib/config';
+import { errorMessage } from '@/lib/data';
+import { Button } from '@/ui/buttons';
+import { Icon, Text } from '@/ui/Text';
+import { type, useColors } from '@/ui/theme';
+
+export default function Login() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { signIn } = useAuth();
+  const [server, setServer] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  const go = async (address: string) => {
+    if (!address.trim()) return setError('Enter your server address');
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn(address);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={[styles.page, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 24 }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.logo, { backgroundColor: colors.primaryContainer }]}>
+          <Icon name="cloud-outline" size={44} color={colors.onPrimaryContainer} />
+        </View>
+        <Text variant="headlineMedium" style={{ marginTop: 24 }}>
+          Your files, your server
+        </Text>
+        <Text variant="bodyLarge" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>
+          Sign in to your OpenCloud server to browse, open and upload files.
+        </Text>
+
+        <View style={{ marginTop: 40 }}>
+          <Text
+            variant="bodySmall"
+            color={error ? colors.error : focused ? colors.primary : colors.onSurfaceVariant}
+            style={[styles.label, { backgroundColor: colors.background }]}
+          >
+            Server address
+          </Text>
+          <TextInput
+            value={server}
+            onChangeText={(t) => {
+              setServer(t);
+              setError(null);
+            }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSubmitEditing={() => go(server)}
+            placeholder="cloud.example.com"
+            placeholderTextColor={colors.outline as string}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            editable={!busy}
+            selectionColor={colors.primary as string}
+            style={[
+              type.bodyLarge,
+              styles.input,
+              {
+                color: colors.onSurface,
+                borderColor: error ? colors.error : focused ? colors.primary : colors.outline,
+                borderWidth: focused || error ? 2 : 1,
+              },
+            ]}
+          />
+          <Text variant="bodySmall" color={error ? colors.error : colors.onSurfaceVariant} style={styles.help}>
+            {error ?? 'The address you use for OpenCloud in the browser'}
+          </Text>
+        </View>
+
+        <Button title="Sign in" onPress={() => go(server)} loading={busy} style={{ marginTop: 24 }} />
+        <View style={{ flex: 1 }} />
+        <Button kind="text" title="Try it with demo data" onPress={() => go(DEMO_SERVER)} disabled={busy} style={{ alignSelf: 'center', marginTop: 32 }} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flexGrow: 1, paddingHorizontal: 24 },
+  logo: { width: 80, height: 80, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  label: { position: 'absolute', top: -8, left: 12, paddingHorizontal: 4, zIndex: 1 },
+  input: { height: 56, borderRadius: 4, paddingHorizontal: 16 },
+  help: { marginTop: 4, marginLeft: 16 },
+});
