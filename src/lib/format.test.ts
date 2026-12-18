@@ -1,0 +1,94 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { driveIcon, fileColor, fileIcon, formatDate, formatSize, initials } from './format';
+
+describe('formatSize', () => {
+  test('shows bytes below 1 kB', () => {
+    assert.equal(formatSize(0), '0 B');
+    assert.equal(formatSize(999), '999 B');
+  });
+  test('uses one decimal below 10', () => {
+    assert.equal(formatSize(1000), '1.0 kB');
+    assert.equal(formatSize(1500), '1.5 kB');
+  });
+  test('rounds from 10 up', () => {
+    assert.equal(formatSize(12_345), '12 kB');
+    assert.equal(formatSize(250_000_000), '250 MB');
+  });
+  test('caps at TB', () => {
+    assert.equal(formatSize(5e15), '5000 TB');
+  });
+});
+
+describe('formatDate', () => {
+  // Local-time dates, so the tests pass in any time zone.
+  const now = new Date(2026, 5, 17, 15, 30);
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const MIN = 60_000;
+
+  test('is empty without a date', () => {
+    assert.equal(formatDate(null, now), '');
+  });
+  test('says just now under a minute', () => {
+    assert.equal(formatDate(ago(30_000), now), 'Just now');
+  });
+  test('counts minutes under an hour', () => {
+    assert.equal(formatDate(ago(5 * MIN), now), '5 min ago');
+  });
+  test('shows the time earlier today', () => {
+    assert.equal(formatDate(new Date(2026, 5, 17, 9, 5), now), '09:05');
+  });
+  test('says yesterday for late last night', () => {
+    assert.equal(formatDate(new Date(2026, 5, 16, 23, 0), now), 'Yesterday');
+  });
+  test('shows day and month this year', () => {
+    assert.equal(formatDate(new Date(2026, 0, 3), now), '3 Jan');
+  });
+  test('adds the year for older dates', () => {
+    assert.equal(formatDate(new Date(2024, 11, 25), now), '25 Dec 2024');
+  });
+});
+
+describe('fileIcon', () => {
+  test('uses the folder icon for folders, whatever the name', () => {
+    assert.equal(fileIcon('report.pdf', 'inode/directory', true), 'folder');
+  });
+  test('maps known extensions case-insensitively', () => {
+    assert.equal(fileIcon('Report.PDF', 'application/pdf', false), 'file-pdf-box');
+  });
+  test('falls back on the mime type', () => {
+    assert.equal(fileIcon('IMG_1.heic', 'image/heic', false), 'file-image-outline');
+    assert.equal(fileIcon('clip.mkv', 'video/x-matroska', false), 'file-video-outline');
+    assert.equal(fileIcon('x.bin', 'application/octet-stream', false), 'file-outline');
+  });
+});
+
+describe('fileColor', () => {
+  test('colours by extension, then mime type', () => {
+    assert.equal(fileColor('a.pdf', ''), '#EF5350');
+    assert.equal(fileColor('a.heic', 'image/heic'), '#AB47BC');
+    assert.equal(fileColor('a.bin', 'application/octet-stream'), null);
+  });
+});
+
+describe('driveIcon', () => {
+  test('has an icon per drive type', () => {
+    assert.equal(driveIcon('personal'), 'folder-account-outline');
+    assert.equal(driveIcon('virtual'), 'account-multiple-outline');
+    assert.equal(driveIcon('project'), 'folder-multiple-outline');
+  });
+});
+
+describe('initials', () => {
+  test('takes the first and last name', () => {
+    assert.equal(initials('Ada King Lovelace'), 'AL');
+  });
+  test('works with one name and extra spaces', () => {
+    assert.equal(initials('  ada '), 'A');
+  });
+  test('falls back to ? for an empty name', () => {
+    assert.equal(initials(''), '?');
+  });
+});

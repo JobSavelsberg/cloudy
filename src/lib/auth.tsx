@@ -6,6 +6,7 @@ import { DEMO_SERVER, OIDC } from './config';
 import { clearCaches } from './data';
 import { DemoClient } from './demo';
 import { OpenCloudClient, type TokenSource } from './opencloud';
+import { normalizeServer } from './server';
 import { getItem, setItem } from './storage';
 import type { Client, User } from './types';
 
@@ -51,19 +52,6 @@ function fromTokenResponse(server: string, t: AuthSession.TokenResponse, previou
     refreshToken: t.refreshToken ?? previousRefresh,
     expiresAt: (issued + (t.expiresIn ?? 300)) * 1000,
   };
-}
-
-/**
- * Accepts "cloud.example.com", "https://cloud.example.com/" or a pasted link into the
- * web UI, and returns the server origin ("https://cloud.example.com").
- */
-export function normalizeServer(input: string): string {
-  const s = input.trim();
-  if (s.toLowerCase() === DEMO_SERVER) return DEMO_SERVER;
-  const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
-  const origin = /^(https?:\/\/[^/?#]+)/i.exec(withScheme)?.[1];
-  if (!origin || (!origin.includes('.') && !origin.includes('localhost'))) throw new Error('That does not look like a server address');
-  return origin.toLowerCase();
 }
 
 const discoveries = new Map<string, Promise<AuthSession.DiscoveryDocument>>();

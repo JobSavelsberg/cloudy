@@ -1,0 +1,148 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import type { Entry } from './types';
+import { parseHttpDate, parseListing, parseSearchResults, searchBody, sortEntries } from './webdav';
+
+const ROOT = 'https://cloud.example.com/dav/spaces/abc%24123';
+
+function multistatus(...responses: string[]): string {
+  return `<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:s="http://sabredav.org/ns">${responses.join('')}</d:multistatus>`;
+}
+
+function folder(href: string, size = 4096): string {
+  return `<d:response><d:href>${href}</d:href>
+  <d:propstat><d:prop>
+    <d:resourcetype><d:collection/></d:resourcetype>
+    <oc:size>${size}</oc:size><d:getetag>"dir-etag"</d:getetag><oc:fileid>dir-id</oc:fileid>
+    <oc:permissions>RDNVCK</oc:permissions><d:getlastmodified>Tue, 15 Nov 1994 08:12:31 GMT</d:getlastmodified>
+  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+  <d:propstat><d:prop><d:getcontentlength/><d:getcontenttype/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+</d:response>`;
+}
+
+function file(href: string, size: number, mime = 'text/plain'): string {
+  return `<d:response><d:href>${href}</d:href>
+  <d:propstat><d:prop>
+    <d:resourcetype/><d:getcontentlength>${size}</d:getcontentlength><d:getcontenttype>${mime}</d:getcontenttype>
+    <d:getetag>"file-etag"</d:getetag><oc:fileid>file-id</oc:fileid><oc:permissions>RDNVW</oc:permissions>
+    <d:getlastmodified>Wed, 01 Jan 2025 12:00:00 GMT</d:getlastmodified>
+  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+</d:response>`;
+}
+
+describe('parseHttpDate', () => {
+  test('parses RFC 1123 dates as UTC', () => {
+    assert.equal(parseHttpDate('Tue, 15 Nov 1994 08:12:31 GMT')?.toISOString(), '1994-11-15T08:12:31.000Z');
+  });
+  test('returns null for garbage', () => {
+    assert.equal(parseHttpDate(''), null);
+    assert.equal(parseHttpDate('15 Foo 1994 08:12:31'), null);
+  });
+});
+
+describe('parseListing', () => {
+  const xml = multistatus(
+    folder('/dav/spaces/abc%24123/Music/'),
+    folder('/dav/spaces/abc%24123/Music/My%20Stems/', 1234),
+    file('/dav/spaces/abc%24123/Music/caf%C3%A9.txt', 42),
+  );
+  const entries = parseListing(xml, ROOT, '/Music');
+
+  test('leaves out the listed folder itself', () => {
+    assert.deepEqual(
+      entries.map((e) => e.path),
+      ['/Music/My Stems', '/Music/café.txt'],
+    );
+  });
+
+  test('reads folders, using oc:size for their size', () => {
+    const dir = entries[0];
+    assert.equal(dir.name, 'My Stems');
+    assert.equal(dir.isDir, true);
+    assert.equal(dir.size, 1234);
+    assert.equal(dir.mime, 'inode/directory');
+    assert.equal(dir.etag, 'dir-etag');
+    assert.equal(dir.permissions, 'RDNVCK');
+  });
+
+  test('reads files', () => {
+    const f = entries[1];
+    assert.equal(f.name, 'café.txt');
+    assert.equal(f.isDir, false);
+    assert.equal(f.size, 42);
+    assert.equal(f.mime, 'text/plain');
+    assert.equal(f.fileId, 'file-id');
+    assert.equal(f.modified?.toISOString(), '2025-01-01T12:00:00.000Z');
+  });
+
+  test('lists the drive root', () => {
+    const root = parseListing(multistatus(folder('/dav/spaces/abc%24123/'), file('/dav/spaces/abc%24123/a.txt', 1)), ROOT, '/');
+    assert.deepEqual(
+      root.map((e) => e.path),
+      ['/a.txt'],
+    );
+  });
+
+  test('accepts absolute hrefs', () => {
+    const abs = parseListing(multistatus(file(`${ROOT}/a.txt`, 1)), ROOT, '/');
+    assert.equal(abs[0].path, '/a.txt');
+  });
+
+  test('defaults unknown file types to octet-stream', () => {
+    const [f] = parseListing(multistatus(file('/dav/spaces/abc%24123/x', 1, '')), ROOT, '/');
+    assert.equal(f.mime, 'application/octet-stream');
+  });
+
+  test('handles an empty multistatus', () => {
+    assert.deepEqual(parseListing(multistatus(), ROOT, '/'), []);
+  });
+});
+
+describe('parseSearchResults', () => {
+  const xml = multistatus(
+    file('/dav/spaces/abc%24123/Docs/report.pdf', 10, 'application/pdf'),
+    folder('/dav/spaces/def%24456/Projects/'),
+    file('/remote.php/dav/files/x', 1),
+  );
+  const results = parseSearchResults(xml);
+
+  test('splits the drive id from the path', () => {
+    assert.deepEqual(
+      results.map((r) => [r.driveId, r.path, r.isDir]),
+      [
+        ['abc$123', '/Docs/report.pdf', false],
+        ['def$456', '/Projects', true],
+      ],
+    );
+  });
+});
+
+describe('searchBody', () => {
+  test('escapes XML in the query', () => {
+    const body = searchBody('a<b & "c"');
+    assert.match(body, /name:"\*a&lt;b &amp; &quot;c&quot;\*"/);
+    assert.doesNotMatch(body, /a<b/);
+  });
+});
+
+describe('sortEntries', () => {
+  const e = (name: string, isDir = false) => ({ name, isDir }) as Entry;
+  test('puts folders first, then sorts naturally and case-insensitively', () => {
+    const sorted = sortEntries([e('b10.txt'), e('B2.txt'), e('zeta', true), e('a.txt'), e('Alpha', true)]);
+    assert.deepEqual(
+      sorted.map((x) => x.name),
+      ['Alpha', 'zeta', 'a.txt', 'B2.txt', 'b10.txt'],
+    );
+  });
+  test('does not mutate its input', () => {
+    const input = [e('b'), e('a')];
+    sortEntries(input);
+    assert.deepEqual(
+      input.map((x) => x.name),
+      ['b', 'a'],
+    );
+  });
+});
