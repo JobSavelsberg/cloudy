@@ -6,8 +6,6 @@ Items are roughly in priority order.
 
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Test real OIDC login against a real server — verify refresh_token is returned for offline_access scope
-- [ ] Test downloads (File.createDownloadTask) and opening files on a real device
-- [ ] Test uploads — PUT with content:// URI fallback to cache copy
 - [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
 - [ ] Thumbnails with expired token — cached listings render thumbnails with `currentToken()` before the listing refresh renews it; check if they reload after token refresh, else retry thumbnails once the token is fresh
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
@@ -18,7 +16,6 @@ Items are roughly in priority order.
 
 From the OpenCloud web UI; most useful first.
 
-- [ ] Move to / Copy to — folder picker (reuse the "Save to" screen's folder list), then WebDAV `MOVE` / `COPY`; allow moving across spaces
 - [ ] Download to device — save a file to Downloads (Storage Access Framework / MediaStore) instead of only opening or sharing it; folders as a zip via the server's archiver
 - [ ] Deleted files (trash bin) — list a space's trash, restore and permanently delete (`/dav/spaces/trash-bin/{driveId}`)
 - [ ] Multi-select — long-press to select, then bulk download, copy, move, favourite and delete; show a selection summary (files, folders, total size)
