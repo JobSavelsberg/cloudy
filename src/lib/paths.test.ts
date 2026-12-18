@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { baseName, encodePath, invalidNameReason, joinPath, parentPath, uniqueName } from './paths';
+import { baseName, encodePath, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from './paths';
 
 describe('joinPath', () => {
   test('joins onto the root without doubling the slash', () => {
@@ -58,6 +58,19 @@ describe('uniqueName', () => {
   });
   test('works without an extension', () => {
     assert.equal(uniqueName('README', ['README']), 'README (1)');
+  });
+});
+
+describe('isWithin', () => {
+  test('includes the folder itself and its descendants', () => {
+    assert.equal(isWithin('/Music', '/Music'), true);
+    assert.equal(isWithin('/Music/Stems/kick.wav', '/Music'), true);
+  });
+  test('excludes siblings that share a prefix', () => {
+    assert.equal(isWithin('/Musical', '/Music'), false);
+  });
+  test('everything is within the root', () => {
+    assert.equal(isWithin('/a/b', '/'), true);
   });
 });
 

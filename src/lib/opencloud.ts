@@ -201,6 +201,26 @@ export class OpenCloudClient implements Client {
     });
   }
 
+  async copy(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void> {
+    await this.request(this.davUrl(drive, entry.path), {
+      method: 'COPY',
+      headers: { Destination: this.davUrl(destDrive, destPath), Overwrite: 'F' },
+    });
+  }
+
+  async move(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void> {
+    // Each space is its own storage and the server refuses MOVE between them, so copy and delete.
+    if (drive.id !== destDrive.id) {
+      await this.copy(drive, entry, destDrive, destPath);
+      await this.remove(drive, entry);
+      return;
+    }
+    await this.request(this.davUrl(drive, entry.path), {
+      method: 'MOVE',
+      headers: { Destination: this.davUrl(destDrive, destPath), Overwrite: 'F' },
+    });
+  }
+
   async remove(drive: Drive, entry: Entry): Promise<void> {
     await this.request(this.davUrl(drive, entry.path), { method: 'DELETE' });
   }

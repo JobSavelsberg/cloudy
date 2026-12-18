@@ -67,6 +67,10 @@ export interface Client {
   upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress): Promise<void>;
   mkdir(drive: Drive, path: string): Promise<void>;
   rename(drive: Drive, entry: Entry, newName: string): Promise<void>;
+  /** Copies an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */
+  copy(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void>;
+  /** Moves an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */
+  move(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void>;
   remove(drive: Drive, entry: Entry): Promise<void>;
 }
 

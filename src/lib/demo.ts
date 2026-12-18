@@ -157,6 +157,20 @@ export class DemoClient implements Client {
     delete node.children[entry.name];
   }
 
+  async copy(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void> {
+    await sleep(300);
+    const node = find(drive, entry.path);
+    const target = find(destDrive, parentPath(destPath));
+    if (!node || !target?.children) throw new Error('Folder not found');
+    if (target.children[baseName(destPath)]) throw new Error('That name is already taken');
+    target.children[baseName(destPath)] = JSON.parse(JSON.stringify(node));
+  }
+
+  async move(drive: Drive, entry: Entry, destDrive: Drive, destPath: string): Promise<void> {
+    await this.copy(drive, entry, destDrive, destPath);
+    await this.remove(drive, entry);
+  }
+
   async remove(drive: Drive, entry: Entry): Promise<void> {
     const node = find(drive, parentPath(entry.path));
     if (node?.children) delete node.children[entry.name];

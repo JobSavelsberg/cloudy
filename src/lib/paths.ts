@@ -34,6 +34,11 @@ export function uniqueName(name: string, taken: Iterable<string>): string {
   }
 }
 
+/** True if `path` is `folder` itself or somewhere inside it. */
+export function isWithin(path: string, folder: string): boolean {
+  return folder === '/' || path === folder || path.startsWith(folder + '/');
+}
+
 /** Characters OpenCloud does not allow in names. */
 export function invalidNameReason(name: string): string | null {
   const n = name.trim();

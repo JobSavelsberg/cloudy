@@ -17,6 +17,7 @@ import { UploadBar } from '@/components/UploadBar';
 import { AppBar } from '@/ui/AppBar';
 import { Fab, IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
+import { type Transfer, TransferDialog } from '@/components/TransferDialog';
 import { PromptDialog } from '@/ui/PromptDialog';
 import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -64,6 +65,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const [addMenu, setAddMenu] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [transfer, setTransfer] = useState<Transfer | null>(null);
 
   // Inline search state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -398,11 +400,14 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               />
             ) : null}
             <SheetItem icon="pencil-outline" label="Rename" onPress={() => { setDialog({ kind: 'rename', entry: menu }); setMenu(null); }} />
+            <SheetItem icon="folder-move-outline" label="Move to" onPress={() => { setTransfer({ mode: 'move', drive, entry: menu }); setMenu(null); }} />
+            <SheetItem icon="content-copy" label="Copy to" onPress={() => { setTransfer({ mode: 'copy', drive, entry: menu }); setMenu(null); }} />
             <SheetItem icon="delete-outline" label="Delete" color={colors.error} onPress={() => confirmDelete(menu)} />
           </>
         ) : null}
       </Sheet>
 
+      <TransferDialog transfer={transfer} onClose={() => setTransfer(null)} />
       <PromptDialog
         visible={dialog?.kind === 'mkdir'}
         title="New folder"
