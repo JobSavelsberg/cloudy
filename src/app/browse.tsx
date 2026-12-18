@@ -11,6 +11,7 @@ import { cachedDrives, errorMessage, notifyChanged, useDrives, useListing } from
 import { fileIcon, formatDate, formatSize } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
+import { useSearch } from '@/lib/search';
 import { useUploads } from '@/lib/uploads';
 import { UploadBar } from '@/components/UploadBar';
 import { AppBar } from '@/ui/AppBar';
@@ -74,9 +75,12 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   // Inline search state
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const search = useSearch(client, searchOpen ? searchQuery : '', drive, isRoot ? undefined : path);
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setSearchQuery('');
+  }
 
   const title = isRoot ? drive.name : baseName(path);
   const canCreate = !(drive.type === 'virtual' && isRoot);
@@ -86,9 +90,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
   function goBack() {
     if (searchOpen) {
-      setSearchOpen(false);
-      setSearchQuery('');
-      setSearchResults([]);
+      closeSearch();
     } else if (canGoUp) {
       setPathStack((p) => p.slice(0, -1));
     } else {
@@ -113,29 +115,10 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
   // so BackHandler never fires for it. Close search when the keyboard hides instead.
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidHide', () => {
-      if (searchOpen) {
-        setSearchOpen(false);
-        setSearchQuery('');
-        setSearchResults([]);
-      }
+      if (searchOpen) closeSearch();
     });
     return () => sub.remove();
   }, [searchOpen]);
-
-  // Debounced inline search
-  useEffect(() => {
-    if (!searchOpen || searchQuery.length < 2) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      if (cancelled) return;
-      setSearchLoading(true);
-      client.search(searchQuery, drive, isRoot ? undefined : path).then(
-        (r) => { if (!cancelled) { setSearchResults(r); setSearchError(null); setSearchLoading(false); } },
-        (e: unknown) => { if (!cancelled) { setSearchError(errorMessage(e)); setSearchLoading(false); } },
-      );
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [searchQuery, client, drive, path, isRoot, searchOpen]);
 
   const withProgress = useCallback(
     async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
@@ -162,9 +145,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
   function onSearchResultPress(result: SearchResult) {
     if (result.isDir) {
-      setSearchOpen(false);
-      setSearchQuery('');
-      setSearchResults([]);
+      closeSearch();
       setPathStack((p) => [...p, result.path]);
     } else {
       openEntry(client, drive, result);
@@ -173,9 +154,7 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
 
   function goToContainingFolder(result: SearchResult) {
     const parent = result.path.slice(0, result.path.lastIndexOf('/')) || '/';
-    setSearchOpen(false);
-    setSearchQuery('');
-    setSearchResults([]);
+    closeSearch();
     setPathStack([parent]);
   }
 
@@ -301,17 +280,17 @@ function Folder({ drive, initialPath }: { drive: Drive; initialPath: string }) {
       )}
 
       {searchOpen ? (
-        searchLoading ? (
-          <Spinner />
-        ) : searchError ? (
-          <EmptyState icon="cloud-off-outline" title="Search failed" body={searchError} />
-        ) : searchQuery.length < 2 ? (
+        !search.active ? (
           <EmptyState icon="magnify" title={`Search in ${isRoot ? drive.name : baseName(path)}`} body="Searches file names and content." />
-        ) : searchResults.length === 0 ? (
+        ) : search.error ? (
+          <EmptyState icon="cloud-off-outline" title="Search failed" body={search.error} />
+        ) : search.loading && !search.results.length ? (
+          <Spinner />
+        ) : search.results.length === 0 ? (
           <EmptyState icon="file-search-outline" title="No results" body={`Nothing matched "${searchQuery}"`} />
         ) : (
           <FlatList
-            data={searchResults}
+            data={search.results}
             keyExtractor={(r) => r.path}
             renderItem={renderSearchResult}
             keyboardShouldPersistTaps="handled"

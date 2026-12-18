@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
-import { cachedDrives, errorMessage, useDrives } from '@/lib/data';
+import { cachedDrives, useDrives } from '@/lib/data';
 import { fileColor, fileIcon } from '@/lib/format';
+import { useSearch } from '@/lib/search';
 import type { Drive, SearchResult } from '@/lib/types';
 import { IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';
@@ -66,23 +67,7 @@ export default function SearchScreen() {
   const drives = useMemo(() => cachedDrives(client) ?? fetchedDrives ?? [], [client, fetchedDrives]);
 
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (query.length < 2) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      if (cancelled) return;
-      setLoading(true);
-      client.search(query).then(
-        (r) => { if (!cancelled) { setResults(r); setSearchError(null); setLoading(false); } },
-        (e: unknown) => { if (!cancelled) { setSearchError(errorMessage(e)); setLoading(false); } },
-      );
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, client]);
+  const { active, results, error, loading } = useSearch(client, query);
 
   function onPress(result: SearchResult) {
     const drive = matchDrive(drives, result.driveId);
@@ -125,12 +110,12 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {loading ? (
-        <Spinner />
-      ) : searchError ? (
-        <EmptyState icon="cloud-off-outline" title="Search failed" body={searchError} />
-      ) : query.length < 2 ? (
+      {!active ? (
         <EmptyState icon="magnify" title="Search your files" body="Searches file names and content across all spaces." />
+      ) : error ? (
+        <EmptyState icon="cloud-off-outline" title="Search failed" body={error} />
+      ) : loading && !results.length ? (
+        <Spinner />
       ) : results.length === 0 ? (
         <EmptyState icon="file-search-outline" title="No results" body={`Nothing matched "${query}"`} />
       ) : (
