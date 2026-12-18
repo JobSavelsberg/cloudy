@@ -48,19 +48,27 @@ export function SheetItem({
   label,
   onPress,
   color,
+  detail,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   color?: ColorValue;
+  /** Short value on the right, e.g. the current choice. */
+  detail?: string;
 }) {
   const colors = useColors();
   return (
     <Pressable onPress={onPress} android_ripple={{ color: colors.outlineVariant }} style={styles.item} accessibilityRole="button">
       <Icon name={icon} color={color ?? colors.onSurfaceVariant} />
-      <Text variant="bodyLarge" color={color}>
+      <Text variant="bodyLarge" color={color} style={{ flex: 1 }}>
         {label}
       </Text>
+      {detail ? (
+        <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1} style={{ maxWidth: '45%' }}>
+          {detail}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

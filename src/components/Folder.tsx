@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
 import { SearchResultRow } from '@/components/SearchResultRow';
-import { openEntry, pickFiles, shareEntry } from '@/lib/actions';
+import { openEntry, pickFiles, saveEntry, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { errorMessage, notifyChanged, useListing } from '@/lib/data';
@@ -454,6 +454,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 icon="share-variant-outline"
                 label="Share file"
                 onPress={() => { const entry = menu; setMenu(null); withProgress(entry, (p) => shareEntry(client, drive, entry, p)); }}
+              />
+            ) : null}
+            {!menu.isDir ? (
+              <SheetItem
+                icon="download-outline"
+                label="Save to device"
+                onPress={() => { const entry = menu; setMenu(null); withProgress(entry, (p) => saveEntry(client, drive, entry, p)); }}
               />
             ) : null}
             <SheetItem icon="pencil-outline" label="Rename" onPress={() => { setDialog({ kind: 'rename', entry: menu }); setMenu(null); }} />

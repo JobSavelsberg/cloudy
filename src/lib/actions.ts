@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Alert } from 'react-native';
+import { Alert, ToastAndroid } from 'react-native';
 
 import { DemoNoop } from './demo';
+import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from './types';
 
 function reportError(title: string, e: unknown) {
@@ -33,6 +34,42 @@ export async function shareEntry(client: Client, drive: Drive, entry: Entry, onP
     await Sharing.shareAsync(uri, { mimeType: entry.mime, dialogTitle: entry.name });
   } catch (e) {
     reportError(`Couldn't share ${entry.name}`, e);
+  }
+}
+
+/** A picked folder's name for messages: "Download/Cloudy" from …/tree/primary%3ADownload%2FCloudy/. */
+export function folderLabel(uri: string): string {
+  const last = decodeURIComponent(uri.split('/').filter(Boolean).pop() ?? '');
+  return last.split(':').pop() || 'the chosen folder';
+}
+
+/** Lets the user pick the folder "Save to device" writes to. Returns false if cancelled. */
+export async function chooseSaveFolder(): Promise<boolean> {
+  try {
+    const dir = await Directory.pickDirectoryAsync(getPrefs().saveFolder || undefined);
+    setPref('saveFolder', dir.uri);
+    return true;
+  } catch {
+    return false; // cancelled
+  }
+}
+
+/**
+ * Downloads a file and copies it into a folder on the phone, like Download. The first time,
+ * Android's folder picker asks where; Android keeps access to that folder after that.
+ */
+export async function saveEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
+  try {
+    const uri = await client.download(drive, entry, onProgress);
+    if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return;
+    const folder = new Directory(getPrefs().saveFolder);
+    // createFile picks "name (1).ext" itself if the name is taken, so nothing is overwritten.
+    // Streamed, not copy(): copy can't target a file in a picked (SAF) folder.
+    const target = folder.createFile(entry.name, entry.mime || null);
+    await new File(uri).readableStream().pipeTo(target.writableStream());
+    ToastAndroid.show(`Saved to ${folderLabel(folder.uri)}`, ToastAndroid.SHORT);
+  } catch (e) {
+    reportError(`Couldn't save ${entry.name}`, e);
   }
 }
 

@@ -11,10 +11,12 @@ export type Prefs = Arrangement & {
   showModified: boolean;
   /** "system" follows the phone's dark mode setting. */
   theme: 'system' | 'light' | 'dark';
+  /** Folder picked for "Save to device" (a content:// URI); empty until the first save. */
+  saveFolder: string;
 };
 
 const KEY = 'prefs';
-const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, theme: 'system', sort: 'name', reverse: false, foldersFirst: true };
+const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, theme: 'system', saveFolder: '', sort: 'name', reverse: false, foldersFirst: true };
 
 let prefs = DEFAULTS;
 const listeners = new Set<() => void>();
@@ -43,6 +45,11 @@ export function usePrefs(): Prefs {
     },
     () => prefs,
   );
+}
+
+/** The current preferences, for code outside React. */
+export function getPrefs(): Prefs {
+  return prefs;
 }
 
 export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {

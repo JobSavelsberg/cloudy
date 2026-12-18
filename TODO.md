@@ -10,7 +10,7 @@ Items are roughly in priority order.
 - [ ] Downloaded files: mark an outdated copy (older etag) differently, and add "Remove download" to the file menu. Done: the checkmark on files with a local copy
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope
-- [ ] Don't overwrite files on upload — send `If-None-Match: *` on PUT so a file created elsewhere mid-upload isn't replaced; verify the server answers 412 and pick a new name on conflict
+- [ ] Check on a real server that an upload answers 412 when the name was taken meanwhile (uploads send `If-None-Match: *` and then retry under a free name)
 - [ ] Thumbnails with expired token — cached listings render thumbnails with `currentToken()` before the listing refresh renews it; check if they reload after token refresh, else retry thumbnails once the token is fresh
 - [ ] Restore scroll position when going back up a folder (each folder now starts at the top)
 - [ ] Silence the dev-only "multiple URI schemes" warning from Expo Router (`cloudy` and `oc`), or move the `oc` scheme into a config plugin
@@ -20,7 +20,7 @@ Items are roughly in priority order.
 
 From the OpenCloud web UI; most useful first.
 
-- [ ] Download to device — save a file to Downloads (Storage Access Framework / MediaStore) instead of only opening or sharing it; folders as a zip via the server's archiver
+- [ ] Save to device, more: folders as a zip via the server's archiver; maybe straight into Download via MediaStore (Android won't let apps pick Download itself, so people pick a folder inside it). Done: "Save to device" for files, into a folder picked once (Settings can change it)
 - [ ] Multi-select — long-press to select, then bulk download, copy, move, favourite and delete; show a selection summary (files, folders, total size)
 - [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
 - [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry

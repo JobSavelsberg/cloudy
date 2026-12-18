@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { chooseSaveFolder, folderLabel } from '@/lib/actions';
 import { type Prefs, setPref, usePrefs } from '@/lib/prefs';
 import type { IconName } from '@/lib/format';
 import { AppBar } from '@/ui/AppBar';
-import { SheetLabel, SheetToggle } from '@/ui/Sheet';
+import { SheetItem, SheetLabel, SheetToggle } from '@/ui/Sheet';
 
 const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
   { key: 'system', label: 'Same as phone', icon: 'theme-light-dark' },
@@ -27,6 +28,13 @@ export default function Settings() {
         <SheetToggle icon="palette-outline" label="Colour icons" value={prefs.colorIcons} onPress={() => setPref('colorIcons', !prefs.colorIcons)} />
         <SheetToggle icon="information-outline" label="Show file size" value={prefs.showSize} onPress={() => setPref('showSize', !prefs.showSize)} />
         <SheetToggle icon="clock-outline" label="Show date modified" value={prefs.showModified} onPress={() => setPref('showModified', !prefs.showModified)} />
+        <SheetLabel>Downloads</SheetLabel>
+        <SheetItem
+          icon="folder-download-outline"
+          label="Save files to"
+          detail={prefs.saveFolder ? folderLabel(prefs.saveFolder) : 'Ask the first time'}
+          onPress={() => void chooseSaveFolder()}
+        />
       </ScrollView>
     </View>
   );

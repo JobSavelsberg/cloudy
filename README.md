@@ -1,4 +1,7 @@
-<img src="docs/icon.png" width="96" alt="Cloudy logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg" />
+  <img src="docs/logo-light.svg" width="120" alt="Cloudy logo" />
+</picture>
 
 # Cloudy
 
@@ -23,13 +26,13 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
 - Sort by name, date or size and filter by type; a checkmark shows what's already on your phone
 - Search the current folder, or everything at once, including text inside documents
-- Tap a file to open it in any app on your phone; share it from the ⋮ menu
+- Tap a file to open it in any app on your phone; share it or save it to your phone from the ⋮ menu
 - Upload files, create folders, rename, move or copy (also between spaces), delete
 - Trash bin: restore deleted files or delete them for good
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
 - Follows your wallpaper colours on Android 12+; light or dark like your phone, or pick one
 
-Not yet: offline/sync, saving to the phone's Downloads, automatic camera upload,
+Not yet: offline/sync, automatic camera upload,
 public links, favourites. See [TODO.md](TODO.md).
 
 ## Install
