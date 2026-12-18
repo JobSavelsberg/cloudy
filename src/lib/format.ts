@@ -8,11 +8,16 @@ export function formatSize(bytes: number): string {
   const units = ['kB', 'MB', 'GB', 'TB'];
   let v = bytes / 1000;
   let i = 0;
-  while (v >= 1000 && i < units.length - 1) {
+  // Compare the rounded value, so 999.6 kB becomes "1.0 MB" rather than "1000 kB".
+  while (Math.round(v) >= 1000 && i < units.length - 1) {
     v /= 1000;
     i++;
   }
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+  return `${v < 9.95 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}
+
+function startOfDay(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -22,10 +27,12 @@ export function formatDate(d: Date | null, now = new Date()): string {
   const diff = (now.getTime() - d.getTime()) / 1000;
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
-  if (diff < 86400 && d.getDate() === now.getDate()) {
+  const today = startOfDay(now);
+  const day = startOfDay(d);
+  if (day === today) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
-  if (diff < 2 * 86400) return 'Yesterday';
+  if (day === startOfDay(new Date(today - 1))) return 'Yesterday';
   const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
@@ -68,8 +75,13 @@ const EXT_ICONS: Record<string, IconName> = {
   f3d: 'cube-outline',
 };
 
+function extension(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+
 export function fileColor(name: string, mime: string): string | null {
-  const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  const ext = extension(name);
   if (ext === 'pdf') return '#EF5350';
   if (ext === 'doc' || ext === 'docx' || ext === 'odt') return '#42A5F5';
   if (ext === 'xls' || ext === 'xlsx' || ext === 'ods' || ext === 'csv') return '#66BB6A';
@@ -87,7 +99,7 @@ export function fileColor(name: string, mime: string): string | null {
 
 export function fileIcon(name: string, mime: string, isDir: boolean): IconName {
   if (isDir) return 'folder';
-  const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  const ext = extension(name);
   if (EXT_ICONS[ext]) return EXT_ICONS[ext];
   if (mime.startsWith('image/')) return 'file-image-outline';
   if (mime.startsWith('video/')) return 'file-video-outline';

@@ -17,6 +17,10 @@ describe('formatSize', () => {
     assert.equal(formatSize(12_345), '12 kB');
     assert.equal(formatSize(250_000_000), '250 MB');
   });
+  test('moves to the next unit when rounding reaches 1000', () => {
+    assert.equal(formatSize(999_999), '1.0 MB');
+    assert.equal(formatSize(999_600_000), '1.0 GB');
+  });
   test('caps at TB', () => {
     assert.equal(formatSize(5e15), '5000 TB');
   });
@@ -43,6 +47,15 @@ describe('formatDate', () => {
   test('says yesterday for late last night', () => {
     assert.equal(formatDate(new Date(2026, 5, 16, 23, 0), now), 'Yesterday');
   });
+  test('says yesterday by calendar day, not by 48 hours', () => {
+    const earlyMorning = new Date(2026, 5, 17, 1, 0);
+    assert.equal(formatDate(new Date(2026, 5, 16, 2, 0), earlyMorning), 'Yesterday');
+    assert.equal(formatDate(new Date(2026, 5, 15, 13, 0), earlyMorning), '15 Jun');
+  });
+  test('shows the time for earlier today even across midnight-adjacent hours', () => {
+    const lateEvening = new Date(2026, 5, 17, 23, 30);
+    assert.equal(formatDate(new Date(2026, 5, 17, 0, 15), lateEvening), '00:15');
+  });
   test('shows day and month this year', () => {
     assert.equal(formatDate(new Date(2026, 0, 3), now), '3 Jan');
   });
@@ -62,6 +75,10 @@ describe('fileIcon', () => {
     assert.equal(fileIcon('IMG_1.heic', 'image/heic', false), 'file-image-outline');
     assert.equal(fileIcon('clip.mkv', 'video/x-matroska', false), 'file-video-outline');
     assert.equal(fileIcon('x.bin', 'application/octet-stream', false), 'file-outline');
+  });
+  test('does not treat a name without a dot as an extension', () => {
+    assert.equal(fileIcon('pdf', 'application/octet-stream', false), 'file-outline');
+    assert.equal(fileColor('pdf', 'application/octet-stream'), null);
   });
 });
 
