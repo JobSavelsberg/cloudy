@@ -207,8 +207,6 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
-      // Checked on each render: cheap, and it picks up a download as soon as its ring goes away
-      downloaded: !item.isDir && client.isDownloaded(drive, item),
       onPress,
       onMenu: setMenu,
       onLongPress: toggleSelect,
