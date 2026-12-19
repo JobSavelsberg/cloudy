@@ -144,7 +144,10 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
         </View>
       </Pressable>
       {selected !== undefined ? (
-        <Check selected={selected} />
+        // Same as tapping the row: while selecting, that toggles the item
+        <Pressable onPress={() => onPress(entry)} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={entry.name}>
+          <Check selected={selected} />
+        </Pressable>
       ) : onMenu ? (
         <IconButton icon="dots-vertical" label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
       ) : null}
@@ -152,7 +155,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
   );
 });
 
-/** The selection mark. Not a button: while selecting, a tap anywhere on the item toggles it. */
+/** The selection mark; the item around it handles the tap. */
 function Check({ selected }: { selected: boolean }) {
   const colors = useColors();
   return (
