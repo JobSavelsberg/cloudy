@@ -1,13 +1,11 @@
-# Groups the generated release notes by pull request label.
+# Groups the generated release notes by pull request label (feat, fix, chore).
 changelog:
   exclude:
     labels: [chore]
   categories:
     - title: New
-      labels: [enhancement]
-    - title: Improved
-      labels: [polish]
+      labels: [feat]
     - title: Fixed
-      labels: [bug]
+      labels: [fix]
     - title: Other changes
       labels: ['*']
