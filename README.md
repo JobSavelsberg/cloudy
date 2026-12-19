@@ -24,7 +24,7 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - Opens straight into your Personal space; switch to project Spaces or "Shared with me"
   from the avatar menu
 - Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
-- Sort by name, date or size and filter by type; a checkmark shows what's already on your phone
+- Sort by name, date or size and filter by type
 - Search the current folder, or everything at once, including text inside documents
 - Tap a file to open it in any app on your phone; share it or save it to your phone from the ⋮ menu
 - Upload files, create folders, rename, move or copy (also between spaces), delete
