@@ -36,6 +36,7 @@ export function Thumb({
   colorized,
   progress,
   downloaded,
+  onSelected,
 }: {
   entry: Entry;
   thumb: ImageSource | null;
@@ -46,6 +47,8 @@ export function Thumb({
   progress?: number;
   /** Already on the device: a small check badge in the corner. */
   downloaded?: boolean;
+  /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
+  onSelected?: boolean;
 }) {
   const colors = useColors();
   const [failed, setFailed] = useState(false);
@@ -68,7 +71,7 @@ export function Thumb({
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: folder ? colors.secondaryContainer : colors.surfaceContainerHighest,
+          backgroundColor: folder && !onSelected ? colors.secondaryContainer : colors.surfaceContainerHighest,
         }}
       >
         <Icon
@@ -131,7 +134,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
         accessibilityLabel={entry.name}
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
-        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -185,7 +188,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
           </Text>
         </View>
         <View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} progress={progress} downloaded={downloaded} />
+          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
         </View>
       </Pressable>
       {selected !== undefined ? (
