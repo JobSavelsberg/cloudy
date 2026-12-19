@@ -1,15 +1,32 @@
 name: CI
 
-# Skipped when a push or PR only touches docs (README, TODO, AGENTS.md, docs/, LICENSE).
 on:
   push:
     branches: [main]
-    paths-ignore: &docs ['**.md', 'docs/**', 'LICENSE']
   pull_request:
-    paths-ignore: *docs
 
 jobs:
+  # Docs-only changes (README, TODO, AGENTS.md, docs/, LICENSE) skip the Android bundle
+  # and the emulator tests; typecheck, lint and unit tests always run.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**.md'
+              - '!docs/**'
+              - '!LICENSE'
+
   check:
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,9 +39,12 @@ jobs:
       - run: npx expo lint
       - run: npm test
       - name: Bundle for Android
+        if: needs.changes.outputs.code == 'true'
         run: npx expo export --platform android --output-dir /tmp/bundle
 
   e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # UI tests: the .maestro/ flows run against a release build on an Android emulator,
     # signed in with the built-in demo data, so no server is needed.
     runs-on: ubuntu-latest
