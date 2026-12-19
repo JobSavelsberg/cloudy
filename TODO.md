@@ -24,7 +24,9 @@ Items are roughly in priority order.
 From the OpenCloud web UI; most useful first.
 
 - [ ] Save to device, more: folders as a zip via the server's archiver; maybe straight into Download via MediaStore (Android won't let apps pick Download itself, so people pick a folder inside it). Done: "Save to device" for files, into a folder picked once (Settings can change it)
-- [ ] Multi-select — long-press to select, then bulk download, copy, move, favourite and delete; show a selection summary (files, folders, total size)
+- [ ] Multi-select — long-press to select (checkboxes on every item), with "Select all" and "Select inverse"; then bulk download, copy, move, rename (one item), favourite and delete; show a selection summary (files, folders, total size)
+- [ ] Available offline — keep a file or folder synced on the device and refresh it when the server copy changes (more than a one-time download)
+- [ ] Add to Home screen — pin a folder or file as a launcher shortcut that opens it in Cloudy (Android pinned shortcuts, via the `cloudy://` link)
 - [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
 - [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry
 - [ ] Share with people — invite users/groups to a file or folder (Graph `invite`) and see who it is shared with
