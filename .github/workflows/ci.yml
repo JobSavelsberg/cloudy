@@ -1,9 +1,12 @@
 name: CI
 
+# Skipped when a push or PR only touches docs (README, TODO, AGENTS.md, docs/, LICENSE).
 on:
   push:
     branches: [main]
+    paths-ignore: &docs ['**.md', 'docs/**', 'LICENSE']
   pull_request:
+    paths-ignore: *docs
 
 jobs:
   check:
