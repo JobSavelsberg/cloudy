@@ -58,7 +58,7 @@ type Props = {
 export function Folder({ drive, initialPath, isHome = false, headerAction }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
   const client = useClient();
   const uploads = useUploads();
 
@@ -71,6 +71,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Where each folder up the stack was scrolled to, so going back up returns to the same spot.
   // The live position is a ref (it changes every frame); it's copied into state when leaving a folder.
   const scrollY = useRef(0);
+  // Set when going back up; cleared once the list has actually scrolled there (rows are drawn in batches)
+  const restoreTo = useRef(0);
+  const list = useRef<FlatList<Entry>>(null);
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const enter = useCallback(
     (target: string) => {
@@ -79,6 +82,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         return { ...rest, [path]: scrollY.current };
       });
       scrollY.current = 0;
+      restoreTo.current = 0;
       setPathStack((p) => [...p, target]);
     },
     [path],
@@ -120,7 +124,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     if (searchOpen) {
       closeSearch();
     } else if (canGoUp) {
-      scrollY.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
+      scrollY.current = restoreTo.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
       setPathStack((p) => p.slice(0, -1));
     } else {
       router.back();
@@ -294,7 +298,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 drive={drive}
                 path={path}
                 onNavigate={(p) => {
-                  scrollY.current = offsets[p] ?? 0;
+                  scrollY.current = restoreTo.current = offsets[p] ?? 0;
                   setPathStack((stack) => {
                     const i = stack.indexOf(p);
                     return i >= 0 ? stack.slice(0, i + 1) : [p];
@@ -371,9 +375,19 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
               data={shown}
-              contentOffset={{ x: 0, y: offsets[path] ?? 0 }}
+              ref={list}
+              // Going back: draw enough rows up front to reach the saved spot (rows are at least 48dp)
+              initialNumToRender={offsets[path] ? Math.ceil((offsets[path] + screenHeight) / 48) * (grid ? columns : 1) : undefined}
+              onContentSizeChange={() => {
+                // Retried as each batch of rows arrives, until the scroll reaches the spot
+                if (restoreTo.current) list.current?.scrollToOffset({ offset: restoreTo.current, animated: false });
+              }}
+              onScrollBeginDrag={() => {
+                restoreTo.current = 0; // the user took over
+              }}
               onScroll={(e) => {
                 scrollY.current = e.nativeEvent.contentOffset.y;
+                if (Math.abs(scrollY.current - restoreTo.current) < 2) restoreTo.current = 0;
               }}
               scrollEventThrottle={100}
               keyExtractor={(e) => e.path}
