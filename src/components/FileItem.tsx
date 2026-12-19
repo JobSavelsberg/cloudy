@@ -15,7 +15,7 @@ type Props = {
   thumb: ImageSource | null;
   /** Download progress 0..1 while the file is being fetched for opening. */
   progress?: number;
-  /** Kept on the phone with "Available offline": a pin badge. */
+  /** Kept on the phone with "Keep on this phone": a download-circle badge. */
   offline?: boolean;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
@@ -53,7 +53,7 @@ export function Thumb({
   colorized: boolean;
   /** 0..1 while downloading: a ring over the thumbnail. */
   progress?: number;
-  /** Kept on the phone: a small pin badge in the corner. */
+  /** Kept on the phone: a download-circle badge in the corner (Material's "download for offline"). */
   offline?: boolean;
   /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
   onSelected?: boolean;
@@ -111,10 +111,10 @@ export function Thumb({
             { width: badge + 4, height: badge + 4, borderRadius: badge / 2 + 2, backgroundColor: colors.surface },
             large ? { right: 6, bottom: 6 } : { right: -5, bottom: -5 },
           ]}
-          accessibilityLabel="Available offline"
+          accessibilityLabel="Kept on this phone"
           testID="offline-badge"
         >
-          <Icon name="pin" size={badge - 2} color={colors.primary} />
+          <Icon name="download-circle" size={badge} color={colors.primary} />
         </View>
       ) : null}
     </View>

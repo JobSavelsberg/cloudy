@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type ColorValue, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { type ColorValue, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/lib/format';
@@ -17,7 +17,10 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
       <View style={styles.anchor} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: colors.surfaceContainerLow, paddingBottom: insets.bottom + 8 }]}>
           <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />
-          {children}
+          {/* Scrolls when it doesn't fit: a long file menu on a small screen or with large text */}
+          <ScrollView style={{ flexGrow: 0 }} bounces={false} overScrollMode="never">
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -49,6 +52,7 @@ export function SheetItem({
   onPress,
   color,
   detail,
+  description,
 }: {
   icon: IconName;
   label: string;
@@ -56,14 +60,14 @@ export function SheetItem({
   color?: ColorValue;
   /** Short value on the right, e.g. the current choice. */
   detail?: string;
+  /** A line under the label saying what it does. */
+  description?: string;
 }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} android_ripple={{ color: colors.outlineVariant }} style={styles.item} accessibilityRole="button">
+    <Pressable onPress={onPress} android_ripple={{ color: colors.outlineVariant }} style={[styles.item, description && styles.twoLine]} accessibilityRole="button">
       <Icon name={icon} color={color ?? colors.onSurfaceVariant} />
-      <Text variant="bodyLarge" color={color} style={{ flex: 1 }}>
-        {label}
-      </Text>
+      <Label label={label} description={description} color={color} />
       {detail ? (
         <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1} style={{ maxWidth: '45%' }}>
           {detail}
@@ -78,6 +82,7 @@ export function SheetToggle({
   label,
   value,
   detail,
+  description,
   checkIcon = 'check',
   onPress,
 }: {
@@ -86,6 +91,8 @@ export function SheetToggle({
   value: boolean;
   /** Short text before the check, e.g. the sort direction. */
   detail?: string;
+  /** A line under the label saying what it does. */
+  description?: string;
   checkIcon?: IconName;
   onPress: () => void;
 }) {
@@ -94,14 +101,12 @@ export function SheetToggle({
     <Pressable
       onPress={onPress}
       android_ripple={{ color: colors.outlineVariant }}
-      style={styles.item}
+      style={[styles.item, description && styles.twoLine]}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
     >
       <Icon name={icon} color={colors.onSurfaceVariant} />
-      <Text variant="bodyLarge" style={{ flex: 1 }}>
-        {label}
-      </Text>
+      <Label label={label} description={description} />
       {detail ? (
         <Text variant="labelLarge" color={colors.primary}>
           {detail}
@@ -114,11 +119,35 @@ export function SheetToggle({
 
 const styles = StyleSheet.create({
   anchor: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8 },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8, maxHeight: '92%' },
   handle: { width: 32, height: 4, borderRadius: 2, alignSelf: 'center', opacity: 0.4, marginBottom: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, height: 56 },
+  twoLine: { height: undefined, minHeight: 72, paddingVertical: 8 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
 });
+
+function Label({ label, description, color }: { label: string; description?: string; color?: ColorValue }) {
+  const colors = useColors();
+  return (
+    <View style={{ flex: 1 }}>
+      <Text variant="bodyLarge" color={color}>
+        {label}
+      </Text>
+      {description ? (
+        <Text variant="bodyMedium" color={colors.onSurfaceVariant}>
+          {description}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** A thin line between groups of rows. */
+export function SheetDivider() {
+  const colors = useColors();
+  return <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />;
+}
 
 /** A small heading over a group of rows, in a sheet or a settings list. */
 export function SheetLabel({ children }: { children: string }) {

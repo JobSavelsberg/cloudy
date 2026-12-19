@@ -5,7 +5,7 @@ import { offlineChanges, type OfflineIndex, offlineKey, type OfflineRecord } fro
 import type { Client, Drive, Entry, Progress } from './types';
 
 /**
- * Files kept on the phone with "Available offline". Unlike the download cache, which Android may
+ * Files kept on the phone with "Keep on this phone". Unlike the download cache, which Android may
  * clear any time, copies live in app storage until the user turns offline off. One-way only:
  * removing a copy never touches the server.
  */
@@ -63,7 +63,7 @@ export function offlineCopy(client: Client, drive: Drive, entry: Entry): string 
 
 const inFlight = new Set<string>();
 
-/** Downloads the file into app storage and marks it available offline. Replaces an older copy only once the new one is complete. */
+/** Downloads the file into app storage and marks it kept on this phone. Replaces an older copy only once the new one is complete. */
 export async function keepOffline(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<void> {
   const key = offlineKey(client.server, drive.id, entry);
   if (inFlight.has(key)) return;

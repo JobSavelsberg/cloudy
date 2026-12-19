@@ -50,7 +50,7 @@ export function folderLabel(uri: string): string {
   return last.split(':').pop() || 'the chosen folder';
 }
 
-/** Lets the user pick the folder "Save to device" writes to. Returns false if cancelled. */
+/** Lets the user pick the folder "Download a copy" writes to. Returns false if cancelled. */
 export async function chooseSaveFolder(): Promise<boolean> {
   try {
     const dir = await Directory.pickDirectoryAsync(getPrefs().saveFolder || undefined);

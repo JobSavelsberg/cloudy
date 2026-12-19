@@ -1,6 +1,6 @@
 import type { Entry } from './types';
 
-/** A file kept on the phone with "Available offline", as saved in the index. */
+/** A file kept on the phone with "Keep on this phone", as saved in the index. */
 export type OfflineRecord = {
   server: string;
   driveId: string;

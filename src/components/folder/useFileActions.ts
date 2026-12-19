@@ -39,14 +39,14 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const share = (entry: Entry) => withProgress(entry, (p) => shareEntry(client, drive, entry, p));
   const save = (entry: Entry) => withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p)));
 
-  /** Turns "Available offline" on (downloading, with a ring) or off (deleting the phone's copy). */
+  /** Turns "Keep on this phone" on (downloading, with a ring) or off (deleting the phone's copy). */
   const setOffline = (entry: Entry, on: boolean) => {
     if (!on) return dropOffline(client, drive, entry);
     withProgress(entry, async (p) => {
       try {
         await keepOffline(client, drive, entry, p);
       } catch (e) {
-        Alert.alert(`Couldn't make ${entry.name} available offline`, errorMessage(e));
+        Alert.alert(`Couldn't keep ${entry.name} on this phone`, errorMessage(e));
       }
     });
   };

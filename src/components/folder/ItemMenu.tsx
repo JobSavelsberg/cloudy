@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { fileIcon, formatDateTime, formatSize } from '@/lib/format';
 import { parentPath } from '@/lib/paths';
 import type { Drive, Entry } from '@/lib/types';
-import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
+import { folderLabel } from '@/lib/actions';
+import { usePrefs } from '@/lib/prefs';
+import { Sheet, SheetDivider, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
@@ -25,6 +27,7 @@ export function ItemMenu({
   onAction: (action: ItemAction, entry: Entry) => void;
 }) {
   const colors = useColors();
+  const { saveFolder } = usePrefs();
   const act = (action: ItemAction) => () => {
     if (!entry) return;
     onClose();
@@ -44,8 +47,29 @@ export function ItemMenu({
           />
           <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={act('open')} />
           {!entry.isDir ? <SheetItem icon="share-variant-outline" label="Share file" onPress={act('share')} /> : null}
-          {!entry.isDir ? <SheetItem icon="download-outline" label="Save to device" onPress={act('save')} /> : null}
-          {!entry.isDir ? <SheetToggle icon="pin-outline" label="Available offline" value={offline} onPress={act('offline')} /> : null}
+          {/* Two ways to have a file on the phone, kept apart so they aren't mixed up:
+              a one-off copy for other apps, or one kept inside Cloudy and up to date */}
+          {!entry.isDir ? (
+            <SheetItem
+              icon="download-outline"
+              label="Download a copy"
+              description={`To ${saveFolder ? folderLabel(saveFolder) : 'a folder you pick'} · won't update`}
+              onPress={act('save')}
+            />
+          ) : null}
+          {!entry.isDir ? (
+            <>
+              <SheetDivider />
+              <SheetToggle
+                icon="download-circle-outline"
+                label="Keep on this phone"
+                description="Opens without internet · stays up to date"
+                value={offline}
+                onPress={act('offline')}
+              />
+            </>
+          ) : null}
+          <SheetDivider />
           <SheetItem icon="pencil-outline" label="Rename" onPress={act('rename')} />
           <SheetItem icon="folder-move-outline" label="Move to" onPress={act('move')} />
           <SheetItem icon="content-copy" label="Copy to" onPress={act('copy')} />
