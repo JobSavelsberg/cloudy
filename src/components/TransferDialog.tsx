@@ -12,16 +12,17 @@ import { Button, IconButton } from '@/ui/buttons';
 import { PromptDialog } from '@/ui/PromptDialog';
 import { useColors } from '@/ui/theme';
 
-export type Transfer = { mode: 'move' | 'copy'; drive: Drive; entry: Entry };
+/** `entries` all come from the same folder. */
+export type Transfer = { mode: 'move' | 'copy'; drive: Drive; entries: Entry[] };
 
-/** Full-screen destination picker for moving or copying one file or folder. */
+/** Full-screen destination picker for moving or copying files and folders. */
 export function TransferDialog({ transfer, onClose }: { transfer: Transfer | null; onClose: () => void }) {
   // The location belongs to one transfer; a new transfer starts in its entry's own folder.
   const [picked, setPicked] = useState<{ for: Transfer; location: Location } | null>(null);
   const location: Location | null = transfer
     ? picked?.for === transfer
       ? picked.location
-      : { drive: transfer.drive, path: parentPath(transfer.entry.path) }
+      : { drive: transfer.drive, path: parentPath(transfer.entries[0].path) }
     : null;
   const navigate = (to: Location) => {
     if (transfer) setPicked({ for: transfer, location: to });
@@ -51,18 +52,19 @@ function Body({
   onNavigate: (to: Location) => void;
   onClose: () => void;
 }) {
-  const { mode, drive, entry } = transfer;
+  const { mode, drive, entries } = transfer;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const client = useClient();
-  const source = parentPath(entry.path);
+  const source = parentPath(entries[0].path);
+  const dirs = entries.filter((e) => e.isDir).map((e) => e.path);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const listing = useListing(client, location.drive ?? undefined, location.path);
   const names = new Set((listing.data ?? []).map((e) => e.name.toLowerCase()));
 
   const sameFolder = location.drive?.id === drive.id && location.path === source;
-  const intoItself = entry.isDir && location.drive?.id === drive.id && isWithin(location.path, entry.path);
+  const intoItself = location.drive?.id === drive.id && dirs.some((d) => isWithin(location.path, d));
   const allowed = canWriteTo(location) && !intoItself && !(mode === 'move' && sameFolder);
   const verb = mode === 'move' ? 'Move' : 'Copy';
   const target = location.drive ? (location.path === '/' ? location.drive.name : baseName(location.path)) : null;
@@ -71,24 +73,31 @@ function Body({
     if (!canWriteTo(location)) return;
     const dest = location;
     setBusy(true);
+    let current = entries[0];
     try {
       const taken = (await client.list(dest.drive, dest.path)).map((e) => e.name);
-      const name = uniqueName(entry.name, taken);
-      if (mode === 'move') await client.move(drive, entry, dest.drive, joinPath(dest.path, name));
-      else await client.copy(drive, entry, dest.drive, joinPath(dest.path, name));
-      if (mode === 'move') notifyChanged(client, drive, source);
-      notifyChanged(client, dest.drive, dest.path);
+      for (const entry of entries) {
+        current = entry;
+        const name = uniqueName(entry.name, taken);
+        if (mode === 'move') await client.move(drive, entry, dest.drive, joinPath(dest.path, name));
+        else await client.copy(drive, entry, dest.drive, joinPath(dest.path, name));
+        taken.push(name);
+      }
       onClose();
     } catch (e) {
       setBusy(false);
-      Alert.alert(`Couldn't ${mode} ${entry.name}`, errorMessage(e));
+      Alert.alert(`Couldn't ${mode} ${current.name}`, errorMessage(e));
+    } finally {
+      // Also after a failure part-way: the items before it did move
+      if (mode === 'move') notifyChanged(client, drive, source);
+      notifyChanged(client, dest.drive, dest.path);
     }
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <AppBar
-        title={`${verb} “${entry.name}”`}
+        title={entries.length === 1 ? `${verb} “${entries[0].name}”` : `${verb} ${entries.length} items`}
         onBack={onClose}
         backIcon="close"
         actions={
@@ -97,7 +106,7 @@ function Body({
           ) : null
         }
       />
-      <FolderPicker location={location} onNavigate={onNavigate} exclude={entry.isDir ? { driveId: drive.id, path: entry.path } : undefined} />
+      <FolderPicker location={location} onNavigate={onNavigate} exclude={{ driveId: drive.id, paths: dirs }} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surfaceContainer }]}>
         <Button
           title={target ? `${verb} to ${target}` : 'Choose a folder'}

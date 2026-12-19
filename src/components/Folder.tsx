@@ -1,11 +1,11 @@
 import { router, useIsFocused } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, type ColorValue, ToastAndroid, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
 import { SearchResultRow } from '@/components/SearchResultRow';
-import { openEntry, pickFiles, saveEntry, shareEntry } from '@/lib/actions';
+import { chooseSaveFolder, folderLabel, openEntry, pickFiles, saveEntry, shareEntry } from '@/lib/actions';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { errorMessage, notifyChanged, useListing } from '@/lib/data';
@@ -13,7 +13,7 @@ import { arrange, type SortKey, type TypeFilter } from '@/lib/arrange';
 import { fileIcon, formatDateTime, formatSize, type IconName } from '@/lib/format';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import type { Drive, Entry, SearchResult } from '@/lib/types';
-import { setPref, usePrefs } from '@/lib/prefs';
+import { getPrefs, setPref, usePrefs } from '@/lib/prefs';
 import { useSearch } from '@/lib/search';
 import { useUploads } from '@/lib/uploads';
 import { UploadBar } from '@/components/UploadBar';
@@ -98,6 +98,30 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const [dialog, setDialog] = useState<Dialog>(null);
   const [transfer, setTransfer] = useState<Transfer | null>(null);
 
+  // Selected paths belong to the folder they were picked in; elsewhere, and for items that went away, nothing is selected.
+  const [selection, setSelection] = useState<{ path: string; items: ReadonlySet<string> }>({ path: '', items: new Set() });
+  const selected = useMemo(
+    () => (selection.path === path ? (entries ?? []).filter((e) => selection.items.has(e.path)) : []),
+    [selection, path, entries],
+  );
+  const selecting = selected.length > 0;
+  const clearSelection = () => setSelection({ path: '', items: new Set() });
+  const toggleSelect = useCallback(
+    (entry: Entry) =>
+      setSelection((s) => {
+        const items = new Set(s.path === path ? s.items : []);
+        if (items.has(entry.path)) items.delete(entry.path);
+        else items.add(entry.path);
+        return { path, items };
+      }),
+    [path],
+  );
+  const selectAll = () => setSelection({ path, items: new Set((shown ?? []).map((e) => e.path)) });
+  const selectInverse = () => {
+    const now = new Set(selected.map((e) => e.path));
+    setSelection({ path, items: new Set((shown ?? []).filter((e) => !now.has(e.path)).map((e) => e.path)) });
+  };
+
   // Inline search state
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -127,7 +151,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Screens opened over this one (trash, search) leave it mounted; their back presses aren't ours.
   const focused = useIsFocused();
   const onHardwareBack = useEffectEvent(() => {
-    if (!focused || (!searchOpen && !canGoUp)) return false;
+    if (!focused) return false;
+    if (selecting) {
+      clearSelection();
+      return true;
+    }
+    if (!searchOpen && !canGoUp) return false;
     goBack();
     return true;
   });
@@ -170,10 +199,11 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const onPress = useCallback(
     (entry: Entry) => {
-      if (entry.isDir) enter(entry.path);
+      if (selecting) toggleSelect(entry);
+      else if (entry.isDir) enter(entry.path);
       else withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
-    [client, drive, withProgress, enter],
+    [client, drive, withProgress, enter, selecting, toggleSelect],
   );
 
   function onSearchResultPress(result: SearchResult) {
@@ -220,6 +250,49 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     );
   };
 
+  const deleteSelected = () => {
+    const items = selected;
+    Alert.alert(
+      items.length === 1 ? `Delete ${items[0].isDir ? 'folder' : 'file'}?` : `Delete ${items.length} items?`,
+      items.length === 1 ? `"${items[0].name}" will be moved to the trash bin of ${drive.name}.` : `They will be moved to the trash bin of ${drive.name}.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            clearSelection();
+            let current = items[0];
+            try {
+              for (const entry of items) {
+                current = entry;
+                await client.remove(drive, entry);
+              }
+            } catch (e) {
+              Alert.alert(`Couldn't delete ${current.name}`, errorMessage(e));
+            } finally {
+              reload();
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  // Files only: saving a folder needs a zip (#17). One at a time, each with its own progress ring.
+  const saveSelected = async () => {
+    const files = selected.filter((e) => !e.isDir);
+    clearSelection();
+    if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return;
+    let saved = 0;
+    for (const file of files) {
+      await withProgress(file, async (p) => {
+        if (await saveEntry(client, drive, file, p, true)) saved++;
+      });
+    }
+    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${folderLabel(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
+  };
+
   const names = useMemo(() => new Set((entries ?? []).map((e) => e.name.toLowerCase())), [entries]);
   const validateNew = (exclude?: string) => (v: string) =>
     invalidNameReason(v) ?? (v.toLowerCase() !== exclude?.toLowerCase() && names.has(v.toLowerCase()) ? 'That name is already taken' : null);
@@ -239,6 +312,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       downloaded: !item.isDir && client.isDownloaded(drive, item),
       onPress,
       onMenu: setMenu,
+      onLongPress: toggleSelect,
+      selected: selecting ? selection.items.has(item.path) : undefined,
       showColor: prefs.colorIcons,
       showSize: prefs.showSize,
       showModified: prefs.showModified,
@@ -283,6 +358,20 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           </View>
         </View>
       ) : (
+        selecting ? (
+          <AppBar
+            title={`${selected.length} selected`}
+            subtitle={summary(selected)}
+            onBack={clearSelection}
+            backIcon="close"
+            actions={
+              <>
+                <IconButton icon="select-all" label="Select all" onPress={selectAll} color={colors.onSurface} />
+                <IconButton icon="select-inverse" label="Select inverse" onPress={selectInverse} color={colors.onSurface} />
+              </>
+            }
+          />
+        ) : (
         <>
           <AppBar
             title={
@@ -311,6 +400,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             }
           />
         </>
+        )
       )}
 
       {searchOpen ? (
@@ -335,7 +425,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         <>
           <View style={styles.searchRow}>
             <Pressable
-              onPress={() => setSearchOpen(true)}
+              onPress={() => {
+                clearSelection();
+                setSearchOpen(true);
+              }}
               style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
               accessibilityRole="search"
               accessibilityLabel="Search"
@@ -408,7 +501,17 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         </>
       )}
 
-      {!searchOpen ? (
+      {selecting && !searchOpen ? (
+        <View style={[styles.actionBar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.surfaceContainer }]}>
+          <BarAction icon="download-outline" label="Save" disabled={!selected.some((e) => !e.isDir)} onPress={saveSelected} />
+          <BarAction icon="content-copy" label="Copy" onPress={() => { setTransfer({ mode: 'copy', drive, entries: selected }); clearSelection(); }} />
+          <BarAction icon="folder-move-outline" label="Move" onPress={() => { setTransfer({ mode: 'move', drive, entries: selected }); clearSelection(); }} />
+          {selected.length === 1 ? (
+            <BarAction icon="pencil-outline" label="Rename" onPress={() => { setDialog({ kind: 'rename', entry: selected[0] }); clearSelection(); }} />
+          ) : null}
+          <BarAction icon="delete-outline" label="Delete" color={colors.error} onPress={deleteSelected} />
+        </View>
+      ) : !searchOpen ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]} pointerEvents="box-none">
           <UploadBar />
           {canCreate ? (
@@ -483,12 +586,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               <SheetItem
                 icon="download-outline"
                 label="Save to device"
-                onPress={() => { const entry = menu; setMenu(null); withProgress(entry, (p) => saveEntry(client, drive, entry, p)); }}
+                onPress={() => { const entry = menu; setMenu(null); withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p))); }}
               />
             ) : null}
             <SheetItem icon="pencil-outline" label="Rename" onPress={() => { setDialog({ kind: 'rename', entry: menu }); setMenu(null); }} />
-            <SheetItem icon="folder-move-outline" label="Move to" onPress={() => { setTransfer({ mode: 'move', drive, entry: menu }); setMenu(null); }} />
-            <SheetItem icon="content-copy" label="Copy to" onPress={() => { setTransfer({ mode: 'copy', drive, entry: menu }); setMenu(null); }} />
+            <SheetItem icon="folder-move-outline" label="Move to" onPress={() => { setTransfer({ mode: 'move', drive, entries: [menu] }); setMenu(null); }} />
+            <SheetItem icon="content-copy" label="Copy to" onPress={() => { setTransfer({ mode: 'copy', drive, entries: [menu] }); setMenu(null); }} />
             <SheetItem icon="delete-outline" label="Delete" color={colors.error} onPress={() => confirmDelete(menu)} />
           </>
         ) : null}
@@ -598,6 +701,8 @@ const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', gap: 16 },
   detailLabel: { width: 112 },
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
+  actionBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8 },
+  barAction: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 16 },
   crumbScroll: { flexGrow: 0 },
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
   crumbSegment: { flexDirection: 'row', alignItems: 'center', gap: 2 },
@@ -627,6 +732,39 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
     >
       {selected ? <Icon name="check" size={18} color={colors.onSecondaryContainer} /> : null}
       <Text variant="labelLarge" color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** "3 files, 1 folder · 51 MB" for the selection bar. */
+function summary(items: Entry[]): string {
+  const files = items.filter((e) => !e.isDir).length;
+  const folders = items.length - files;
+  const counts = [files ? `${files} ${files === 1 ? 'file' : 'files'}` : '', folders ? `${folders} ${folders === 1 ? 'folder' : 'folders'}` : '']
+    .filter(Boolean)
+    .join(', ');
+  const size = items.reduce((sum, e) => sum + (e.size || 0), 0);
+  return [counts, size ? formatSize(size) : ''].filter(Boolean).join(' · ');
+}
+
+/** An icon with a label under it, for the bar of actions on the selection. */
+function BarAction({ icon, label, onPress, disabled, color }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; color?: ColorValue }) {
+  const colors = useColors();
+  const fg = color ?? colors.onSurface;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      android_ripple={{ color: colors.outlineVariant, borderless: true }}
+      style={[styles.barAction, disabled && { opacity: 0.38 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+    >
+      <Icon name={icon} color={fg} />
+      <Text variant="labelMedium" color={fg}>
         {label}
       </Text>
     </Pressable>
