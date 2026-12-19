@@ -3,6 +3,7 @@ import { Alert, ToastAndroid } from 'react-native';
 
 import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from '@/lib/actions';
 import { errorMessage } from '@/lib/data';
+import { dropOffline, keepOffline } from '@/lib/offline';
 import { getPrefs } from '@/lib/prefs';
 import type { Client, Drive, Entry } from '@/lib/types';
 
@@ -37,6 +38,18 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const open = useCallback((entry: Entry) => withProgress(entry, (p) => openEntry(client, drive, entry, p)), [client, drive, withProgress]);
   const share = (entry: Entry) => withProgress(entry, (p) => shareEntry(client, drive, entry, p));
   const save = (entry: Entry) => withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p)));
+
+  /** Turns "Keep on this phone" on (downloading, with a ring) or off (deleting the phone's copy). */
+  const setOffline = (entry: Entry, on: boolean) => {
+    if (!on) return dropOffline(client, drive, entry);
+    withProgress(entry, async (p) => {
+      try {
+        await keepOffline(client, drive, entry, p);
+      } catch (e) {
+        Alert.alert(`Couldn't keep ${entry.name} on this phone`, errorMessage(e));
+      }
+    });
+  };
 
   /** Files only: saving a folder needs a zip (#17). One at a time, each with its own ring, then one message. */
   const saveMany = async (entries: Entry[]) => {
@@ -81,5 +94,5 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
     );
   };
 
-  return { progress, open, share, save, saveMany, confirmDelete };
+  return { progress, open, share, save, saveMany, setOffline, confirmDelete };
 }

@@ -14,7 +14,7 @@ export function SelectionBar({ selected, onAction }: { selected: Entry[]; onActi
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.surfaceContainer }]}>
-      <BarAction icon="download-outline" label="Save" disabled={!selected.some((e) => !e.isDir)} onPress={() => onAction('save')} />
+      <BarAction icon="download-outline" label="Download" disabled={!selected.some((e) => !e.isDir)} onPress={() => onAction('save')} />
       <BarAction icon="content-copy" label="Copy" onPress={() => onAction('copy')} />
       <BarAction icon="folder-move-outline" label="Move" onPress={() => onAction('move')} />
       {selected.length === 1 ? <BarAction icon="pencil-outline" label="Rename" onPress={() => onAction('rename')} /> : null}

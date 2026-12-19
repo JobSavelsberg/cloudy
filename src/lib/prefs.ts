@@ -13,7 +13,7 @@ export type Prefs = Arrangement & {
   compact: boolean;
   /** "system" follows the phone's dark mode setting. */
   theme: 'system' | 'light' | 'dark';
-  /** Folder picked for "Save to device" (a content:// URI); empty until the first save. */
+  /** Folder picked for "Download a copy" (a content:// URI); empty until the first save. */
   saveFolder: string;
 };
 

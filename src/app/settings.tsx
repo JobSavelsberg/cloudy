@@ -34,7 +34,7 @@ export default function Settings() {
         <SheetLabel>Downloads</SheetLabel>
         <SheetItem
           icon="folder-download-outline"
-          label="Save files to"
+          label="Download copies to"
           detail={prefs.saveFolder ? folderLabel(prefs.saveFolder) : 'Ask the first time'}
           onPress={() => void chooseSaveFolder()}
         />
