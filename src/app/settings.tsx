@@ -25,6 +25,7 @@ export default function Settings() {
           <SheetToggle key={t.key} icon={t.icon} label={t.label} value={prefs.theme === t.key} onPress={() => setPref('theme', t.key)} />
         ))}
         <SheetLabel>File list</SheetLabel>
+        <SheetToggle icon="view-compact-outline" label="Compact layout" value={prefs.compact} onPress={() => setPref('compact', !prefs.compact)} />
         <SheetToggle icon="palette-outline" label="Colour icons" value={prefs.colorIcons} onPress={() => setPref('colorIcons', !prefs.colorIcons)} />
         <SheetToggle icon="information-outline" label="Show file size" value={prefs.showSize} onPress={() => setPref('showSize', !prefs.showSize)} />
         <SheetToggle icon="clock-outline" label="Show date modified" value={prefs.showModified} onPress={() => setPref('showModified', !prefs.showModified)} />
