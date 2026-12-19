@@ -96,14 +96,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<Client | null>(null);
   const [user, setUser] = useState<User | null>(null);
 
-  const signOut = useCallback(async () => {
+  // An expired session ends here too. Offline copies stay then: the same account signing in again finds them.
+  const endSession = useCallback(async () => {
     await saveSession(null);
     clearCaches();
-    clearOffline();
     setClient(null);
     setUser(null);
     setStatus('signedOut');
   }, []);
+
+  /** Signing out on purpose also deletes the offline copies, so the next account on this phone can't see them. */
+  const signOut = useCallback(async () => {
+    clearOffline();
+    await endSession();
+  }, [endSession]);
 
   const start = useCallback(
     (session: Session) => {
@@ -120,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const refresh = async (): Promise<string> => {
         if (!current.refreshToken) {
-          await signOut();
+          await endSession();
           throw new Error('Session expired, please sign in again');
         }
         const discovery = await discover(current.server);
@@ -135,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (e) {
           const code = (e as { code?: string })?.code;
           if (code === 'invalid_grant' || code === 'invalid_client') {
-            await signOut();
+            await endSession();
             throw new Error('Session expired, please sign in again');
           }
           throw e;
@@ -158,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('signedIn');
       c.me().then(setUser, () => {});
     },
-    [signOut],
+    [endSession],
   );
 
   useEffect(() => {
