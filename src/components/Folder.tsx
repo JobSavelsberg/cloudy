@@ -74,6 +74,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const prefs = usePrefs();
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
   const [filter, setFilter] = useState<TypeFilter>('all');
+  // Height of the search bar and the view options button beside it
+  const bar = prefs.compact ? 44 : 48;
   const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<Entry | null>(null);
@@ -225,6 +227,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       showColor: prefs.colorIcons,
       showSize: prefs.showSize,
       showModified: prefs.showModified,
+      compact: prefs.compact,
     };
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
@@ -318,7 +321,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           <View style={styles.searchRow}>
             <Pressable
               onPress={() => setSearchOpen(true)}
-              style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
+              style={[styles.searchPill, { height: bar, borderRadius: bar / 2, backgroundColor: colors.surfaceContainerHigh }]}
               accessibilityRole="search"
               accessibilityLabel="Search"
             >
@@ -332,8 +335,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Pressable
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
-              style={[styles.searchSide, { backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
-              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: 22 }}
+              style={[styles.searchSide, { width: bar, height: bar, borderRadius: bar / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: bar / 2 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
             >
@@ -579,8 +582,8 @@ const styles = StyleSheet.create({
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
   crumbSegment: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 8 },
-  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 44, borderRadius: 22 },
-  searchSide: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  searchSide: { alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },

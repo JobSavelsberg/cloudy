@@ -22,6 +22,14 @@ type Props = {
   showColor?: boolean;
   showSize?: boolean;
   showModified?: boolean;
+  /** Smaller rows and tiles; see the Compact layout setting. */
+  compact?: boolean;
+};
+
+// Compact: 52dp rows still fit two lines of text and a full 48dp touch target for the menu button
+const SIZES = {
+  compact: { row: 52, thumb: 32, folderRadius: 9, fileRadius: 7, head: 40, pad: 6, tileRadius: 14, thumbRadius: 11, inset: 10, menu: 44 },
+  comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48 },
 };
 
 export function Thumb({
@@ -69,7 +77,7 @@ export function Thumb({
       >
         <Icon
           name={fileIcon(entry.name, entry.mime, entry.isDir)}
-          size={size >= 80 ? 40 : 20}
+          size={size >= 80 ? 40 : size <= 32 ? 20 : 24}
           color={iconColor}
         />
         {showImage ? (
@@ -112,10 +120,11 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, showColor = true, showSize = true, showModified = true }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
   const colors = useColors();
+  const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { minHeight: s.row }]}>
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onMenu ? () => onMenu(entry) : undefined}
@@ -125,7 +134,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
         accessibilityRole="button"
         accessibilityLabel={entry.name}
       >
-        <Thumb entry={entry} thumb={thumb} size={32} radius={entry.isDir ? 9 : 7} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} downloaded={downloaded} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -142,10 +151,11 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
   );
 });
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, width, showColor = true }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, width, showColor = true, compact = false }: Props & { width: number }) {
   const colors = useColors();
+  const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.tile, { width, backgroundColor: colors.surfaceContainerLow }]}>
+    <View style={[styles.tile, { width, borderRadius: s.tileRadius, backgroundColor: colors.surfaceContainerLow }]}>
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onMenu ? () => onMenu(entry) : undefined}
@@ -154,13 +164,13 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
         accessibilityRole="button"
         accessibilityLabel={entry.name}
       >
-        <View style={styles.tileHead}>
-          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: 10, marginRight: onMenu ? 44 : 10 }}>
+        <View style={[styles.tileHead, { height: s.head }]}>
+          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: s.inset, marginRight: onMenu ? s.menu : s.inset }}>
             {entry.name}
           </Text>
         </View>
-        <View style={{ paddingHorizontal: 6, paddingBottom: 6 }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 12} radius={11} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <View style={{ paddingHorizontal: s.pad, paddingBottom: s.pad }}>
+          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} downloaded={downloaded} />
         </View>
       </Pressable>
       {onMenu ? (
@@ -173,12 +183,11 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
 });
 
 const styles = StyleSheet.create({
-  // 52dp: still two lines of text and a full 48dp touch target for the menu button
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingRight: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
   rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
   rowText: { flex: 1, justifyContent: 'center' },
-  tile: { borderRadius: 14, overflow: 'hidden' },
-  tileHead: { flexDirection: 'row', alignItems: 'center', height: 40 },
+  tile: { overflow: 'hidden' },
+  tileHead: { flexDirection: 'row', alignItems: 'center' },
   tileMenuOverlay: { position: 'absolute', top: 0, right: 0 },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
