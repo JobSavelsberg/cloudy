@@ -96,7 +96,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const canCreate = !(drive.type === 'virtual' && isRoot);
 
-  const columns = Math.max(2, Math.floor((width - 16) / 176));
+  // Compact fits three columns on a phone; the narrower menu button leaves room for the names
+  const columns = prefs.compact ? Math.max(3, Math.floor((width - 16) / 128)) : Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
 
   function goBack() {

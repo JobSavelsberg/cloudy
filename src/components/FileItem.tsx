@@ -28,8 +28,8 @@ type Props = {
 
 // Compact: 48dp rows still fit two lines of text and a full 48dp touch target for the menu button
 const SIZES = {
-  compact: { row: 48, thumb: 32, folderRadius: 9, fileRadius: 7, head: 36, pad: 4, tileRadius: 12, thumbRadius: 9, inset: 10, menu: 40 },
-  comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48 },
+  compact: { row: 48, thumb: 32, folderRadius: 9, fileRadius: 7, head: 36, pad: 4, tileRadius: 12, thumbRadius: 9, inset: 8, menu: 32, menuIcon: 18 },
+  comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48, menuIcon: 20 },
 };
 
 export function Thumb({
@@ -174,8 +174,9 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
         </View>
       </Pressable>
       {onMenu ? (
-        <View style={styles.tileMenuOverlay} pointerEvents="box-none">
-          <IconButton icon="dots-vertical" size={20} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
+        // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
+        <View style={[styles.tileMenuOverlay, { top: (s.head - 48) / 2, right: (s.menu - 48) / 2 }]} pointerEvents="box-none">
+          <IconButton icon="dots-vertical" size={s.menuIcon} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
         </View>
       ) : null}
     </View>
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, justifyContent: 'center' },
   tile: { overflow: 'hidden' },
   tileHead: { flexDirection: 'row', alignItems: 'center' },
-  tileMenuOverlay: { position: 'absolute', top: 0, right: 0 },
+  tileMenuOverlay: { position: 'absolute' },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
 });
