@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { Alert, ToastAndroid } from 'react-native';
 
 import { DemoNoop } from './demo';
+import { offlineCopy } from './offline';
 import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from './types';
 
@@ -12,10 +13,16 @@ function reportError(title: string, e: unknown) {
   Alert.alert(title, e instanceof Error ? e.message : String(e));
 }
 
-/** Downloads a file (or reuses the cached copy) and hands it to Android's "Open with". */
+/** The copy kept offline if it is up to date, else a download into the cache (reused while it lasts). */
+function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+  const local = offlineCopy(client, drive, entry);
+  return local ? Promise.resolve(local) : client.download(drive, entry, onProgress);
+}
+
+/** Downloads a file (or reuses a local copy) and hands it to Android's "Open with". */
 export async function openEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
   try {
-    const uri = await client.download(drive, entry, onProgress);
+    const uri = await fetchFile(client, drive, entry, onProgress);
     const file = new File(uri);
     if (await file.canPreview({ mimeType: entry.mime })) {
       await file.preview({ mimeType: entry.mime, title: entry.name });
@@ -30,7 +37,7 @@ export async function openEntry(client: Client, drive: Drive, entry: Entry, onPr
 /** Downloads a file and opens the Android share sheet for it. */
 export async function shareEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
   try {
-    const uri = await client.download(drive, entry, onProgress);
+    const uri = await fetchFile(client, drive, entry, onProgress);
     await Sharing.shareAsync(uri, { mimeType: entry.mime, dialogTitle: entry.name });
   } catch (e) {
     reportError(`Couldn't share ${entry.name}`, e);
@@ -61,7 +68,7 @@ export async function chooseSaveFolder(): Promise<boolean> {
  */
 export async function saveEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress, quiet = false): Promise<boolean> {
   try {
-    const uri = await client.download(drive, entry, onProgress);
+    const uri = await fetchFile(client, drive, entry, onProgress);
     if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return false;
     const folder = new Directory(getPrefs().saveFolder);
     // createFile picks "name (1).ext" itself if the name is taken, so nothing is overwritten.

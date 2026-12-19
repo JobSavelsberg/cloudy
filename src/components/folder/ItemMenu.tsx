@@ -3,21 +3,24 @@ import { StyleSheet, View } from 'react-native';
 import { fileIcon, formatDateTime, formatSize } from '@/lib/format';
 import { parentPath } from '@/lib/paths';
 import type { Drive, Entry } from '@/lib/types';
-import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
+import { Sheet, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
-export type ItemAction = 'open' | 'share' | 'save' | 'rename' | 'move' | 'copy' | 'delete';
+export type ItemAction = 'open' | 'share' | 'save' | 'offline' | 'rename' | 'move' | 'copy' | 'delete';
 
 /** The ⋮ menu of one file or folder: its details, then what can be done with it. The menu closes before `onAction` runs. */
 export function ItemMenu({
   entry,
   drive,
+  offline,
   onClose,
   onAction,
 }: {
   entry: Entry | null;
   drive: Drive;
+  /** Whether the file is kept on the phone. */
+  offline: boolean;
   onClose: () => void;
   onAction: (action: ItemAction, entry: Entry) => void;
 }) {
@@ -42,6 +45,7 @@ export function ItemMenu({
           <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={act('open')} />
           {!entry.isDir ? <SheetItem icon="share-variant-outline" label="Share file" onPress={act('share')} /> : null}
           {!entry.isDir ? <SheetItem icon="download-outline" label="Save to device" onPress={act('save')} /> : null}
+          {!entry.isDir ? <SheetToggle icon="pin-outline" label="Available offline" value={offline} onPress={act('offline')} /> : null}
           <SheetItem icon="pencil-outline" label="Rename" onPress={act('rename')} />
           <SheetItem icon="folder-move-outline" label="Move to" onPress={act('move')} />
           <SheetItem icon="content-copy" label="Copy to" onPress={act('copy')} />

@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { DEMO_SERVER, OIDC } from './config';
 import { clearCaches } from './data';
+import { clearOffline } from './offline';
 import { DemoClient } from './demo';
 import { OpenCloudClient, type TokenSource } from './opencloud';
 import { normalizeServer } from './server';
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await saveSession(null);
     clearCaches();
+    clearOffline();
     setClient(null);
     setUser(null);
     setStatus('signedOut');

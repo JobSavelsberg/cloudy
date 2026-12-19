@@ -142,6 +142,14 @@ export class OpenCloudClient implements Client {
     if (complete) return target.uri;
 
     dir.create({ intermediates: true, idempotent: true });
+    return this.fetchInto(drive, entry, target, onProgress);
+  }
+
+  async downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string> {
+    return this.fetchInto(drive, entry, new File(dir, entry.name), onProgress);
+  }
+
+  private async fetchInto(drive: Drive, entry: Entry, target: File, onProgress?: Progress): Promise<string> {
     const token = await this.tokens.getToken();
     const task = File.createDownloadTask(this.davUrl(drive, entry.path), target, {
       headers: { Authorization: `Bearer ${token}` },

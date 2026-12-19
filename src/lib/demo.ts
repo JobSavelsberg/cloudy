@@ -185,6 +185,15 @@ export class DemoClient implements Client {
     throw new DemoNoop();
   }
 
+  /** Pretends: there is no file to fetch, so the copy is never there and opening it still shows the demo message. */
+  async downloadTo(_drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string> {
+    for (let i = 1; i <= 20; i++) {
+      await sleep(60);
+      onProgress?.(i / 20);
+    }
+    return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;
+  }
+
   async upload(drive: Drive, dirPath: string, local: LocalFile, onProgress?: Progress): Promise<void> {
     for (let i = 1; i <= 10; i++) {
       await sleep(120);

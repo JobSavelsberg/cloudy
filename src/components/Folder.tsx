@@ -19,6 +19,7 @@ import { arrange, type TypeFilter } from '@/lib/arrange';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { notifyChanged, useListing } from '@/lib/data';
+import { offlineRecord, syncOffline, useOffline } from '@/lib/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import { usePrefs } from '@/lib/prefs';
 import { useSearch } from '@/lib/search';
@@ -62,6 +63,11 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const canGoUp = pathStack.length > 1;
 
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
+  const offline = useOffline();
+  // Each listing brings the copies kept offline up to date
+  useEffect(() => {
+    if (entries) syncOffline(client, drive, entries);
+  }, [client, drive, entries]);
 
   const [grid, setGrid] = useState(preferGrid);
   const prefs = usePrefs();
@@ -178,6 +184,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     if (action === 'open') onPress(entry);
     else if (action === 'share') actions.share(entry);
     else if (action === 'save') actions.save(entry);
+    else if (action === 'offline') actions.setOffline(entry, !offlineRecord(offline, client, drive, entry));
     else if (action === 'rename') setDialog({ kind: 'rename', entry });
     else if (action === 'delete') actions.confirmDelete([entry]);
     else setTransfer({ mode: action, drive, entries: [entry] });
@@ -207,6 +214,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
+      offline: !!offlineRecord(offline, client, drive, item),
       onPress,
       onMenu: setMenu,
       onLongPress: toggleSelect,
@@ -417,7 +425,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         <SheetItem icon="folder-plus-outline" label="New folder" onPress={() => { setAddMenu(false); setDialog({ kind: 'mkdir' }); }} />
       </Sheet>
 
-      <ItemMenu entry={menu} drive={drive} onClose={() => setMenu(null)} onAction={onItemAction} />
+      <ItemMenu entry={menu} drive={drive} offline={!!menu && !!offlineRecord(offline, client, drive, menu)} onClose={() => setMenu(null)} onAction={onItemAction} />
 
       <TransferDialog transfer={transfer} onClose={() => setTransfer(null)} />
       <PromptDialog
