@@ -75,7 +75,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
   const [filter, setFilter] = useState<TypeFilter>('all');
   // Height of the search bar and the view options button beside it
-  const bar = prefs.compact ? 44 : 48;
+  const bar = prefs.compact ? 40 : 48;
   const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<Entry | null>(null);

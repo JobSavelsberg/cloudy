@@ -26,9 +26,9 @@ type Props = {
   compact?: boolean;
 };
 
-// Compact: 52dp rows still fit two lines of text and a full 48dp touch target for the menu button
+// Compact: 48dp rows still fit two lines of text and a full 48dp touch target for the menu button
 const SIZES = {
-  compact: { row: 52, thumb: 32, folderRadius: 9, fileRadius: 7, head: 40, pad: 6, tileRadius: 14, thumbRadius: 11, inset: 10, menu: 44 },
+  compact: { row: 48, thumb: 32, folderRadius: 9, fileRadius: 7, head: 36, pad: 4, tileRadius: 12, thumbRadius: 9, inset: 10, menu: 40 },
   comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48 },
 };
 
