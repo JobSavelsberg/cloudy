@@ -71,6 +71,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Where each folder up the stack was scrolled to, so going back up returns to the same spot.
   // The live position is a ref (it changes every frame); it's copied into state when leaving a folder.
   const scrollY = useRef(0);
+  // Set when going back up; the list scrolls there once enough rows are drawn (it draws ~10 at first)
+  const restoreTo = useRef(0);
+  const list = useRef<FlatList<Entry>>(null);
+  const listHeight = useRef(0);
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const enter = useCallback(
     (target: string) => {
@@ -79,6 +83,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         return { ...rest, [path]: scrollY.current };
       });
       scrollY.current = 0;
+      restoreTo.current = 0;
       setPathStack((p) => [...p, target]);
     },
     [path],
@@ -117,7 +122,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     if (searchOpen) {
       closeSearch();
     } else if (canGoUp) {
-      scrollY.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
+      scrollY.current = restoreTo.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
       setPathStack((p) => p.slice(0, -1));
     } else {
       router.back();
@@ -290,7 +295,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 drive={drive}
                 path={path}
                 onNavigate={(p) => {
-                  scrollY.current = offsets[p] ?? 0;
+                  scrollY.current = restoreTo.current = offsets[p] ?? 0;
                   setPathStack((stack) => {
                     const i = stack.indexOf(p);
                     return i >= 0 ? stack.slice(0, i + 1) : [p];
@@ -367,7 +372,20 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
               data={shown}
-              contentOffset={{ x: 0, y: offsets[path] ?? 0 }}
+              ref={list}
+              onLayout={(e) => {
+                listHeight.current = e.nativeEvent.layout.height;
+              }}
+              onContentSizeChange={(_, height) => {
+                const y = restoreTo.current;
+                if (!y) return;
+                list.current?.scrollToOffset({ offset: y, animated: false });
+                // Keep trying as more rows are drawn, until the list is long enough to reach the spot
+                if (height >= y + listHeight.current) restoreTo.current = 0;
+              }}
+              onScrollBeginDrag={() => {
+                restoreTo.current = 0; // the user took over
+              }}
               onScroll={(e) => {
                 scrollY.current = e.nativeEvent.contentOffset.y;
               }}
