@@ -58,7 +58,7 @@ type Props = {
 export function Folder({ drive, initialPath, isHome = false, headerAction }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
   const client = useClient();
   const uploads = useUploads();
 
@@ -71,10 +71,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Where each folder up the stack was scrolled to, so going back up returns to the same spot.
   // The live position is a ref (it changes every frame); it's copied into state when leaving a folder.
   const scrollY = useRef(0);
-  // Set when going back up; the list scrolls there once enough rows are drawn (it draws ~10 at first)
+  // Set when going back up; cleared once the list has actually scrolled there (rows are drawn in batches)
   const restoreTo = useRef(0);
   const list = useRef<FlatList<Entry>>(null);
-  const listHeight = useRef(0);
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const enter = useCallback(
     (target: string) => {
@@ -373,21 +372,18 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               key={`${path}|${grid ? columns : 'list'}`}
               data={shown}
               ref={list}
-              onLayout={(e) => {
-                listHeight.current = e.nativeEvent.layout.height;
-              }}
-              onContentSizeChange={(_, height) => {
-                const y = restoreTo.current;
-                if (!y) return;
-                list.current?.scrollToOffset({ offset: y, animated: false });
-                // Keep trying as more rows are drawn, until the list is long enough to reach the spot
-                if (height >= y + listHeight.current) restoreTo.current = 0;
+              // Going back: draw enough rows up front to reach the saved spot (rows are at least 48dp)
+              initialNumToRender={offsets[path] ? Math.ceil((offsets[path] + screenHeight) / 48) * (grid ? columns : 1) : undefined}
+              onContentSizeChange={() => {
+                // Retried as each batch of rows arrives, until the scroll reaches the spot
+                if (restoreTo.current) list.current?.scrollToOffset({ offset: restoreTo.current, animated: false });
               }}
               onScrollBeginDrag={() => {
                 restoreTo.current = 0; // the user took over
               }}
               onScroll={(e) => {
                 scrollY.current = e.nativeEvent.contentOffset.y;
+                if (Math.abs(scrollY.current - restoreTo.current) < 2) restoreTo.current = 0;
               }}
               scrollEventThrottle={100}
               keyExtractor={(e) => e.path}
