@@ -8,6 +8,7 @@ import { highlightParts, nameParts } from '@/lib/webdav';
 import { IconButton } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
+import { LIST_PRESS_DELAY } from '@/ui/press';
 
 type Part = { text: string; match: boolean };
 
@@ -62,6 +63,7 @@ export const SearchResultRow = memo(function SearchResultRow({
     <View style={styles.row}>
       <Pressable
         onPress={() => onPress(result)}
+        unstable_pressDelay={LIST_PRESS_DELAY}
         android_ripple={{ color: colors.outlineVariant }}
         style={styles.pressable}
         accessibilityRole="button"

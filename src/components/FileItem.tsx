@@ -8,6 +8,7 @@ import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
+import { LIST_PRESS_DELAY } from '@/ui/press';
 
 type Props = {
   entry: Entry;
@@ -118,6 +119,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onMenu ? () => onMenu(entry) : undefined}
+        unstable_pressDelay={LIST_PRESS_DELAY}
         android_ripple={{ color: colors.outlineVariant }}
         style={styles.rowPressable}
         accessibilityRole="button"
@@ -147,6 +149,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onMenu ? () => onMenu(entry) : undefined}
+        unstable_pressDelay={LIST_PRESS_DELAY}
         android_ripple={{ color: colors.outlineVariant }}
         accessibilityRole="button"
         accessibilityLabel={entry.name}

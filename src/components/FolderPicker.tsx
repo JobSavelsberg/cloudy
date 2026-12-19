@@ -9,6 +9,7 @@ import type { Drive } from '@/lib/types';
 import { EmptyState, Spinner } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
+import { LIST_PRESS_DELAY } from '@/ui/press';
 
 /** A drive and folder; `drive: null` means the list of spaces. */
 export type Location = { drive: Drive | null; path: string };
@@ -66,7 +67,7 @@ export function FolderPicker({
             data={drives.data}
             keyExtractor={(d) => d.id}
             renderItem={({ item }) => (
-              <Pressable onPress={() => onNavigate({ drive: item, path: '/' })} android_ripple={{ color: colors.outlineVariant }} style={styles.driveRow}>
+              <Pressable onPress={() => onNavigate({ drive: item, path: '/' })} unstable_pressDelay={LIST_PRESS_DELAY} android_ripple={{ color: colors.outlineVariant }} style={styles.driveRow}>
                 <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
                   <Icon name={driveIcon(item.type)} color={colors.onSecondaryContainer} />
                 </View>
