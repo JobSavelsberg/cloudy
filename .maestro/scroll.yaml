@@ -1,0 +1,17 @@
+appId: com.jobsavelsberg.cloudy
+name: Going back up a folder keeps the scroll position
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "Spaces and account"
+- tapOn: "Homelab"
+- tapOn: "Backups"
+# 24 nightly folders: the oldest is far below the first screen
+- scrollUntilVisible:
+    element: "nightly-01"
+    direction: DOWN
+- tapOn: "nightly-01"
+- assertVisible: "opencloud.tar.zst"
+- back
+# Back at the bottom of the list, not at the top
+- assertVisible: "nightly-01"
+- assertNotVisible: "nightly-24"

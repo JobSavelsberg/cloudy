@@ -64,7 +64,16 @@ const TREES: Record<string, Node> = {
   homelab: dir({
     'docker-compose.yml': file(6_400, 'text/yaml', 2),
     'opencloud.yaml': file(1_900, 'text/yaml', 2),
-    Backups: dir({}),
+    // Long on purpose: a folder that scrolls
+    Backups: dir(
+      Object.fromEntries(
+        Array.from({ length: 24 }, (_, i) => [
+          `nightly-${String(24 - i).padStart(2, '0')}`,
+          dir({ 'opencloud.tar.zst': file(410_000_000 + i * 3_000_000, 'application/zstd', i + 1) }, i + 1),
+        ]),
+      ),
+      1,
+    ),
   }),
   shares: dir({
     'Holiday 2027': dir({ 'Flights.pdf': file(220_000, 'application/pdf', 1) }),
