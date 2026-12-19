@@ -32,8 +32,8 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
 - Follows your wallpaper colours on Android 12+; light or dark like your phone, or pick one
 
-Not yet: offline/sync, automatic camera upload,
-public links, favourites. See [TODO.md](TODO.md).
+Not yet: offline files, public links, favourites. See the [issues](../../issues) for what's
+planned.
 
 ## Install
 

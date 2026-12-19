@@ -12,6 +12,19 @@ Unofficial Android client for OpenCloud. See README.md for features and layout.
 - `npx expo install` needs api.expo.dev; offline, use `EXPO_OFFLINE=1 npx expo install`.
 - Run `npm run check` before calling anything done.
 
+## Workflow
+
+- Planned work lives in GitHub issues (labels `enhancement`, `bug`, `polish`, `chore`; lower
+  numbers first unless a milestone says otherwise). There is no TODO file.
+- Work on a branch and open a pull request; don't push to `main`. Branch names: `feat/…`,
+  `fix/…`, `chore/…`.
+- Commits and PR titles use Conventional Commits with three types: `feat:` (user-facing
+  feature or improvement), `fix:` (bug fix), `chore:` (tests, CI, docs, refactors, release
+  bumps). Example: `feat: favourites on the home screen`.
+- PRs are squash-merged, so the PR title becomes the commit on `main`. Put `Fixes #n` in the
+  PR body, and give the PR the issue's label: release notes are grouped by label.
+- Found something to do later? Open an issue instead of leaving a TODO comment.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

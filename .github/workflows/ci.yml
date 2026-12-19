@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  # Docs-only changes (README, TODO, AGENTS.md, docs/, LICENSE) skip the Android bundle
+  # Docs-only changes (README, AGENTS.md, docs/, LICENSE) skip the Android bundle
   # and the emulator tests; typecheck, lint and unit tests always run.
   changes:
     runs-on: ubuntu-latest
