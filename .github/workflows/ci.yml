@@ -9,6 +9,7 @@ jobs:
   # Docs-only changes (README, AGENTS.md, docs/, LICENSE) skip the Android bundle
   # and the emulator tests; typecheck, lint and unit tests always run.
   changes:
+    name: Detect code changes
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
@@ -26,6 +27,7 @@ jobs:
               - '!LICENSE'
 
   check:
+    name: Lint & unit tests
     needs: changes
     runs-on: ubuntu-latest
     steps:
@@ -43,6 +45,7 @@ jobs:
         run: npx expo export --platform android --output-dir /tmp/bundle
 
   e2e:
+    name: E2E tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
     # UI tests: the .maestro/ flows run against a release build on an Android emulator,
