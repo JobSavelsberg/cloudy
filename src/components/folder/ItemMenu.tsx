@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useClient } from '@/lib/auth';
 import { fileIcon, formatDateTime, formatSize } from '@/lib/format';
 import { parentPath } from '@/lib/paths';
 import type { Drive, Entry } from '@/lib/types';
@@ -23,7 +22,6 @@ export function ItemMenu({
   onAction: (action: ItemAction, entry: Entry) => void;
 }) {
   const colors = useColors();
-  const client = useClient();
   const act = (action: ItemAction) => () => {
     if (!entry) return;
     onClose();
@@ -39,7 +37,6 @@ export function ItemMenu({
               ['Modified', formatDateTime(entry.modified)],
               ['Size', entry.isDir || entry.size < 1000 ? (entry.size ? formatSize(entry.size) : '') : `${formatSize(entry.size)} (${entry.size.toLocaleString('en')} bytes)`],
               ['Location', [drive.name, ...parentPath(entry.path).split('/').filter(Boolean)].join(' › ')],
-              ['On this device', !entry.isDir && client.isDownloaded(drive, entry) ? 'Yes, opens without downloading' : ''],
             ]}
           />
           <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={act('open')} />

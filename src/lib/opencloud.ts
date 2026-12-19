@@ -137,10 +137,6 @@ export class OpenCloudClient implements Client {
     return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
   }
 
-  isDownloaded(_drive: Drive, entry: Entry): boolean {
-    return !entry.isDir && this.cached(entry).complete;
-  }
-
   async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
     const { dir, file: target, complete } = this.cached(entry);
     if (complete) return target.uri;

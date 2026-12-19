@@ -15,8 +15,6 @@ type Props = {
   thumb: ImageSource | null;
   /** Download progress 0..1 while the file is being fetched for opening. */
   progress?: number;
-  /** Already downloaded to this device. */
-  downloaded?: boolean;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
   /** Long press: starts or changes a selection. Without it, a long press opens the menu. */
@@ -43,7 +41,6 @@ export function Thumb({
   radius,
   colorized,
   progress,
-  downloaded,
   onSelected,
 }: {
   entry: Entry;
@@ -53,8 +50,6 @@ export function Thumb({
   colorized: boolean;
   /** 0..1 while downloading: a ring over the thumbnail. */
   progress?: number;
-  /** Already on the device: a small check badge in the corner. */
-  downloaded?: boolean;
   /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
   onSelected?: boolean;
 }) {
@@ -68,7 +63,6 @@ export function Thumb({
       ? (fileColor(entry.name, entry.mime) ?? colors.onSurfaceVariant)
       : colors.onSurfaceVariant;
   const large = size >= 80;
-  const badge = large ? 24 : 16;
   return (
     <View style={{ width: size, height: size }}>
       <View
@@ -104,18 +98,6 @@ export function Thumb({
           </View>
         ) : null}
       </View>
-      {downloaded && progress === undefined ? (
-        <View
-          style={[
-            styles.badge,
-            { width: badge + 4, height: badge + 4, borderRadius: badge / 2 + 2, backgroundColor: colors.surface },
-            large ? { right: 6, bottom: 6 } : { right: -5, bottom: -5 },
-          ]}
-          accessibilityLabel="Downloaded"
-        >
-          <Icon name="check-circle" size={badge} color={colors.onSurfaceVariant} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -127,7 +109,7 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
@@ -143,7 +125,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
         accessibilityLabel={entry.name}
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
-        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
+        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} onSelected={selected} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -177,7 +159,7 @@ function Check({ selected }: { selected: boolean }) {
   );
 }
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({ entry, thumb, progress, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
@@ -198,7 +180,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
           </Text>
         </View>
         <View style={{ paddingHorizontal: s.pad, paddingBottom: s.pad }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
+          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} onSelected={selected} />
         </View>
       </Pressable>
       {selected !== undefined ? (
@@ -224,6 +206,5 @@ const styles = StyleSheet.create({
   tileHead: { flexDirection: 'row', alignItems: 'center' },
   tileMenuOverlay: { position: 'absolute' },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
-  badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   check: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

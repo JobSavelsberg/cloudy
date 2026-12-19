@@ -175,20 +175,12 @@ export class DemoClient implements Client {
     return drive.type === 'project' ? { uri: fakePhoto(drive.name) } : null;
   }
 
-  /** Paths "downloaded" this session, so the downloaded badge can be tried out. */
-  private downloaded = new Set<string>();
-
-  isDownloaded(drive: Drive, entry: Entry): boolean {
-    return this.downloaded.has(`${drive.id}:${entry.path}`);
-  }
-
   async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
     // Slower than a real small file, so the progress ring is visible
     for (let i = 1; i <= 20; i++) {
       await sleep(60);
       onProgress?.(i / 20);
     }
-    this.downloaded.add(`${drive.id}:${entry.path}`);
     Alert.alert('Demo mode', `“${entry.name}” would open in another app now.`);
     throw new DemoNoop();
   }
