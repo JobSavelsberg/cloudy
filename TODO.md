@@ -7,7 +7,6 @@ Items are roughly in priority order.
 - [ ] Try restore and permanent delete from the trash bin on the real server (listing is verified; restore was only tested in demo mode and unit tests)
 - [ ] Try Move to / Copy to between two spaces on the real server (done as COPY + DELETE)
 - [ ] Settings screen: more options. Done: the screen (avatar menu), saved file colours/size/date and sort order. Still to add: grid/list (still per session), default space to open, wallpaper colours on/off, thumbnails on mobile data, cache size and "Clear downloaded files", default upload folder for "Share to Cloudy", and an About section (version, server, licences)
-- [ ] Downloaded files: mark an outdated copy (older etag) differently, and add "Remove download" to the file menu. Done: the checkmark on files with a local copy
 - [ ] Per-folder grid/list preference — currently grid vs list is a session-global setting; consider saving per drive+path
 - [ ] Check token refresh on a real server — verify refresh_token is returned for offline_access scope
 - [ ] Check on a real server that an upload answers 412 when the name was taken meanwhile (uploads send `If-None-Match: *` and then retry under a free name)
@@ -25,7 +24,12 @@ From the OpenCloud web UI; most useful first.
 
 - [ ] Save to device, more: folders as a zip via the server's archiver; maybe straight into Download via MediaStore (Android won't let apps pick Download itself, so people pick a folder inside it). Done: "Save to device" for files, into a folder picked once (Settings can change it)
 - [ ] Multi-select — long-press to select (checkboxes on every item), with "Select all" and "Select inverse"; then bulk download, copy, move, rename (one item), favourite and delete; show a selection summary (files, folders, total size)
-- [ ] Available offline — keep a file or folder synced on the device and refresh it when the server copy changes (more than a one-time download)
+- [ ] Available offline (replaces the "downloaded" badge) — three separate ideas, so the UI stops mixing them:
+  - **Tap = open.** Downloads into the cache behind the scenes; no badge, since Android may clear the cache any time. Remove the current checkmark for cached files
+  - **Available offline** — menu action on a file or folder. Copies go to app-private storage (not the cache), get a pin badge and are refreshed when the server etag changes
+  - **Save to device = export** — a one-off copy out of the app; maybe rename to "Save a copy"
+  - **One-way only, server → phone.** Removing a local copy (turning offline off, clearing storage, uninstalling) never touches the server. Never upload automatically: a file edited in another app is uploaded only with `If-Match` on the etag it was downloaded at; on 412, upload as "name (conflict).ext" instead. A file deleted on the server goes to its trash, and the phone copy follows
+  - **Browse offline** — save folder listings to disk. Without a connection show visited folders and offline files, grey out the rest, with an "Offline" banner
 - [ ] Add to Home screen — pin a folder or file as a launcher shortcut that opens it in Cloudy (Android pinned shortcuts, via the `cloudy://` link)
 - [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
 - [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry
