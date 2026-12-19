@@ -68,6 +68,22 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const isRoot = path === '/';
   const canGoUp = pathStack.length > 1;
 
+  // Where each folder up the stack was scrolled to, so going back up returns to the same spot.
+  // The live position is a ref (it changes every frame); it's copied into state when leaving a folder.
+  const scrollY = useRef(0);
+  const [offsets, setOffsets] = useState<Record<string, number>>({});
+  const enter = useCallback(
+    (target: string) => {
+      setOffsets((o) => {
+        const { [target]: _, ...rest } = o; // a folder opened afresh starts at the top
+        return { ...rest, [path]: scrollY.current };
+      });
+      scrollY.current = 0;
+      setPathStack((p) => [...p, target]);
+    },
+    [path],
+  );
+
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
 
   const [grid, setGrid] = useState(preferGrid);
@@ -101,6 +117,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     if (searchOpen) {
       closeSearch();
     } else if (canGoUp) {
+      scrollY.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
       setPathStack((p) => p.slice(0, -1));
     } else {
       router.back();
@@ -153,16 +170,16 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const onPress = useCallback(
     (entry: Entry) => {
-      if (entry.isDir) setPathStack((p) => [...p, entry.path]);
+      if (entry.isDir) enter(entry.path);
       else withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
-    [client, drive, withProgress],
+    [client, drive, withProgress, enter],
   );
 
   function onSearchResultPress(result: SearchResult) {
     if (result.isDir) {
       closeSearch();
-      setPathStack((p) => [...p, result.path]);
+      enter(result.path);
     } else {
       withProgress(result, (p) => openEntry(client, drive, result, p));
     }
@@ -272,12 +289,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               <Breadcrumbs
                 drive={drive}
                 path={path}
-                onNavigate={(p) =>
+                onNavigate={(p) => {
+                  scrollY.current = offsets[p] ?? 0;
                   setPathStack((stack) => {
                     const i = stack.indexOf(p);
                     return i >= 0 ? stack.slice(0, i + 1) : [p];
-                  })
-                }
+                  });
+                }}
               />
             }
             onBack={isHome && !canGoUp ? undefined : goBack}
@@ -349,6 +367,11 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
               data={shown}
+              contentOffset={{ x: 0, y: offsets[path] ?? 0 }}
+              onScroll={(e) => {
+                scrollY.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={100}
               keyExtractor={(e) => e.path}
               renderItem={renderItem}
               numColumns={grid ? columns : 1}
