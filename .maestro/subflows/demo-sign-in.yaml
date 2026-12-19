@@ -4,6 +4,10 @@ appId: com.jobsavelsberg.cloudy
 ---
 - launchApp:
     clearState: true
+# A cold start right after the emulator boots can take a while on CI.
+- extendedWaitUntil:
+    visible: "Try it with demo data"
+    timeout: 30000
 - tapOn: "Try it with demo data"
 - extendedWaitUntil:
     visible: "Budget 2027.xlsx"

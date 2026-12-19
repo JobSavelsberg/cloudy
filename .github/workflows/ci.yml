@@ -92,10 +92,10 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          ram-size: 4096M
           disable-animations: true
-          script: |
-            adb install android/app/build/outputs/apk/release/app-release.apk
-            maestro test .maestro --format junit --output maestro-report.xml --test-output-dir maestro-output
+          # One line: the action runs each script line as its own shell command.
+          script: .github/scripts/e2e.sh
 
       - name: Keep screenshots and logs of failed flows
         if: failure()
