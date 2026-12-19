@@ -27,7 +27,7 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - Sort by name, date or size and filter by type
 - Search the current folder, or everything at once, including text inside documents
 - Tap a file to open it in any app on your phone; share it or download a copy from the ⋮ menu
-- **Keep on this phone**: files open without internet, marked with an arrow in a circle, and stay up to date
+- **Keep on this phone**: files or whole folders open without internet, marked with an arrow in a circle, and stay up to date
 - Upload files, create folders, rename, move or copy (also between spaces), delete
 - Trash bin: restore deleted files or delete them for good
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder

@@ -1,13 +1,13 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { offlineChanges, type OfflineIndex, offlineKey, type OfflineRecord, storageName } from './offlineIndex';
+import { EMPTY_INDEX, foldersHolding, offlineChanges, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
 import type { Client, Drive, Entry, Progress } from './types';
 
 /**
- * Files kept on the phone with "Keep on this phone". Unlike the download cache, which Android may
- * clear any time, copies live in app storage until the user turns offline off. One-way only:
- * removing a copy never touches the server.
+ * Files and folders kept on the phone with "Keep on this phone". Unlike the download cache, which
+ * Android may clear any time, copies live in app storage until the user turns offline off.
+ * One-way only: removing a copy never touches the server.
  */
 
 const root = new Directory(Paths.document, 'offline');
@@ -18,9 +18,9 @@ const listeners = new Set<() => void>();
 
 function load(): OfflineIndex {
   try {
-    return indexFile.exists ? (JSON.parse(indexFile.textSync()) as OfflineIndex) : {};
+    return indexFile.exists ? parseIndex(indexFile.textSync()) : EMPTY_INDEX;
   } catch {
-    return {}; // A broken index loses the badges, not the server files
+    return EMPTY_INDEX; // A broken index loses the badges, not the server files
   }
 }
 
@@ -42,11 +42,21 @@ const folderFor = (key: string) => new Directory(root, storageName(key));
 
 // Folders in storage that no kept file owns (left behind by an older version, or a crash): deleted at start
 try {
-  const owned = new Set(Object.keys(index).map(storageName));
+  const owned = new Set(Object.keys(index.copies).map(storageName));
   if (root.exists) for (const item of root.list()) if (item instanceof Directory && !owned.has(item.name.replace(/\/+$/, ''))) item.delete();
 } catch {}
 
-/** All offline records, re-rendering when one is added, updated or removed. */
+/** Whether a copy's file is in storage. The demo never writes real files, so there it always counts as there. */
+const stored = (client: Client, uri: string) => client.isDemo || new File(uri).exists;
+
+function deleteCopy(key: string) {
+  try {
+    const folder = folderFor(key);
+    if (folder.exists) folder.delete();
+  } catch {}
+}
+
+/** Everything kept offline, re-rendering when it changes. */
 export function useOffline(): OfflineIndex {
   return useSyncExternalStore(
     (l) => {
@@ -57,66 +67,209 @@ export function useOffline(): OfflineIndex {
   );
 }
 
-export function offlineRecord(records: OfflineIndex, client: Client, drive: Drive, entry: Entry): OfflineRecord | undefined {
-  return entry.isDir ? undefined : records[offlineKey(client.server, drive.id, entry)];
+export type OfflineState = {
+  /** The item is on the phone: a file with a copy, or a folder made offline (or inside one). */
+  on: boolean;
+  /** The user turned offline on for this item itself, so it can be turned off here. */
+  own: boolean;
+  /** Set when an offline folder above it keeps it: that folder's name. */
+  via?: string;
+  /** Everything is on the phone: the badge shows. A folder is on (switched on) before its files have arrived. */
+  ready: boolean;
+};
+
+export function offlineState(state: OfflineIndex, client: Client, drive: Drive, entry: Entry): OfflineState {
+  const key = offlineKey(client.server, drive.id, entry);
+  const holders = foldersHolding(state, client.server, drive.id, entry.path).filter((k) => k !== key);
+  const via = holders.length ? state.folders[holders[0]].name : undefined;
+  if (entry.isDir) {
+    const own = state.folders[key];
+    const synced = [own, ...holders.map((k) => state.folders[k])].some((f) => f?.syncedAt);
+    return { on: !!own || !!via, own: !!own, via, ready: (!!own || !!via) && synced };
+  }
+  const copy = state.copies[key];
+  return { on: !!copy, own: !!copy?.own, via, ready: !!copy };
 }
 
 /** The local copy's URI if it is this version of the file and still there. */
 export function offlineCopy(client: Client, drive: Drive, entry: Entry): string | null {
-  const record = offlineRecord(index, client, drive, entry);
-  return record && record.etag === entry.etag && new File(record.uri).exists ? record.uri : null;
+  const copy = index.copies[offlineKey(client.server, drive.id, entry)];
+  return copy && copy.etag === entry.etag && new File(copy.uri).exists ? copy.uri : null;
 }
 
-const inFlight = new Set<string>();
+const inFlight = new Map<string, Promise<void>>();
 
-/** Downloads the file into app storage and marks it kept on this phone. Replaces an older copy only once the new one is complete. */
-export async function keepOffline(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<void> {
+/**
+ * Makes sure there is a copy of this version of the file, kept for `own` and/or `folder`.
+ * Downloads only when needed; replaces an older copy only once the new one is complete.
+ */
+function keepFile(client: Client, drive: Drive, entry: Entry, own: boolean, folder: string | null, onProgress?: Progress): Promise<void> {
   const key = offlineKey(client.server, drive.id, entry);
-  if (inFlight.has(key)) return;
-  inFlight.add(key);
-  try {
-    const folder = folderFor(key);
-    const version = new Directory(folder, safe(entry.etag));
+  const owners = () => {
+    const copy = index.copies[key];
+    return { own: own || !!copy?.own, folders: [...new Set([...(copy?.folders ?? []), ...(folder ? [folder] : [])])] };
+  };
+  const existing = index.copies[key];
+  if (existing && existing.etag === entry.etag && stored(client, existing.uri)) {
+    const next = { ...existing, path: entry.path, name: entry.name, ...owners() };
+    // Re-syncing a big folder touches every copy in it; only write the index when something changed
+    if (JSON.stringify(next) !== JSON.stringify(existing)) save({ ...index, copies: { ...index.copies, [key]: next } });
+    onProgress?.(1);
+    return Promise.resolve();
+  }
+  const running = inFlight.get(key);
+  if (running) return running.then(() => keepFile(client, drive, entry, own, folder));
+
+  const task = (async () => {
+    const dir = folderFor(key);
+    const version = new Directory(dir, safe(entry.etag));
     version.create({ intermediates: true, idempotent: true });
     const uri = await client.downloadTo(drive, entry, version.uri, onProgress);
-    for (const old of folder.list()) if (old.uri !== version.uri) old.delete();
+    for (const old of dir.list()) if (old.uri !== version.uri) old.delete();
     save({
       ...index,
-      [key]: { server: client.server, driveId: drive.id, fileId: entry.fileId, path: entry.path, name: entry.name, mime: entry.mime, etag: entry.etag, size: entry.size, uri, savedAt: Date.now() },
+      copies: {
+        ...index.copies,
+        [key]: { server: client.server, driveId: drive.id, fileId: entry.fileId, path: entry.path, name: entry.name, mime: entry.mime, etag: entry.etag, size: entry.size, uri, savedAt: Date.now(), ...owners() },
+      },
     });
-  } finally {
-    inFlight.delete(key);
-  }
+  })().finally(() => inFlight.delete(key));
+  inFlight.set(key, task);
+  return task;
 }
 
-/** Deletes the phone's copy. The file on the server stays as it is. */
+/** Keeps a file or folder on this phone: downloads it (a folder with everything in it). */
+export async function keepOffline(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<void> {
+  if (!entry.isDir) return keepFile(client, drive, entry, true, null, onProgress);
+  const key = offlineKey(client.server, drive.id, entry);
+  save({ ...index, folders: { ...index.folders, [key]: { server: client.server, drive, fileId: entry.fileId, path: entry.path, name: entry.name, etags: {} } } });
+  await syncFolder(client, key, entry.size, onProgress);
+}
+
+/** Turns offline off for an item: deletes the copies only it kept. The server stays as it is. */
 export function dropOffline(client: Client, drive: Drive, entry: Entry) {
   const key = offlineKey(client.server, drive.id, entry);
-  const { [key]: _, ...rest } = index;
-  try {
-    const folder = folderFor(key);
-    if (folder.exists) folder.delete();
-  } catch {}
-  save(rest);
+  let result;
+  if (entry.isDir) {
+    const { [key]: _, ...folders } = index.folders;
+    const held = Object.keys(index.copies).filter((k) => index.copies[k].folders.includes(key));
+    result = release({ ...index, folders }, key, held);
+  } else result = release(index, null, [key]);
+  for (const copy of result.orphans) deleteCopy(offlineKey(copy.server, copy.driveId, copy));
+  save(result.index);
 }
 
 /**
- * Brings the copies of files in a fresh listing up to date: a new version is downloaded in the
- * background, a rename or move is noted. Failures are left for the next listing to retry.
+ * Brings an offline folder up to date: downloads new and changed files, drops copies of files that
+ * are gone. Subfolders whose etag hasn't changed since the last sync aren't looked into again.
+ * `total` (bytes, if known) turns per-file progress into progress for the whole folder.
  */
-export function syncOffline(client: Client, drive: Drive, entries: Entry[]) {
-  const { stale, moved } = offlineChanges(index, client.server, drive.id, entries);
-  // Same version, but the copy is gone from storage: fetch it again (the demo never writes real files)
-  if (!client.isDemo) for (const entry of entries) {
-    const record = offlineRecord(index, client, drive, entry);
-    if (record && record.etag === entry.etag && !new File(record.uri).exists && !stale.includes(entry)) stale.push(entry);
-  }
-  if (moved.length) {
-    const next = { ...index };
-    for (const { key, entry } of moved) next[key] = { ...next[key], path: entry.path, name: entry.name };
+async function syncFolder(client: Client, folderKey: string, total = 0, onProgress?: Progress): Promise<void> {
+  const folder = index.folders[folderKey];
+  if (!folder) return;
+  const { drive } = folder;
+  const etags: Record<string, string> = {};
+  const seen = new Set<string>();
+  let done = 0;
+  const report = () => onProgress?.(total ? Math.min(1, done / total) : 0);
+
+  const walk = async (path: string) => {
+    const entries = await client.list(drive, path);
+    for (const entry of entries) {
+      if (!index.folders[folderKey]) return; // turned off meanwhile
+      if (entry.isDir) {
+        etags[entry.path] = entry.etag;
+        if (folder.etags[entry.path] === entry.etag) {
+          // Unchanged since the last sync: everything kept under it stays as it is
+          const under = (p: string) => p.startsWith(entry.path + '/');
+          for (const [k, c] of Object.entries(index.copies)) if (c.folders.includes(folderKey) && under(c.path)) seen.add(k);
+          for (const [p, e] of Object.entries(folder.etags)) if (under(p)) etags[p] = e;
+          done += entry.size;
+          report();
+        } else await walk(entry.path);
+      } else {
+        seen.add(offlineKey(client.server, drive.id, entry));
+        const before = done;
+        await keepFile(client, drive, entry, false, folderKey, (p) => {
+          done = before + p * entry.size;
+          report();
+        });
+        done = before + entry.size;
+      }
+    }
+  };
+  await walk(folder.path);
+
+  const current = index.folders[folderKey];
+  if (!current) return;
+  const stale = Object.keys(index.copies).filter((k) => index.copies[k].folders.includes(folderKey) && !seen.has(k));
+  const result = release({ ...index, folders: { ...index.folders, [folderKey]: { ...current, etags, syncedAt: Date.now() } } }, folderKey, stale);
+  for (const copy of result.orphans) deleteCopy(offlineKey(copy.server, copy.driveId, copy));
+  save(result.index);
+}
+
+/**
+ * Brings what a fresh listing of `path` shows up to date: new versions, and new files in offline
+ * folders, are downloaded in the background; renames and moves are noted; files gone from the
+ * folder lose their copy. Download failures are left for the next listing to retry.
+ */
+export function syncOffline(client: Client, drive: Drive, path: string, entries: Entry[]) {
+  const { fetch, moved, gone, movedFolders } = offlineChanges(index, client.server, drive.id, path, entries);
+  if (moved.length || gone.length || movedFolders.length) {
+    const next: OfflineIndex = { copies: { ...index.copies }, folders: { ...index.folders } };
+    for (const { key, entry } of moved) next.copies[key] = { ...next.copies[key], path: entry.path, name: entry.name };
+    for (const { key, entry } of movedFolders) {
+      const old = next.folders[key].path;
+      // Everything inside moved along; the next sync looks at all of it again
+      next.folders[key] = { ...next.folders[key], path: entry.path, name: entry.name, etags: {} };
+      for (const [k, c] of Object.entries(next.copies)) {
+        if (c.server === client.server && c.driveId === drive.id && c.path.startsWith(old + '/')) next.copies[k] = { ...c, path: entry.path + c.path.slice(old.length) };
+      }
+    }
+    for (const key of gone) {
+      delete next.copies[key];
+      deleteCopy(key);
+    }
     save(next);
   }
-  for (const entry of stale) keepOffline(client, drive, entry).catch(() => {});
+  // Same version, but the copy is gone from storage: fetch it again
+  for (const entry of entries) {
+    const copy = entry.isDir ? undefined : index.copies[offlineKey(client.server, drive.id, entry)];
+    if (copy && copy.etag === entry.etag && !stored(client, copy.uri) && !fetch.includes(entry)) fetch.push(entry);
+  }
+  const holding = foldersHolding(index, client.server, drive.id, path);
+  for (const entry of fetch) {
+    const own = !!index.copies[offlineKey(client.server, drive.id, entry)]?.own;
+    for (const folder of holding.length ? holding : [null]) keepFile(client, drive, entry, own, folder).catch(() => {});
+  }
+}
+
+let syncedFor: Client | null = null;
+
+/**
+ * Once per sign-in: brings every offline folder up to date, and checks that files made offline on
+ * their own are still there by listing the folders they're in. Runs in the background; errors wait for the next time.
+ */
+export async function syncAllOffline(client: Client) {
+  if (syncedFor === client) return;
+  syncedFor = client;
+  for (const [key, folder] of Object.entries(index.folders)) {
+    if (folder.server === client.server) await syncFolder(client, key).catch(() => {});
+  }
+  const own = Object.values(index.copies).filter((c) => c.server === client.server && c.own && !c.folders.length);
+  if (!own.length) return;
+  const drives = await client.drives().catch(() => [] as Drive[]);
+  const parents = new Map<string, { driveId: string; path: string }>();
+  for (const c of own) {
+    const path = c.path.slice(0, c.path.lastIndexOf('/')) || '/';
+    parents.set(`${c.driveId}|${path}`, { driveId: c.driveId, path });
+  }
+  for (const { driveId, path } of parents.values()) {
+    const drive = drives.find((d) => d.id === driveId);
+    if (!drive) continue;
+    const entries = await client.list(drive, path).catch(() => null);
+    if (entries) syncOffline(client, drive, path, entries);
+  }
 }
 
 /** Deletes every copy kept offline, on signing out: the next account on this phone must not see them. */
@@ -124,6 +277,7 @@ export function clearOffline() {
   try {
     if (root.exists) root.delete();
   } catch {}
-  index = {};
+  index = EMPTY_INDEX;
+  syncedFor = null;
   listeners.forEach((l) => l());
 }

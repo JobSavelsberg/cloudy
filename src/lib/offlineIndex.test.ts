@@ -2,14 +2,20 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { offlineChanges, offlineKey, type OfflineIndex, storageName } from './offlineIndex';
-import type { Entry } from './types';
+import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
+import type { Drive, Entry } from './types';
 
-const entry = (name: string, etag: string, fileId = `id-${name}`, isDir = false): Entry =>
-  ({ name, path: `/Docs/${name}`, isDir, size: 10, modified: null, mime: 'text/plain', etag, fileId, permissions: '' }) as Entry;
+const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'https://x/dav/spaces/d' } as Drive;
+const file = (path: string, etag = '1', fileId = `id:${path}`): Entry =>
+  ({ name: path.split('/').pop(), path, isDir: false, size: 10, modified: null, mime: 'text/plain', etag, fileId, permissions: '' }) as Entry;
+const dir = (path: string, etag = '1', fileId = `id:${path}`): Entry => ({ ...file(path, etag, fileId), isDir: true, mime: 'inode/directory' });
 
-const record = (e: Entry) => ({ server: 's', driveId: 'd', fileId: e.fileId, path: e.path, name: e.name, mime: e.mime, etag: e.etag, size: e.size, uri: 'file:///x', savedAt: 0 });
-const indexOf = (...entries: Entry[]): OfflineIndex => Object.fromEntries(entries.map((e) => [offlineKey('s', 'd', e), record(e)]));
+const copy = (e: Entry, over: Partial<OfflineCopy> = {}): OfflineCopy => ({
+  server: 's', driveId: 'd', fileId: e.fileId, path: e.path, name: e.name, mime: e.mime, etag: e.etag, size: e.size, uri: 'file:///x', savedAt: 0, own: true, folders: [], ...over,
+});
+const key = (e: Entry) => offlineKey('s', 'd', e);
+const docs = dir('/Docs');
+const withFolder: OfflineIndex = { copies: {}, folders: { [key(docs)]: { server: 's', drive, fileId: docs.fileId, path: '/Docs', name: 'Docs', etags: {} } } };
 
 describe('offlineKey', () => {
   test('uses the file id, and the path when there is none', () => {
@@ -29,24 +35,67 @@ describe('storageName', () => {
   });
 });
 
-describe('offlineChanges', () => {
-  test('ignores files that are not kept offline, and folders', () => {
-    const index = indexOf(entry('a.txt', '1'));
-    assert.deepEqual(offlineChanges(index, 's', 'd', [entry('b.txt', '1'), entry('a.txt', '1', 'id-a.txt', true)]), { stale: [], moved: [] });
+describe('parseIndex', () => {
+  test('reads the first format, which held only files kept one by one', () => {
+    const a = file('/a.txt');
+    const { own: _, folders: __, ...old } = copy(a);
+    assert.deepEqual(parseIndex(JSON.stringify({ [key(a)]: old })), { copies: { [key(a)]: copy(a) }, folders: {} });
   });
-  test('a new etag means the copy is out of date', () => {
-    const index = indexOf(entry('a.txt', '1'));
-    const newer = entry('a.txt', '2');
-    assert.deepEqual(offlineChanges(index, 's', 'd', [newer]).stale, [newer]);
+});
+
+describe('foldersHolding', () => {
+  test('finds offline folders above a path, or the folder itself, on the same drive only', () => {
+    assert.deepEqual(foldersHolding(withFolder, 's', 'd', '/Docs/a/b.txt'), [key(docs)]);
+    assert.deepEqual(foldersHolding(withFolder, 's', 'd', '/Docs'), [key(docs)]);
+    assert.deepEqual(foldersHolding(withFolder, 's', 'd', '/Docs2/x'), []);
+    assert.deepEqual(foldersHolding(withFolder, 's', 'other', '/Docs/x'), []);
+  });
+});
+
+describe('offlineChanges', () => {
+  test('a new etag means the copy is out of date; other files are left alone', () => {
+    const a = file('/a.txt');
+    const index = { copies: { [key(a)]: copy(a) }, folders: {} };
+    const newer = file('/a.txt', '2');
+    const changes = offlineChanges(index, 's', 'd', '/', [newer, file('/b.txt')]);
+    assert.deepEqual(changes.fetch, [newer]);
+    assert.deepEqual(changes.gone, []);
+  });
+  test('in an offline folder, files without a copy are fetched', () => {
+    const b = file('/Docs/b.txt');
+    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/Docs/sub', [b]).fetch, [b]);
   });
   test('the same file under a new name is a move, not a new version', () => {
-    const index = indexOf(entry('a.txt', '1'));
-    const renamed = entry('b.txt', '1', 'id-a.txt');
-    assert.deepEqual(offlineChanges(index, 's', 'd', [renamed]), { stale: [], moved: [{ key: 's|d|id-a.txt', entry: renamed }] });
+    const a = file('/a.txt');
+    const renamed = file('/b.txt', '1', a.fileId);
+    const changes = offlineChanges({ copies: { [key(a)]: copy(a) }, folders: {} }, 's', 'd', '/', [renamed]);
+    assert.deepEqual(changes.moved, [{ key: key(a), entry: renamed }]);
+    assert.deepEqual(changes.fetch, []);
   });
-  test('other accounts and drives are separate', () => {
-    const index = indexOf(entry('a.txt', '1'));
-    assert.deepEqual(offlineChanges(index, 's', 'other', [entry('a.txt', '2')]).stale, []);
-    assert.deepEqual(offlineChanges(index, 'other', 'd', [entry('a.txt', '2')]).stale, []);
+  test('a copy whose file is no longer in its folder is gone', () => {
+    const a = file('/a.txt');
+    const elsewhere = file('/Other/c.txt');
+    const index = { copies: { [key(a)]: copy(a), [key(elsewhere)]: copy(elsewhere) }, folders: {} };
+    assert.deepEqual(offlineChanges(index, 's', 'd', '/', [file('/b.txt')]).gone, [key(a)]);
+  });
+  test('notices a renamed offline folder', () => {
+    const renamed = dir('/Papers', '1', docs.fileId);
+    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/', [renamed]).movedFolders, [{ key: key(docs), entry: renamed }]);
+  });
+});
+
+describe('release', () => {
+  const a = file('/Docs/a.txt');
+  test('a copy stays while the file itself or another folder still keeps it', () => {
+    const index = { copies: { [key(a)]: copy(a, { own: true, folders: ['f'] }) }, folders: {} };
+    const r = release(index, 'f', [key(a)]);
+    assert.deepEqual(r.orphans, []);
+    assert.deepEqual(r.index.copies[key(a)].folders, []);
+  });
+  test('a copy nobody keeps any more is an orphan', () => {
+    const index = { copies: { [key(a)]: copy(a, { own: false, folders: ['f'] }) }, folders: {} };
+    const r = release(index, 'f', [key(a)]);
+    assert.equal(r.orphans.length, 1);
+    assert.equal(r.index.copies[key(a)], undefined);
   });
 });

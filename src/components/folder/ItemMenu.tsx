@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { fileIcon, formatDateTime, formatSize } from '@/lib/format';
 import { parentPath } from '@/lib/paths';
+import type { OfflineState } from '@/lib/offline';
 import type { Drive, Entry } from '@/lib/types';
 import { folderLabel } from '@/lib/actions';
 import { usePrefs } from '@/lib/prefs';
@@ -21,8 +22,8 @@ export function ItemMenu({
 }: {
   entry: Entry | null;
   drive: Drive;
-  /** Whether the file is kept on the phone. */
-  offline: boolean;
+  /** Whether it is kept on the phone, and why. */
+  offline?: OfflineState;
   onClose: () => void;
   onAction: (action: ItemAction, entry: Entry) => void;
 }) {
@@ -57,18 +58,20 @@ export function ItemMenu({
               onPress={act('save')}
             />
           ) : null}
-          {!entry.isDir ? (
-            <>
-              <SheetDivider />
-              <SheetToggle
-                icon="download-circle-outline"
-                label="Keep on this phone"
-                description="Opens without internet · stays up to date"
-                value={offline}
-                onPress={act('offline')}
-              />
-            </>
-          ) : null}
+          <SheetDivider />
+          <SheetToggle
+            icon="download-circle-outline"
+            label="Keep on this phone"
+            description={
+              offline?.via && !offline.own
+                ? `Kept with the folder “${offline.via}”`
+                : entry.isDir
+                  ? 'Everything in it opens without internet · stays up to date'
+                  : 'Opens without internet · stays up to date'
+            }
+            value={!!offline?.on}
+            onPress={act('offline')}
+          />
           <SheetDivider />
           <SheetItem icon="pencil-outline" label="Rename" onPress={act('rename')} />
           <SheetItem icon="folder-move-outline" label="Move to" onPress={act('move')} />

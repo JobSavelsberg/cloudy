@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { FlatList, Keyboard, BackHandler, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Keyboard, ToastAndroid, BackHandler, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
@@ -19,7 +19,7 @@ import { arrange, type TypeFilter } from '@/lib/arrange';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
 import { notifyChanged, useListing } from '@/lib/data';
-import { offlineRecord, syncOffline, useOffline } from '@/lib/offline';
+import { offlineState, syncAllOffline, syncOffline, useOffline } from '@/lib/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import { usePrefs } from '@/lib/prefs';
 import { useSearch } from '@/lib/search';
@@ -64,10 +64,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
   const offline = useOffline();
-  // Each listing brings the copies kept offline up to date
+  // Each listing brings the copies kept offline in it up to date; once per sign-in, all of them
   useEffect(() => {
-    if (entries) syncOffline(client, drive, entries);
-  }, [client, drive, entries]);
+    if (entries) syncOffline(client, drive, path, entries);
+  }, [client, drive, path, entries]);
+  useEffect(() => {
+    void syncAllOffline(client);
+  }, [client]);
 
   const [grid, setGrid] = useState(preferGrid);
   const prefs = usePrefs();
@@ -184,7 +187,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     if (action === 'open') onPress(entry);
     else if (action === 'share') actions.share(entry);
     else if (action === 'save') actions.save(entry);
-    else if (action === 'offline') actions.setOffline(entry, !offlineRecord(offline, client, drive, entry));
+    else if (action === 'offline') {
+      const state = offlineState(offline, client, drive, entry);
+      if (state.own) actions.setOffline(entry, false);
+      // Kept by a folder above it: turning it off here would come back with that folder's next sync
+      else if (state.via) ToastAndroid.show(`Kept on this phone with the folder “${state.via}”`, ToastAndroid.SHORT);
+      else actions.setOffline(entry, true);
+    }
     else if (action === 'rename') setDialog({ kind: 'rename', entry });
     else if (action === 'delete') actions.confirmDelete([entry]);
     else setTransfer({ mode: action, drive, entries: [entry] });
@@ -214,7 +223,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
-      offline: !!offlineRecord(offline, client, drive, item),
+      offline: offlineState(offline, client, drive, item).ready,
       onPress,
       onMenu: setMenu,
       onLongPress: toggleSelect,
@@ -425,7 +434,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         <SheetItem icon="folder-plus-outline" label="New folder" onPress={() => { setAddMenu(false); setDialog({ kind: 'mkdir' }); }} />
       </Sheet>
 
-      <ItemMenu entry={menu} drive={drive} offline={!!menu && !!offlineRecord(offline, client, drive, menu)} onClose={() => setMenu(null)} onAction={onItemAction} />
+      <ItemMenu entry={menu} drive={drive} offline={menu ? offlineState(offline, client, drive, menu) : undefined} onClose={() => setMenu(null)} onAction={onItemAction} />
 
       <TransferDialog transfer={transfer} onClose={() => setTransfer(null)} />
       <PromptDialog
