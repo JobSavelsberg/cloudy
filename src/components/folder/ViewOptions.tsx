@@ -4,7 +4,7 @@ import type { SortKey, TypeFilter } from '@/lib/arrange';
 import type { IconName } from '@/lib/format';
 import { setPref, usePrefs } from '@/lib/prefs';
 import { Sheet, SheetLabel, SheetToggle } from '@/ui/Sheet';
-import { Icon, Text } from '@/ui/Text';
+import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 /** `order`: how each sort reads in its natural direction, then reversed. */
@@ -69,7 +69,7 @@ export function ViewOptions({
   );
 }
 
-/** Material 3 filter chip. */
+/** Material 3 filter chip. Selected is shown by the fill alone: a check mark would widen it and shift the chips after it. */
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
@@ -79,12 +79,9 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
       accessibilityState={{ selected }}
       style={[
         styles.chip,
-        selected
-          ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer, paddingLeft: 8 }
-          : { borderColor: colors.outlineVariant },
+        selected ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer } : { borderColor: colors.outlineVariant },
       ]}
     >
-      {selected ? <Icon name="check" size={18} color={colors.onSecondaryContainer} /> : null}
       <Text variant="labelLarge" color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}>
         {label}
       </Text>
