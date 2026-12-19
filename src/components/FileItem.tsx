@@ -69,7 +69,7 @@ export function Thumb({
       >
         <Icon
           name={fileIcon(entry.name, entry.mime, entry.isDir)}
-          size={size >= 80 ? 40 : 24}
+          size={size >= 80 ? 40 : 20}
           color={iconColor}
         />
         {showImage ? (
@@ -125,7 +125,7 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
         accessibilityRole="button"
         accessibilityLabel={entry.name}
       >
-        <Thumb entry={entry} thumb={thumb} size={36} radius={entry.isDir ? 10 : 8} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <Thumb entry={entry} thumb={thumb} size={32} radius={entry.isDir ? 9 : 7} colorized={showColor} progress={progress} downloaded={downloaded} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -155,12 +155,12 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
         accessibilityLabel={entry.name}
       >
         <View style={styles.tileHead}>
-          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: 12, marginRight: onMenu ? 48 : 12 }}>
+          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: 10, marginRight: onMenu ? 44 : 10 }}>
             {entry.name}
           </Text>
         </View>
-        <View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 16} radius={12} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <View style={{ paddingHorizontal: 6, paddingBottom: 6 }}>
+          <Thumb entry={entry} thumb={thumb} size={width - 12} radius={11} colorized={showColor} progress={progress} downloaded={downloaded} />
         </View>
       </Pressable>
       {onMenu ? (
@@ -173,11 +173,12 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 4 },
+  // 52dp: still two lines of text and a full 48dp touch target for the menu button
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingRight: 4 },
   rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },
   rowText: { flex: 1, justifyContent: 'center' },
-  tile: { borderRadius: 16, overflow: 'hidden' },
-  tileHead: { flexDirection: 'row', alignItems: 'center', height: 44 },
+  tile: { borderRadius: 14, overflow: 'hidden' },
+  tileHead: { flexDirection: 'row', alignItems: 'center', height: 40 },
   tileMenuOverlay: { position: 'absolute', top: 0, right: 0 },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },

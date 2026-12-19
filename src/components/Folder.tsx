@@ -333,7 +333,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
               style={[styles.searchSide, { backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
-              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: 24 }}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: 22 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
             >
@@ -579,8 +579,8 @@ const styles = StyleSheet.create({
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
   crumbSegment: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 8 },
-  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 48, borderRadius: 24 },
-  searchSide: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 44, borderRadius: 22 },
+  searchSide: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
