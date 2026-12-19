@@ -2,6 +2,9 @@ import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { chooseSaveFolder, folderLabel } from '@/lib/actions';
+import { useClient } from '@/lib/auth';
+import { reloadAll } from '@/lib/data';
+import { setDemoOffline, useDemoOffline } from '@/lib/demo';
 import { type Prefs, setPref, usePrefs } from '@/lib/prefs';
 import type { IconName } from '@/lib/format';
 import { AppBar } from '@/ui/AppBar';
@@ -18,6 +21,8 @@ const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
 /** Preferences that apply everywhere and are kept on the device. */
 export default function Settings() {
   const prefs = usePrefs();
+  const client = useClient();
+  const demoOffline = useDemoOffline();
   return (
     <View style={{ flex: 1 }}>
       <AppBar title="Settings" onBack={() => router.back()} />
@@ -38,6 +43,20 @@ export default function Settings() {
           detail={prefs.saveFolder ? folderLabel(prefs.saveFolder) : 'Ask the first time'}
           onPress={() => void chooseSaveFolder()}
         />
+        {client.isDemo ? (
+          <>
+            <SheetLabel>Demo</SheetLabel>
+            <SheetToggle
+              icon="cloud-off-outline"
+              label="Pretend to be offline"
+              value={demoOffline}
+              onPress={() => {
+                setDemoOffline(!demoOffline);
+                reloadAll();
+              }}
+            />
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );

@@ -17,6 +17,8 @@ type Props = {
   progress?: number;
   /** Kept on the phone with "Keep on this phone": a download-circle badge. */
   offline?: boolean;
+  /** No connection, and not on the phone: greyed out. */
+  unavailable?: boolean;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
   /** Long press: starts or changes a selection. Without it, a long press opens the menu. */
@@ -128,11 +130,11 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, unavailable, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.row, { minHeight: s.row }, selected && { backgroundColor: colors.secondaryContainer }]}>
+    <View style={[styles.row, { minHeight: s.row }, selected && { backgroundColor: colors.secondaryContainer }, unavailable && styles.unavailable]}>
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
@@ -178,11 +180,11 @@ function Check({ selected }: { selected: boolean }) {
   );
 }
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, offline, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({ entry, thumb, progress, offline, unavailable, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.tile, { width, borderRadius: s.tileRadius, backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLow }]}>
+    <View style={[styles.tile, { width, borderRadius: s.tileRadius, backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLow }, unavailable && styles.unavailable]}>
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
@@ -218,6 +220,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, offline
 });
 
 const styles = StyleSheet.create({
+  unavailable: { opacity: 0.38 },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
   rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingLeft: 16, gap: 12 },

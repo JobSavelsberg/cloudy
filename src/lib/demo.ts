@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 
 import { DEMO_SERVER } from './config';
@@ -6,6 +7,26 @@ import { type Client, type Drive, type Entry, HttpError, type ImageSource, type 
 import { sortEntries } from './webdav';
 
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
+
+/** Settings → "Pretend to be offline": the demo server acts unreachable, to try offline browsing. */
+let pretendOffline = false;
+const offlineListeners = new Set<() => void>();
+export function setDemoOffline(value: boolean) {
+  pretendOffline = value;
+  offlineListeners.forEach((l) => l());
+}
+export function useDemoOffline(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      offlineListeners.add(l);
+      return () => offlineListeners.delete(l);
+    },
+    () => pretendOffline,
+  );
+}
+function unreachable() {
+  if (pretendOffline) throw new TypeError('Network request failed');
+}
 
 const day = 86_400_000;
 const ago = (days: number) => Date.now() - days * day;
@@ -143,12 +164,14 @@ export class DemoClient implements Client {
   }
 
   async drives(): Promise<Drive[]> {
+    unreachable();
     await sleep(250);
     return DRIVES;
   }
 
   async list(drive: Drive, path: string): Promise<Entry[]> {
     await sleep(300);
+    unreachable();
     const node = find(drive, path);
     if (!node?.children) throw new HttpError(404, 'Folder not found');
     return sortEntries(
@@ -176,6 +199,7 @@ export class DemoClient implements Client {
   }
 
   async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+    unreachable();
     // Slower than a real small file, so the progress ring is visible
     for (let i = 1; i <= 20; i++) {
       await sleep(60);
@@ -187,6 +211,7 @@ export class DemoClient implements Client {
 
   /** Pretends: there is no file to fetch, so the copy is never there and opening it still shows the demo message. */
   async downloadTo(_drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string> {
+    unreachable();
     for (let i = 1; i <= 20; i++) {
       await sleep(60);
       onProgress?.(i / 20);
@@ -264,6 +289,7 @@ export class DemoClient implements Client {
   }
 
   async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {
+    unreachable();
     await sleep(300);
     const q = query.toLowerCase();
     const results: SearchResult[] = [];

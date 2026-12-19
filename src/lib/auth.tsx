@@ -5,6 +5,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { DEMO_SERVER, OIDC } from './config';
 import { clearCaches } from './data';
 import { clearOffline } from './offline';
+import { clearSaved } from './saved';
 import { DemoClient } from './demo';
 import { OpenCloudClient, type TokenSource } from './opencloud';
 import { normalizeServer } from './server';
@@ -105,9 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, []);
 
-  /** Signing out on purpose also deletes the offline copies, so the next account on this phone can't see them. */
+  /** Signing out on purpose also deletes the offline copies and saved listings, so the next account on this phone can't see them. */
   const signOut = useCallback(async () => {
     clearOffline();
+    clearSaved();
     await endSession();
   }, [endSession]);
 
