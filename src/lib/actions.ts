@@ -57,19 +57,22 @@ export async function chooseSaveFolder(): Promise<boolean> {
 /**
  * Downloads a file and copies it into a folder on the phone, like Download. The first time,
  * Android's folder picker asks where; Android keeps access to that folder after that.
+ * `quiet` skips the "Saved" toast, for saving several files with one message. Returns whether it saved.
  */
-export async function saveEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
+export async function saveEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress, quiet = false): Promise<boolean> {
   try {
     const uri = await client.download(drive, entry, onProgress);
-    if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return;
+    if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return false;
     const folder = new Directory(getPrefs().saveFolder);
     // createFile picks "name (1).ext" itself if the name is taken, so nothing is overwritten.
     // Streamed, not copy(): copy can't target a file in a picked (SAF) folder.
     const target = folder.createFile(entry.name, entry.mime || null);
     await new File(uri).readableStream().pipeTo(target.writableStream());
-    ToastAndroid.show(`Saved to ${folderLabel(folder.uri)}`, ToastAndroid.SHORT);
+    if (!quiet) ToastAndroid.show(`Saved to ${folderLabel(folder.uri)}`, ToastAndroid.SHORT);
+    return true;
   } catch (e) {
     reportError(`Couldn't save ${entry.name}`, e);
+    return false;
   }
 }
 

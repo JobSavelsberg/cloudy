@@ -32,8 +32,8 @@ export function FolderPicker({
 }: {
   location: Location;
   onNavigate: (to: Location) => void;
-  /** A folder that can't be opened, e.g. the one being moved. */
-  exclude?: { driveId: string; path: string };
+  /** Folders that can't be opened, e.g. the ones being moved. */
+  exclude?: { driveId: string; paths: string[] };
 }) {
   const colors = useColors();
   const client = useClient();
@@ -59,7 +59,7 @@ export function FolderPicker({
           <FolderList
             drive={drive}
             path={path}
-            exclude={exclude?.driveId === drive.id ? exclude.path : undefined}
+            exclude={exclude?.driveId === drive.id ? exclude.paths : undefined}
             onOpen={(p) => onNavigate({ drive, path: p })}
           />
         ) : drives.data ? (
@@ -87,10 +87,10 @@ export function FolderPicker({
   );
 }
 
-function FolderList({ drive, path, exclude, onOpen }: { drive: Drive; path: string; exclude?: string; onOpen: (path: string) => void }) {
+function FolderList({ drive, path, exclude, onOpen }: { drive: Drive; path: string; exclude?: string[]; onOpen: (path: string) => void }) {
   const client = useClient();
   const { data, error, loading, refresh } = useListing(client, drive, path);
-  const folders = (data ?? []).filter((e) => e.isDir && e.path !== exclude);
+  const folders = (data ?? []).filter((e) => e.isDir && !exclude?.includes(e.path));
   if (loading) return <Spinner />;
   if (error && !data) return <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />;
   return (

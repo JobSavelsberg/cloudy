@@ -1,0 +1,16 @@
+appId: com.jobsavelsberg.cloudy
+name: Select several items and delete them together
+---
+- runFlow: subflows/demo-sign-in.yaml
+- longPressOn: "Budget 2027.xlsx"
+- assertVisible: "1 selected"
+- tapOn: "README.txt"
+- assertVisible: "2 selected"
+- assertVisible: "2 files.*"
+# Rename is only offered for a single item
+- assertNotVisible: "Rename"
+- tapOn: "Delete"
+- tapOn: "(?i)delete" # the confirm button
+- assertNotVisible: "Budget 2027.xlsx"
+- assertNotVisible: "README.txt"
+- assertVisible: "Photos"

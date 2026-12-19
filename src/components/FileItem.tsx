@@ -8,7 +8,7 @@ import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
-import { LIST_PRESS_DELAY } from '@/ui/press';
+import { LIST_PRESS_DELAY, LONG_PRESS } from '@/ui/press';
 
 type Props = {
   entry: Entry;
@@ -19,6 +19,10 @@ type Props = {
   downloaded?: boolean;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
+  /** Long press: starts or changes a selection. Without it, a long press opens the menu. */
+  onLongPress?: (entry: Entry) => void;
+  /** Set while selecting: a check takes the menu button's place. */
+  selected?: boolean;
   showColor?: boolean;
   showSize?: boolean;
   showModified?: boolean;
@@ -40,6 +44,7 @@ export function Thumb({
   colorized,
   progress,
   downloaded,
+  onSelected,
 }: {
   entry: Entry;
   thumb: ImageSource | null;
@@ -50,6 +55,8 @@ export function Thumb({
   progress?: number;
   /** Already on the device: a small check badge in the corner. */
   downloaded?: boolean;
+  /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
+  onSelected?: boolean;
 }) {
   const colors = useColors();
   const [failed, setFailed] = useState(false);
@@ -72,7 +79,7 @@ export function Thumb({
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: folder ? colors.secondaryContainer : colors.surfaceContainerHighest,
+          backgroundColor: folder && !onSelected ? colors.secondaryContainer : colors.surfaceContainerHighest,
         }}
       >
         <Icon
@@ -120,21 +127,23 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
+export const FileRow = memo(function FileRow({ entry, thumb, progress, downloaded, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.row, { minHeight: s.row }]}>
+    <View style={[styles.row, { minHeight: s.row }, selected && { backgroundColor: colors.secondaryContainer }]}>
       <Pressable
         onPress={() => onPress(entry)}
-        onLongPress={onMenu ? () => onMenu(entry) : undefined}
+        onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
+        delayLongPress={LONG_PRESS}
         unstable_pressDelay={LIST_PRESS_DELAY}
         android_ripple={{ color: colors.outlineVariant }}
         style={styles.rowPressable}
         accessibilityRole="button"
         accessibilityLabel={entry.name}
+        accessibilityState={selected === undefined ? undefined : { selected }}
       >
-        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} downloaded={downloaded} />
+        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -146,23 +155,42 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, downloade
           ) : null}
         </View>
       </Pressable>
-      {onMenu ? <IconButton icon="dots-vertical" label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} /> : null}
+      {selected !== undefined ? (
+        // Same as tapping the row: while selecting, that toggles the item
+        <Pressable onPress={() => onPress(entry)} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={entry.name}>
+          <Check selected={selected} />
+        </Pressable>
+      ) : onMenu ? (
+        <IconButton icon="dots-vertical" label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
+      ) : null}
     </View>
   );
 });
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, width, showColor = true, compact = false }: Props & { width: number }) {
+/** The selection mark; the item around it handles the tap. */
+function Check({ selected }: { selected: boolean }) {
+  const colors = useColors();
+  return (
+    <View style={styles.check} pointerEvents="none">
+      <Icon name={selected ? 'check-circle' : 'checkbox-blank-circle-outline'} color={selected ? colors.primary : colors.onSurfaceVariant} />
+    </View>
+  );
+}
+
+export const FileTile = memo(function FileTile({ entry, thumb, progress, downloaded, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
   const colors = useColors();
   const s = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.tile, { width, borderRadius: s.tileRadius, backgroundColor: colors.surfaceContainerLow }]}>
+    <View style={[styles.tile, { width, borderRadius: s.tileRadius, backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLow }]}>
       <Pressable
         onPress={() => onPress(entry)}
-        onLongPress={onMenu ? () => onMenu(entry) : undefined}
+        onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
+        delayLongPress={LONG_PRESS}
         unstable_pressDelay={LIST_PRESS_DELAY}
         android_ripple={{ color: colors.outlineVariant }}
         accessibilityRole="button"
         accessibilityLabel={entry.name}
+        accessibilityState={selected === undefined ? undefined : { selected }}
       >
         <View style={[styles.tileHead, { height: s.head }]}>
           <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: s.inset, marginRight: onMenu ? s.menu : s.inset }}>
@@ -170,10 +198,15 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, downloa
           </Text>
         </View>
         <View style={{ paddingHorizontal: s.pad, paddingBottom: s.pad }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} downloaded={downloaded} />
+          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} downloaded={downloaded} onSelected={selected} />
         </View>
       </Pressable>
-      {onMenu ? (
+      {selected !== undefined ? (
+        // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
+        <View style={[styles.tileMenuOverlay, { top: (s.head - 48) / 2, right: (s.menu - 48) / 2 }]} pointerEvents="none">
+          <Check selected={selected} />
+        </View>
+      ) : onMenu ? (
         // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
         <View style={[styles.tileMenuOverlay, { top: (s.head - 48) / 2, right: (s.menu - 48) / 2 }]} pointerEvents="box-none">
           <IconButton icon="dots-vertical" size={s.menuIcon} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
@@ -192,4 +225,5 @@ const styles = StyleSheet.create({
   tileMenuOverlay: { position: 'absolute' },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  check: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });
