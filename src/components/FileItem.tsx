@@ -112,6 +112,7 @@ export function Thumb({
             large ? { right: 6, bottom: 6 } : { right: -5, bottom: -5 },
           ]}
           accessibilityLabel="Available offline"
+          testID="offline-badge"
         >
           <Icon name="pin" size={badge - 2} color={colors.primary} />
         </View>

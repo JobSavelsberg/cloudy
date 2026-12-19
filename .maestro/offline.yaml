@@ -2,14 +2,16 @@ appId: com.jobsavelsberg.cloudy
 name: Keep a file available offline, then turn it off
 ---
 - runFlow: subflows/demo-sign-in.yaml
+- assertNotVisible:
+    id: offline-badge
 - tapOn: "More options for README.txt"
 - tapOn: "Available offline"
+# The pin badge appears once the download is done
 - extendedWaitUntil:
-    visible: "Available offline" # the pin badge, once the download is done
+    visible:
+      id: offline-badge
     timeout: 10000
 - tapOn: "More options for README.txt"
-- assertVisible:
-    text: "Available offline"
-    checked: true
 - tapOn: "Available offline"
-- assertNotVisible: "Available offline"
+- assertNotVisible:
+    id: offline-badge
