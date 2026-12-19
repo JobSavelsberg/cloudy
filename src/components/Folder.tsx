@@ -58,7 +58,7 @@ type Props = {
 export function Folder({ drive, initialPath, isHome = false, headerAction }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
   const client = useClient();
   const uploads = useUploads();
 
@@ -71,6 +71,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Where each folder up the stack was scrolled to, so going back up returns to the same spot.
   // The live position is a ref (it changes every frame); it's copied into state when leaving a folder.
   const scrollY = useRef(0);
+  // Set when going back up; cleared once the list has actually scrolled there (rows are drawn in batches)
+  const restoreTo = useRef(0);
+  const list = useRef<FlatList<Entry>>(null);
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const enter = useCallback(
     (target: string) => {
@@ -79,6 +82,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
         return { ...rest, [path]: scrollY.current };
       });
       scrollY.current = 0;
+      restoreTo.current = 0;
       setPathStack((p) => [...p, target]);
     },
     [path],
@@ -90,6 +94,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const prefs = usePrefs();
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
   const [filter, setFilter] = useState<TypeFilter>('all');
+  // Height of the search bar and the view options button beside it
+  const bar = prefs.compact ? 40 : 48;
   const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<Entry | null>(null);
@@ -135,14 +141,15 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const canCreate = !(drive.type === 'virtual' && isRoot);
 
-  const columns = Math.max(2, Math.floor((width - 16) / 176));
+  // Compact fits three columns on a phone; the narrower menu button leaves room for the names
+  const columns = prefs.compact ? Math.max(3, Math.floor((width - 16) / 128)) : Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
 
   function goBack() {
     if (searchOpen) {
       closeSearch();
     } else if (canGoUp) {
-      scrollY.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
+      scrollY.current = restoreTo.current = offsets[pathStack[pathStack.length - 2]] ?? 0;
       setPathStack((p) => p.slice(0, -1));
     } else {
       router.back();
@@ -318,6 +325,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       showColor: prefs.colorIcons,
       showSize: prefs.showSize,
       showModified: prefs.showModified,
+      compact: prefs.compact,
     };
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
@@ -377,7 +385,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 drive={drive}
                 path={path}
                 onNavigate={(p) => {
-                  scrollY.current = offsets[p] ?? 0;
+                  scrollY.current = restoreTo.current = offsets[p] ?? 0;
                   setPathStack((stack) => {
                     const i = stack.indexOf(p);
                     return i >= 0 ? stack.slice(0, i + 1) : [p];
@@ -427,7 +435,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 clearSelection();
                 setSearchOpen(true);
               }}
-              style={[styles.searchPill, { backgroundColor: colors.surfaceContainerHigh }]}
+              style={[styles.searchPill, { height: bar, borderRadius: bar / 2, backgroundColor: colors.surfaceContainerHigh }]}
               accessibilityRole="search"
               accessibilityLabel="Search"
             >
@@ -441,8 +449,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Pressable
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
-              style={[styles.searchSide, { backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
-              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: 24 }}
+              style={[styles.searchSide, { width: bar, height: bar, borderRadius: bar / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: bar / 2 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
             >
@@ -458,9 +466,19 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
               data={shown}
-              contentOffset={{ x: 0, y: offsets[path] ?? 0 }}
+              ref={list}
+              // Going back: draw enough rows up front to reach the saved spot (rows are at least 48dp)
+              initialNumToRender={offsets[path] ? Math.ceil((offsets[path] + screenHeight) / 48) * (grid ? columns : 1) : undefined}
+              onContentSizeChange={() => {
+                // Retried as each batch of rows arrives, until the scroll reaches the spot
+                if (restoreTo.current) list.current?.scrollToOffset({ offset: restoreTo.current, animated: false });
+              }}
+              onScrollBeginDrag={() => {
+                restoreTo.current = 0; // the user took over
+              }}
               onScroll={(e) => {
                 scrollY.current = e.nativeEvent.contentOffset.y;
+                if (Math.abs(scrollY.current - restoreTo.current) < 2) restoreTo.current = 0;
               }}
               scrollEventThrottle={100}
               keyExtractor={(e) => e.path}
@@ -710,8 +728,8 @@ const styles = StyleSheet.create({
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
   crumbSegment: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 8 },
-  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 48, borderRadius: 24 },
-  searchSide: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  searchSide: { alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },

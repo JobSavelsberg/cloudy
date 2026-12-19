@@ -9,6 +9,8 @@ export type Prefs = Arrangement & {
   colorIcons: boolean;
   showSize: boolean;
   showModified: boolean;
+  /** Smaller rows, tiles and search bar, so more files fit on screen. */
+  compact: boolean;
   /** "system" follows the phone's dark mode setting. */
   theme: 'system' | 'light' | 'dark';
   /** Folder picked for "Save to device" (a content:// URI); empty until the first save. */
@@ -16,7 +18,7 @@ export type Prefs = Arrangement & {
 };
 
 const KEY = 'prefs';
-const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, theme: 'system', saveFolder: '', sort: 'name', reverse: false, foldersFirst: true };
+const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, compact: true, theme: 'system', saveFolder: '', sort: 'name', reverse: false, foldersFirst: true };
 
 let prefs = DEFAULTS;
 const listeners = new Set<() => void>();

@@ -5,10 +5,12 @@ import { chooseSaveFolder, folderLabel } from '@/lib/actions';
 import { type Prefs, setPref, usePrefs } from '@/lib/prefs';
 import type { IconName } from '@/lib/format';
 import { AppBar } from '@/ui/AppBar';
+import { SegmentedButtons } from '@/ui/SegmentedButtons';
 import { SheetItem, SheetLabel, SheetToggle } from '@/ui/Sheet';
 
 const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
-  { key: 'system', label: 'Same as phone', icon: 'theme-light-dark' },
+  // "Auto": follows the phone's dark mode; short enough for a third of the screen
+  { key: 'system', label: 'Auto', icon: 'theme-light-dark' },
   { key: 'light', label: 'Light', icon: 'white-balance-sunny' },
   { key: 'dark', label: 'Dark', icon: 'weather-night' },
 ];
@@ -21,10 +23,11 @@ export default function Settings() {
       <AppBar title="Settings" onBack={() => router.back()} />
       <ScrollView>
         <SheetLabel>Theme</SheetLabel>
-        {THEMES.map((t) => (
-          <SheetToggle key={t.key} icon={t.icon} label={t.label} value={prefs.theme === t.key} onPress={() => setPref('theme', t.key)} />
-        ))}
+        <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
+          <SegmentedButtons options={THEMES} value={prefs.theme} onChange={(t) => setPref('theme', t)} />
+        </View>
         <SheetLabel>File list</SheetLabel>
+        <SheetToggle icon="view-compact-outline" label="Compact layout" value={prefs.compact} onPress={() => setPref('compact', !prefs.compact)} />
         <SheetToggle icon="palette-outline" label="Colour icons" value={prefs.colorIcons} onPress={() => setPref('colorIcons', !prefs.colorIcons)} />
         <SheetToggle icon="information-outline" label="Show file size" value={prefs.showSize} onPress={() => setPref('showSize', !prefs.showSize)} />
         <SheetToggle icon="clock-outline" label="Show date modified" value={prefs.showModified} onPress={() => setPref('showModified', !prefs.showModified)} />
