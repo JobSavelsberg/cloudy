@@ -18,6 +18,18 @@ Items are roughly in priority order.
 - [ ] Coloured folders — pick a colour per folder (OpenCloud has no folder colours, so save them on the device per drive+path, or as a tag so they sync)
 - [ ] Move files and folders by dragging them onto a folder (or a breadcrumb), as a quicker way than Move to
 
+## Brainstorm (Dec 2026)
+
+- [ ] Home screen as the start page — Favourites, Recent files, Spaces (Personal, Shared with me, projects) and a link to the storage overview, instead of opening straight into Personal
+- [ ] Show up in Android's file picker (a `DocumentsProvider`), so other apps can open and save files in Cloudy directly
+- [ ] Uploads keep going when the app is closed (background work), with an upload queue screen to retry failed ones
+- [ ] Image viewer in the app — swipe through a folder's photos, pinch to zoom. Images only: PDF, video, audio and text keep going to other apps (no app-within-an-app)
+- [ ] Recent files — recently opened (kept on the device) and recently changed (from the server)
+- [ ] Storage overview — largest files and folders per space
+- [ ] Version history — list and restore older versions of a file (OpenCloud keeps them)
+- [ ] App lock with fingerprint or face
+- Decided against for now: photo backup (Immich does it), several accounts, document scanner (scanner apps can send to Cloudy through the share sheet)
+
 ## Web app features to bring over
 
 From the OpenCloud web UI; most useful first.
@@ -31,7 +43,7 @@ From the OpenCloud web UI; most useful first.
   - **One-way only, server → phone.** Removing a local copy (turning offline off, clearing storage, uninstalling) never touches the server. Never upload automatically: a file edited in another app is uploaded only with `If-Match` on the etag it was downloaded at; on 412, upload as "name (conflict).ext" instead. A file deleted on the server goes to its trash, and the phone copy follows
   - **Browse offline** — save folder listings to disk. Without a connection show visited folders and offline files, grey out the rest, with an "Offline" banner
 - [ ] Add to Home screen — pin a folder or file as a launcher shortcut that opens it in Cloudy (Android pinned shortcuts, via the `cloudy://` link)
-- [ ] Favourites — star files/folders (`oc:favorite` via `PROPPATCH`) and a Favourites view in the spaces sheet (`REPORT oc:filter-files`)
+- [ ] Favourites = bookmarks — star files/folders (`oc:favorite` via `PROPPATCH`, so they match the web UI) and list them on the Home screen (`REPORT oc:filter-files`)
 - [ ] Share links — create, copy and revoke public links for a file or folder (Graph `createLink` / permissions); optional password and expiry
 - [ ] Share with people — invite users/groups to a file or folder (Graph `invite`) and see who it is shared with
 - [ ] Shared by me — list what I've shared, next to "Shared with me"
