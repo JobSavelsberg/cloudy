@@ -95,6 +95,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const [menu, setMenu] = useState<Entry | null>(null);
   const [addMenu, setAddMenu] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
+  const [selectMenu, setSelectMenu] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [transfer, setTransfer] = useState<Transfer | null>(null);
 
@@ -365,10 +366,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             onBack={clearSelection}
             backIcon="close"
             actions={
-              <>
-                <IconButton icon="select-all" label="Select all" onPress={selectAll} color={colors.onSurface} />
-                <IconButton icon="select-inverse" label="Select inverse" onPress={selectInverse} color={colors.onSurface} />
-              </>
+              <IconButton icon="dots-vertical" label="More selection options" onPress={() => setSelectMenu(true)} color={colors.onSurface} />
             }
           />
         ) : (
@@ -552,6 +550,11 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Chip key={x.key} label={x.label} selected={filter === x.key} onPress={() => setFilter(x.key)} />
           ))}
         </View>
+      </Sheet>
+
+      <Sheet visible={selectMenu} onClose={() => setSelectMenu(false)}>
+        <SheetItem icon="select-all" label="Select all" onPress={() => { selectAll(); setSelectMenu(false); }} />
+        <SheetItem icon="select-inverse" label="Select inverse" onPress={() => { selectInverse(); setSelectMenu(false); }} />
       </Sheet>
 
       <Sheet visible={addMenu} onClose={() => setAddMenu(false)}>
