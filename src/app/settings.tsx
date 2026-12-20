@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -6,10 +7,16 @@ import { useClient } from '@/session/auth';
 import { reloadAll } from '@/store/data';
 import { setDemoOffline, useDemoOffline } from '@/api/demo';
 import { type Prefs, setPref, usePrefs } from '@/files/prefs';
-import type { IconName } from '@/shared/format';
+import { type IconName, versionLabel } from '@/shared/format';
 import { AppBar } from '@/ui/AppBar';
 import { SegmentedButtons } from '@/ui/SegmentedButtons';
 import { SheetItem, SheetLabel, SheetToggle } from '@/ui/Sheet';
+import { Text } from '@/ui/Text';
+import { useColors } from '@/ui/theme';
+
+const config = Constants.expoConfig;
+// Set by the release workflow (.github/workflows/release.yml)
+const VERSION = versionLabel(config?.version, config?.android?.versionCode, config?.extra?.commit as string | undefined);
 
 const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
   // "Auto": follows the phone's dark mode; short enough for a third of the screen
@@ -23,6 +30,7 @@ export default function Settings() {
   const prefs = usePrefs();
   const client = useClient();
   const demoOffline = useDemoOffline();
+  const colors = useColors();
   return (
     <View style={{ flex: 1 }}>
       <AppBar title="Settings" onBack={() => router.back()} />
@@ -57,6 +65,9 @@ export default function Settings() {
             />
           </>
         ) : null}
+        <Text variant="bodySmall" color={colors.onSurfaceVariant} selectable style={{ textAlign: 'center', marginVertical: 24 }}>
+          {VERSION}
+        </Text>
       </ScrollView>
     </View>
   );

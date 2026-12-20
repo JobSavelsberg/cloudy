@@ -67,6 +67,8 @@ jobs:
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
             app.expo.version = process.argv[1];
             app.expo.android.versionCode = Number(process.argv[2]);
+            // Shown in Settings, to tell which code a build came from
+            app.expo.extra = { ...app.expo.extra, commit: process.env.GITHUB_SHA.slice(0, 7) };
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2));
           ' "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.code }}"
       - name: Generate native Android project
