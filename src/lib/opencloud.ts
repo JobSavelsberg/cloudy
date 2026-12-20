@@ -13,6 +13,7 @@ import {
   type TrashItem,
   type User,
 } from './types';
+import { withTimeout } from './timeout';
 import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {
@@ -36,6 +37,14 @@ type GraphDrive = {
 function hasPreview(mime: string): boolean {
   return mime.startsWith('image/') || mime === 'application/pdf';
 }
+
+/**
+ * How long a request that only reads may take before it counts as no connection. Without a limit
+ * a dead connection can hang for ever: with a VPN like Tailscale still up and no mobile data,
+ * Android keeps the network and requests just wait. Changes (copy, move, delete) have no limit:
+ * the server may really take a while for a big folder.
+ */
+const READ_TIMEOUT = 12_000;
 
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
@@ -64,6 +73,15 @@ export class OpenCloudClient implements Client {
     return res;
   }
 
+  /**
+   * A request that only reads, and its body, within `timeout` ms; after that it fails like a lost
+   * connection (a TypeError), so saved listings show with the "Offline" banner. Covers a token
+   * refresh on the way too, which can hang the same way.
+   */
+  private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT): Promise<string> {
+    return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => res.text()), timeout);
+  }
+
   private davUrl(drive: Drive, path: string): string {
     return drive.webDavUrl + encodePath(path);
   }
@@ -74,21 +92,20 @@ export class OpenCloudClient implements Client {
   }
 
   async me(): Promise<User> {
-    const res = await this.request(`${this.server}/graph/v1.0/me`);
-    const json = await res.json();
+    const json = JSON.parse(await this.readText(`${this.server}/graph/v1.0/me`));
     return { displayName: json.displayName ?? json.onPremisesSamAccountName ?? 'You', email: json.mail };
   }
 
   async drives(): Promise<Drive[]> {
-    let res: Response;
+    let text: string;
     try {
-      res = await this.request(`${this.server}/graph/v1.0/me/drives`);
+      text = await this.readText(`${this.server}/graph/v1.0/me/drives`);
     } catch (e) {
       if (e instanceof HttpError && e.status === 404) {
-        res = await this.request(`${this.server}/graph/v1beta1/me/drives`);
+        text = await this.readText(`${this.server}/graph/v1beta1/me/drives`);
       } else throw e;
     }
-    const json = (await res.json()) as { value?: GraphDrive[] };
+    const json = JSON.parse(text) as { value?: GraphDrive[] };
     return (json.value ?? [])
       .filter((d) => d.root?.webDavUrl && d.root.deleted?.state !== 'trashed' && d.driveType !== 'mountpoint')
       .map<Drive>((d) => ({
@@ -103,12 +120,12 @@ export class OpenCloudClient implements Client {
   }
 
   async list(drive: Drive, path: string): Promise<Entry[]> {
-    const res = await this.request(this.davUrl(drive, path), {
+    const xml = await this.readText(this.davUrl(drive, path), {
       method: 'PROPFIND',
       headers: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
       body: PROPFIND_BODY,
     });
-    return sortEntries(parseListing(await res.text(), drive.webDavUrl, path));
+    return sortEntries(parseListing(xml, drive.webDavUrl, path));
   }
 
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null {
@@ -249,12 +266,12 @@ export class OpenCloudClient implements Client {
   }
 
   async trash(drive: Drive): Promise<TrashItem[]> {
-    const res = await this.request(this.trashUrl(drive), {
+    const xml = await this.readText(this.trashUrl(drive), {
       method: 'PROPFIND',
       headers: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
       body: TRASH_PROPFIND_BODY,
     });
-    return parseTrash(await res.text());
+    return parseTrash(xml);
   }
 
   async restore(drive: Drive, item: TrashItem, destPath: string): Promise<void> {
@@ -271,12 +288,13 @@ export class OpenCloudClient implements Client {
   async search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]> {
     // OpenCloud REPORT scopes by space (URL) but not by subfolder — filter that client-side.
     const url = drive ? drive.webDavUrl : `${this.server}/dav/spaces`;
-    const res = await this.request(url, {
-      method: 'REPORT',
-      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
-      body: searchBody(query),
-    });
-    let results = parseSearchResults(await res.text());
+    // Full-text search can take a while on the server: a longer limit than other reads
+    const xml = await this.readText(
+      url,
+      { method: 'REPORT', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: searchBody(query) },
+      30_000,
+    );
+    let results = parseSearchResults(xml);
     if (path && path !== '/') {
       const prefix = path + '/';
       results = results.filter((r) => r.path === path || r.path.startsWith(prefix));

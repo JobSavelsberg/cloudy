@@ -24,3 +24,14 @@ name: Browse what's kept on the phone without a connection
 - tapOn: "Documents"
 - assertVisible: "Notes.md"
 - assertVisible: "Offline. Showing.*"
+# Connection back: every screen leaves the offline view without pulling to refresh
+- back
+- tapOn: "Spaces and account"
+- tapOn: "Settings"
+- tapOn: "Pretend to be offline"
+- back
+- extendedWaitUntil:
+    notVisible: "Offline. Showing.*"
+    timeout: 5000
+- tapOn: "Music"
+- assertVisible: "Stems"
