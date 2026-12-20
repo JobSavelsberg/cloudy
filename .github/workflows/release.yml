@@ -152,8 +152,9 @@ jobs:
           fi
           mv cloudy.apk "cloudy-v${{ needs.version.outputs.version }}.apk"
 
-      # GitHub's generated notes (grouped by label, see .github/release.yml), without the
-      # "by @name" on every line and the "New Contributors" section: the PR links are enough
+      # GitHub's generated notes (grouped by label, see .github/release.yml), as plain lines:
+      # "* feat: Browse offline by @name in https://…/pull/51" becomes "* Browse offline (#51)".
+      # The heading already says new or fixed; GitHub links #51. No "New Contributors" either.
       - name: Release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -163,7 +164,10 @@ jobs:
             -f tag_name="v${{ needs.version.outputs.version }}" \
             -f target_commitish="$GITHUB_SHA" \
             -f previous_tag_name="${{ needs.version.outputs.last }}" --jq .body \
-            | sed -E -e 's/ by @[A-Za-z0-9-]+ in / in /' -e '/^## New Contributors/,/^$/d' > notes.md
+            | sed -E \
+              -e 's/ by @[A-Za-z0-9-]+ in / in /' \
+              -e 's#^\* (feat|fix|chore)(\([^)]*\))?!?: (.*) in https://github\.com/[^/]+/[^/]+/pull/([0-9]+)$#* \u\3 (\#\4)#' \
+              -e '/^## New Contributors/,/^$/d' > notes.md
           cat notes.md
 
       - name: Create the draft release
