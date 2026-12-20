@@ -27,14 +27,24 @@ const sequence = new Map<string, number>();
 /** Keys whose data is saved on the phone. */
 const persistent = new Set<string>();
 
-const connection = createConnection(retry);
+const connection = createConnection(probe, refresh);
 AppState.addEventListener('change', (state) => {
   if (state === 'active') connection.resumed();
 });
 
-/** Loads again what is on screen, apart from what is still waiting for an answer. */
-function retry(except?: string) {
-  for (const [key, set] of subscribers) if (set.size && key !== except && !snapshots.get(key)?.busy) fetchKey(key, false);
+function onScreen(): string[] {
+  return [...subscribers].filter(([, set]) => set.size).map(([key]) => key);
+}
+
+/** Tries the connection: loads again the last thing put on screen. */
+function probe() {
+  const key = onScreen().pop();
+  if (key) fetchKey(key, false);
+}
+
+/** Loads again everything on screen, apart from `except`. */
+function refresh(except?: string) {
+  for (const key of onScreen()) if (key !== except) fetchKey(key, false);
 }
 
 /** No connection to the server: screens show what was saved on the phone. */
@@ -53,20 +63,23 @@ function fetchKey(key: string, pulled: boolean) {
   const id = (sequence.get(key) ?? 0) + 1;
   sequence.set(key, id);
   patch(key, { busy: true, pulled });
+  const n = connection.begin();
   load().then(
     (data) => {
+      // Only skip reloading this one if this answer is its latest
+      connection.answered(n, sequence.get(key) === id ? key : undefined);
       if (sequence.get(key) !== id) return;
       if (persistent.has(key)) saveData(key, data);
       patch(key, { data, error: null, busy: false, pulled: false });
-      connection.answered(key);
     },
     (e) => {
-      if (sequence.get(key) !== id) return;
+      // Even from a load that was replaced since: it says something about the connection
       const network = isNetworkError(e);
+      if (network) connection.failed(n);
+      if (sequence.get(key) !== id) return;
       // Offline with something to show: keep showing it (the banner says why)
       if (network && snapshots.get(key)?.data !== undefined) patch(key, { busy: false, pulled: false });
       else patch(key, { error: network ? `You're offline, and this wasn't saved on the phone` : errorMessage(e), busy: false, pulled: false });
-      if (network) connection.failed();
     },
   );
 }
@@ -84,7 +97,7 @@ export function notifyChanged(client: Client, drive: Drive, path: string) {
 
 /** Reloads everything on screen, e.g. when the connection comes back. */
 export function reloadAll() {
-  for (const [key, set] of subscribers) if (set.size) fetchKey(key, false);
+  refresh();
 }
 
 /** Saves a listing fetched outside a screen (syncing an offline folder), so it can be browsed offline. */
