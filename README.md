@@ -119,12 +119,13 @@ desktop client for now.
 
 ## Releasing
 
-Push a tag and GitHub Actions builds the APK and attaches it to a release:
+In GitHub: **Actions → Release → Run workflow**, and pick `minor` (or `patch`, `major`). It
+takes the last `v*` tag, bumps it, builds and signs the APK, and publishes a GitHub Release
+with that tag and notes grouped by PR label. Or from a terminal:
+`gh workflow run release.yml -f bump=minor`.
 
-```sh
-# bump "version" in package.json and app.json, and android.versionCode in app.json
-git tag vX.Y.Z && git push && git push --tags
-```
+The version only goes into the build (`versionCode` is derived from it: 0.4.0 → 400), so the
+version in `app.json` stays `0.0.0` and there are no version-bump commits.
 
 Without signing secrets the APK is signed with a throwaway debug key, so a new build
 won't install over an older one. To sign with your own key, create one once:
