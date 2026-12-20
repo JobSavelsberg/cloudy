@@ -2,15 +2,15 @@ import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { DEMO_SERVER, OIDC } from './config';
-import { clearCaches } from './data';
-import { clearOffline } from './offline';
-import { clearSaved } from './saved';
-import { DemoClient } from './demo';
-import { OpenCloudClient, type TokenSource } from './opencloud';
+import { DEMO_SERVER, OIDC } from '@/shared/config';
+import { clearCaches } from '@/store/data';
+import { clearOffline } from '@/offline/offline';
+import { clearSaved } from '@/store/saved';
+import { DemoClient } from '@/api/demo';
+import { OpenCloudClient, type TokenSource } from '@/api/opencloud';
 import { normalizeServer } from './server';
-import { getItem, setItem } from './storage';
-import type { Client, User } from './types';
+import { getItem, setItem } from '@/shared/storage';
+import type { Client, User } from '@/api/types';
 
 WebBrowser.maybeCompleteAuthSession();
 

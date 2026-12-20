@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { fileColor, fileIcon, formatDate, formatSize } from '@/lib/format';
-import type { Entry, ImageSource } from '@/lib/types';
+import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
+import type { Entry, ImageSource } from '@/api/types';
 import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';

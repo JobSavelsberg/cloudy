@@ -2,9 +2,9 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Thumb } from '@/components/FileItem';
-import { formatDate, formatSize, guessMime } from '@/lib/format';
-import type { ImageSource, SearchResult } from '@/lib/types';
-import { highlightParts, nameParts } from '@/lib/webdav';
+import { formatDate, formatSize, guessMime } from '@/shared/format';
+import type { ImageSource, SearchResult } from '@/api/types';
+import { highlightParts, nameParts } from '@/api/webdav';
 import { IconButton } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';

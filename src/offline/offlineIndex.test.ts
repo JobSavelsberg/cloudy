@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
-import type { Drive, Entry } from './types';
+import type { Drive, Entry } from '@/api/types';
 
 const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'https://x/dav/spaces/d' } as Drive;
 const file = (path: string, etag = '1', fileId = `id:${path}`): Entry =>

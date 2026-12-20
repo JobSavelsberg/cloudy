@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { errorMessage } from './data';
-import type { Client, Drive, SearchResult } from './types';
+import { errorMessage } from '@/store/data';
+import type { Client, Drive, SearchResult } from '@/api/types';
 
 const DEBOUNCE_MS = 400;
 export const MIN_QUERY = 2;

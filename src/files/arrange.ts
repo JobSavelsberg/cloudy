@@ -1,4 +1,4 @@
-import type { Entry } from './types';
+import type { Entry } from '@/api/types';
 
 export type SortKey = 'name' | 'modified' | 'size';
 export type TypeFilter = 'all' | 'folders' | 'images' | 'media' | 'documents';

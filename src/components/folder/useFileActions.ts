@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from '@/lib/actions';
-import { errorMessage } from '@/lib/data';
-import { dropOffline, keepOffline } from '@/lib/offline';
-import { getPrefs } from '@/lib/prefs';
-import type { Client, Drive, Entry } from '@/lib/types';
+import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from '@/files/actions';
+import { errorMessage } from '@/store/data';
+import { dropOffline, keepOffline } from '@/offline/offline';
+import { getPrefs } from '@/files/prefs';
+import type { Client, Drive, Entry } from '@/api/types';
 
 /**
  * Actions on files in one drive that show a progress ring on the item while they download,

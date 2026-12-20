@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useUploads } from '@/lib/uploads';
+import { useUploads } from '@/files/uploads';
 import { Button } from '@/ui/buttons';
 import { ProgressBar } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';

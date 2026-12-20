@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { LocalFile } from './types';
+import type { LocalFile } from '@/api/types';
 
 /** Files shared into the app from another app, waiting for the user to pick a folder. */
 let pending: LocalFile[] = [];

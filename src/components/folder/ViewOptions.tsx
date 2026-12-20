@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { SortKey, TypeFilter } from '@/lib/arrange';
-import type { IconName } from '@/lib/format';
-import { setPref, usePrefs } from '@/lib/prefs';
+import type { SortKey, TypeFilter } from '@/files/arrange';
+import type { IconName } from '@/shared/format';
+import { setPref, usePrefs } from '@/files/prefs';
 import { Sheet, SheetLabel, SheetToggle } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';

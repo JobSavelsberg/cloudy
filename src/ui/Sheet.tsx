@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { type ColorValue, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { IconName } from '@/lib/format';
+import type { IconName } from '@/shared/format';
 
 import { Icon, Text } from './Text';
 import { useColors } from './theme';

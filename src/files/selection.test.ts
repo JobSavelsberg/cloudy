@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { selectionSummary } from './selection';
-import type { Entry } from './types';
+import type { Entry } from '@/api/types';
 
 const entry = (name: string, isDir: boolean, size: number): Entry => ({ name, path: `/${name}`, isDir, size }) as Entry;
 

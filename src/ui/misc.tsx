@@ -1,6 +1,6 @@
 import { ActivityIndicator, type ColorValue, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { type IconName, initials } from '@/lib/format';
+import { type IconName, initials } from '@/shared/format';
 
 import { Button } from './buttons';
 import { Icon, Text } from './Text';

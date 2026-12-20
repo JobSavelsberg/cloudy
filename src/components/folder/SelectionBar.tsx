@@ -1,8 +1,8 @@
 import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { IconName } from '@/lib/format';
-import type { Entry } from '@/lib/types';
+import type { IconName } from '@/shared/format';
+import type { Entry } from '@/api/types';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 

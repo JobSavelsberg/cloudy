@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { FlatList, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-import type { Entry } from '@/lib/types';
+import type { Entry } from '@/api/types';
 
 /**
  * Where each folder up the stack was scrolled to, so going back up returns to the same spot.

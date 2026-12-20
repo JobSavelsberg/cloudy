@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEMO_SERVER } from './config';
+import { DEMO_SERVER } from '@/shared/config';
 import { normalizeServer } from './server';
 
 test('adds https to a bare host', () => {

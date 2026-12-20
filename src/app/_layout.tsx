@@ -5,10 +5,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 
-import { sharedFiles } from '@/lib/incoming';
-import { AuthProvider, useAuth } from '@/lib/auth';
-import { setPendingShare } from '@/lib/share';
-import { UploadsProvider } from '@/lib/uploads';
+import { sharedFiles } from '@/files/incoming';
+import { AuthProvider, useAuth } from '@/session/auth';
+import { setPendingShare } from '@/files/share';
+import { UploadsProvider } from '@/files/uploads';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();

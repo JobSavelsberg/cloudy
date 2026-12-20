@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import type { Entry } from '@/lib/types';
+import type { Entry } from '@/api/types';
 
 /**
  * Items picked in one folder, to act on together. Selected paths belong to the folder they were

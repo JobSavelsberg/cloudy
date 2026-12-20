@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { chooseSaveFolder, folderLabel } from '@/lib/actions';
-import { useClient } from '@/lib/auth';
-import { reloadAll } from '@/lib/data';
-import { setDemoOffline, useDemoOffline } from '@/lib/demo';
-import { type Prefs, setPref, usePrefs } from '@/lib/prefs';
-import type { IconName } from '@/lib/format';
+import { chooseSaveFolder, folderLabel } from '@/files/actions';
+import { useClient } from '@/session/auth';
+import { reloadAll } from '@/store/data';
+import { setDemoOffline, useDemoOffline } from '@/api/demo';
+import { type Prefs, setPref, usePrefs } from '@/files/prefs';
+import type { IconName } from '@/shared/format';
 import { AppBar } from '@/ui/AppBar';
 import { SegmentedButtons } from '@/ui/SegmentedButtons';
 import { SheetItem, SheetLabel, SheetToggle } from '@/ui/Sheet';

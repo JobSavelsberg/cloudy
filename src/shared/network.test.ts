@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 
-import { isNetworkError } from './savedFormat';
-import { withTimeout } from './timeout';
+import { isNetworkError, withTimeout } from './network';
 
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
 afterEach(() => mock.timers.reset());
@@ -33,4 +32,11 @@ test('a request that hangs fails as a lost connection, and is aborted', async ()
   const error = await result.catch((e: unknown) => e);
   assert.ok(isNetworkError(error), 'counts as offline');
   assert.equal(signal?.aborted, true);
+});
+
+test('tells a missing connection from an answer by the server', () => {
+  assert.equal(isNetworkError(new TypeError('Network request failed')), true);
+  assert.equal(isNetworkError(new Error('Unable to resolve host "cloud.example"')), true);
+  assert.equal(isNetworkError(new Error('Not found')), false);
+  assert.equal(isNetworkError(new Error('Session expired, please sign in again')), false);
 });

@@ -1,4 +1,4 @@
-import type { Drive, Entry } from './types';
+import type { Drive, Entry } from '@/api/types';
 
 /** A file on the phone, kept for the file itself and/or folders it is in. */
 export type OfflineCopy = {

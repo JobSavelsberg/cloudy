@@ -3,10 +3,10 @@ import { Alert, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
-import { useClient } from '@/lib/auth';
-import { errorMessage, notifyChanged, useListing } from '@/lib/data';
-import { baseName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/lib/paths';
-import type { Drive, Entry } from '@/lib/types';
+import { useClient } from '@/session/auth';
+import { errorMessage, notifyChanged, useListing } from '@/store/data';
+import { baseName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/shared/paths';
+import type { Drive, Entry } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { Button, IconButton } from '@/ui/buttons';
 import { PromptDialog } from '@/ui/PromptDialog';

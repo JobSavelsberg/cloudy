@@ -4,12 +4,12 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/FileItem';
-import { useClient } from '@/lib/auth';
-import { cachedDrives, errorMessage, notifyChanged, useDrives, useTrash } from '@/lib/data';
-import { formatDate, formatSize } from '@/lib/format';
-import { parentPath } from '@/lib/paths';
-import { restoreItem } from '@/lib/trash';
-import type { Drive, Entry, TrashItem } from '@/lib/types';
+import { useClient } from '@/session/auth';
+import { cachedDrives, errorMessage, notifyChanged, useDrives, useTrash } from '@/store/data';
+import { formatDate, formatSize } from '@/shared/format';
+import { parentPath } from '@/shared/paths';
+import { restoreItem } from '@/files/trash';
+import type { Drive, Entry, TrashItem } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { IconButton } from '@/ui/buttons';
 import { EmptyState, Spinner } from '@/ui/misc';

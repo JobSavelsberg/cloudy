@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Folder } from '@/components/Folder';
-import { useClient } from '@/lib/auth';
-import { cachedDrives, useDrives } from '@/lib/data';
+import { useClient } from '@/session/auth';
+import { cachedDrives, useDrives } from '@/store/data';
 import { AppBar } from '@/ui/AppBar';
 import { EmptyState, Spinner } from '@/ui/misc';
 

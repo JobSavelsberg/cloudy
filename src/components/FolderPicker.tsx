@@ -1,11 +1,11 @@
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FileRow } from '@/components/FileItem';
-import { useClient } from '@/lib/auth';
-import { useDrives, useListing } from '@/lib/data';
-import { driveIcon } from '@/lib/format';
-import { parentPath } from '@/lib/paths';
-import type { Drive } from '@/lib/types';
+import { useClient } from '@/session/auth';
+import { useDrives, useListing } from '@/store/data';
+import { driveIcon } from '@/shared/format';
+import { parentPath } from '@/shared/paths';
+import type { Drive } from '@/api/types';
 import { EmptyState, Spinner } from '@/ui/misc';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';

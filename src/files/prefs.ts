@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 
 import type { Arrangement } from './arrange';
-import { getItem, setItem } from './storage';
+import { getItem, setItem } from '@/shared/storage';
 
 /** The user's preferences, saved on the device so they survive a restart. */
 export type Prefs = Arrangement & {

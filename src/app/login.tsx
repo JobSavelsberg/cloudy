@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAuth } from '@/lib/auth';
-import { DEMO_SERVER } from '@/lib/config';
-import { errorMessage } from '@/lib/data';
+import { useAuth } from '@/session/auth';
+import { DEMO_SERVER } from '@/shared/config';
+import { errorMessage } from '@/store/data';
 import { Button } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
 import { type, useColors } from '@/ui/theme';

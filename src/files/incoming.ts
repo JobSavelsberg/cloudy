@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import type { ShareIntent } from 'expo-share-intent';
 
-import type { LocalFile } from './types';
+import type { LocalFile } from '@/api/types';
 
 function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');

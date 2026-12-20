@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { type ColorValue, Text as RNText, type TextProps } from 'react-native';
 
-import type { IconName } from '@/lib/format';
+import type { IconName } from '@/shared/format';
 
 import { type TypeVariant, type, useColors } from './theme';
 

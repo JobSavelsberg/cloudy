@@ -1,7 +1,7 @@
 import { type ComponentRef, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import type { Drive } from '@/lib/types';
+import type { Drive } from '@/api/types';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
