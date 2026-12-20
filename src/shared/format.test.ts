@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { driveIcon, fileColor, fileIcon, formatDate, formatDateTime, formatSize, guessMime, initials } from './format';
+import { driveIcon, fileColor, fileIcon, formatDate, formatDateTime, formatSize, guessMime, initials, versionLabel } from './format';
 
 describe('formatSize', () => {
   test('shows bytes below 1 kB', () => {
@@ -130,5 +130,14 @@ describe('guessMime', () => {
   test('lets icons work without a MIME type', () => {
     assert.equal(fileIcon('photo.jpg', '', false), 'file-image-outline');
     assert.equal(fileIcon('photo.jpg', 'application/octet-stream', false), 'file-outline');
+  });
+});
+
+describe('versionLabel', () => {
+  test('shows version, build number and commit of a release', () => {
+    assert.equal(versionLabel('0.4.0', 400, 'a1b2c3d'), 'Cloudy 0.4.0 (400) · a1b2c3d');
+  });
+  test('marks a build without a commit as a dev build', () => {
+    assert.equal(versionLabel('0.0.0', 1, undefined), 'Cloudy 0.0.0 (1) · dev');
   });
 });

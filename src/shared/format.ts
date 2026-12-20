@@ -147,3 +147,8 @@ export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
 }
+
+/** "Cloudy 0.4.0 (400) · a1b2c3d". The release workflow sets all three; a dev build has no commit. */
+export function versionLabel(version: string | undefined, build: number | undefined, commit: string | undefined): string {
+  return `Cloudy ${version ?? '?'} (${build ?? '?'}) · ${commit || 'dev'}`;
+}

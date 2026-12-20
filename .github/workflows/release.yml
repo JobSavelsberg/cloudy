@@ -1,17 +1,27 @@
-name: Release APK
+name: Release
 
-# Push a tag like v0.1.0 to build an APK and attach it to a GitHub Release.
-# Run it by hand from the Actions tab to get the APK as a build artifact instead.
+# Actions → Release → Run workflow. Takes the last v* tag, bumps it, builds and signs the APK,
+# and publishes it as a GitHub Release with that tag and generated notes. The version only
+# goes into the build: nothing is committed, so no version-bump PRs.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [minor, patch, major]
+        default: minor
 
 permissions:
   contents: write
 
 jobs:
+  # No release without passing UI tests
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
   apk:
+    needs: e2e
     runs-on: ubuntu-latest
     env:
       # Optional repository secrets. Without them the APK is signed with a throwaway
@@ -22,6 +32,25 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for the tags
+
+      - name: Next version
+        id: version
+        run: |
+          LAST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          IFS=. read -r MAJOR MINOR PATCH <<< "${LAST#v}"
+          case "${{ inputs.bump }}" in
+            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+            patch) PATCH=$((PATCH + 1)) ;;
+          esac
+          VERSION="$MAJOR.$MINOR.$PATCH"
+          # Android only installs a higher versionCode over an older one: 0.4.0 → 400
+          CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          echo "$LAST → v$VERSION (versionCode $CODE)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -36,6 +65,17 @@ jobs:
           cache-read-only: false
 
       - run: npm ci
+      - name: Put the version in app.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.version = process.argv[1];
+            app.expo.android.versionCode = Number(process.argv[2]);
+            // Shown in Settings, to tell which code a build came from
+            app.expo.extra = { ...app.expo.extra, commit: process.env.GITHUB_SHA.slice(0, 7) };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2));
+          ' "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.code }}"
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build release APK
@@ -57,16 +97,12 @@ jobs:
             echo "::warning::No signing secrets set, using the debug key"
             cp "$APK" cloudy.apk
           fi
-          mv cloudy.apk "cloudy-${GITHUB_REF_NAME}.apk"
+          mv cloudy.apk "cloudy-v${{ steps.version.outputs.version }}.apk"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cloudy-apk
-          path: cloudy-*.apk
-
-      - name: Attach to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
           files: cloudy-*.apk
           generate_release_notes: true
