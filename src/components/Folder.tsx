@@ -18,7 +18,7 @@ import { pickFiles } from '@/lib/actions';
 import { arrange, type TypeFilter } from '@/lib/arrange';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
-import { hasSavedListing, notifyChanged, useListing } from '@/lib/data';
+import { hasSavedListing, notifyChanged, useListing, useNoConnection } from '@/lib/data';
 import { keptInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/lib/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import { usePrefs } from '@/lib/prefs';
@@ -62,7 +62,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const isRoot = path === '/';
   const canGoUp = pathStack.length > 1;
 
-  const { data: entries, error, loading, refreshing, refresh, reload, offline: noConnection } = useListing(client, drive, path);
+  const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
+  const noConnection = useNoConnection();
   const offline = useOffline();
   // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {

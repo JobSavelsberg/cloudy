@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
+import { createConnection } from './connection';
 import { hasData, loadData, saveData } from './saved';
 import { isNetworkError } from './savedFormat';
 import type { Client, Drive, Entry } from './types';
@@ -15,17 +17,30 @@ type Snapshot = {
   error: string | null;
   busy: boolean;
   pulled: boolean;
-  /** The last load failed for lack of a connection; `data` is what was saved before. */
-  offline: boolean;
 };
 
-const EMPTY: Snapshot = { error: null, busy: false, pulled: false, offline: false };
+const EMPTY: Snapshot = { error: null, busy: false, pulled: false };
 const snapshots = new Map<string, Snapshot>();
 const subscribers = new Map<string, Set<() => void>>();
 const loaders = new Map<string, () => Promise<unknown>>();
 const sequence = new Map<string, number>();
 /** Keys whose data is saved on the phone. */
 const persistent = new Set<string>();
+
+const connection = createConnection(retry);
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') connection.resumed();
+});
+
+/** Loads again what is on screen, apart from what is still waiting for an answer. */
+function retry(except?: string) {
+  for (const [key, set] of subscribers) if (set.size && key !== except && !snapshots.get(key)?.busy) fetchKey(key, false);
+}
+
+/** No connection to the server: screens show what was saved on the phone. */
+export function useNoConnection(): boolean {
+  return useSyncExternalStore(connection.subscribe, () => connection.offline);
+}
 
 function patch(key: string, p: Partial<Snapshot>) {
   snapshots.set(key, { ...(snapshots.get(key) ?? EMPTY), ...p });
@@ -42,13 +57,16 @@ function fetchKey(key: string, pulled: boolean) {
     (data) => {
       if (sequence.get(key) !== id) return;
       if (persistent.has(key)) saveData(key, data);
-      patch(key, { data, error: null, busy: false, pulled: false, offline: false });
+      patch(key, { data, error: null, busy: false, pulled: false });
+      connection.answered(key);
     },
     (e) => {
       if (sequence.get(key) !== id) return;
-      // Offline with something to show: keep showing it, and say so
-      if (isNetworkError(e) && snapshots.get(key)?.data !== undefined) patch(key, { busy: false, pulled: false, offline: true });
-      else patch(key, { error: isNetworkError(e) ? `You're offline, and this wasn't saved on the phone` : errorMessage(e), busy: false, pulled: false, offline: isNetworkError(e) });
+      const network = isNetworkError(e);
+      // Offline with something to show: keep showing it (the banner says why)
+      if (network && snapshots.get(key)?.data !== undefined) patch(key, { busy: false, pulled: false });
+      else patch(key, { error: network ? `You're offline, and this wasn't saved on the phone` : errorMessage(e), busy: false, pulled: false });
+      if (network) connection.failed();
     },
   );
 }
@@ -104,8 +122,6 @@ export type Loadable<T> = {
   refresh: () => void;
   /** Reloads without the pull-to-refresh spinner. */
   reload: () => void;
-  /** No connection: `data` is what was saved on the phone. */
-  offline: boolean;
 };
 
 function useLoadable<T>(key: string | null, load: () => Promise<T>, persist = false): Loadable<T> {
@@ -153,7 +169,6 @@ function useLoadable<T>(key: string | null, load: () => Promise<T>, persist = fa
     refreshing: snap.pulled,
     refresh,
     reload,
-    offline: snap.offline,
   };
 }
 

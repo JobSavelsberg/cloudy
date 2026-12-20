@@ -13,6 +13,7 @@ import {
   type TrashItem,
   type User,
 } from './types';
+import { withTimeout } from './timeout';
 import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {
@@ -78,19 +79,7 @@ export class OpenCloudClient implements Client {
    * refresh on the way too, which can hang the same way.
    */
   private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT): Promise<string> {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const expired = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        controller.abort();
-        reject(new TypeError('Network request timed out'));
-      }, timeout);
-    });
-    try {
-      return await Promise.race([this.request(url, { ...init, signal: controller.signal }).then((res) => res.text()), expired]);
-    } finally {
-      clearTimeout(timer);
-    }
+    return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => res.text()), timeout);
   }
 
   private davUrl(drive: Drive, path: string): string {
