@@ -3,8 +3,13 @@ name: Release
 run-name: Release (${{ inputs.bump }})
 
 # Actions → Release → Run workflow. Takes the last v* tag, bumps it, builds and signs the APK,
-# and publishes it as a GitHub Release with that tag and generated notes. The version only
-# goes into the build: nothing is committed, so no version-bump PRs.
+# and creates a draft GitHub Release with the APK and generated notes. Then publish the draft
+# (link on the run's summary page), which creates the tag. The version only goes into the
+# build: nothing is committed, so no version-bump PRs.
+#
+# Why a draft: the Actions token may not create a tag whose commits change .github/workflows/
+# (GitHub answers a bare 403), and most releases include such changes. A person publishing the
+# draft may.
 on:
   workflow_dispatch:
     inputs:
@@ -107,10 +112,15 @@ jobs:
           fi
           mv cloudy.apk "cloudy-v${{ needs.version.outputs.version }}.apk"
 
-      - name: Publish the release
+      - name: Create the draft release
+        id: release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.version.outputs.version }}
           target_commitish: ${{ github.sha }}
+          draft: true
           files: cloudy-*.apk
           generate_release_notes: true
+      - name: Link to the draft
+        run: |
+          echo "**[Publish v${{ needs.version.outputs.version }}](${{ steps.release.outputs.url }})**: check the notes, then *Publish release*." >> "$GITHUB_STEP_SUMMARY"
