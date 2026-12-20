@@ -30,6 +30,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       code: ${{ steps.version.outputs.code }}
+      last: ${{ steps.version.outputs.last }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,8 +49,11 @@ jobs:
           # Android only installs a higher versionCode over an older one: 0.4.0 → 400
           CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
           echo "### $LAST → v$VERSION (versionCode $CODE)" >> "$GITHUB_STEP_SUMMARY"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "last=$LAST"
+            echo "code=$CODE"
+          } >> "$GITHUB_OUTPUT"
 
   # No release without passing UI tests. They already run after each merge to main (e2e.yml):
   # if that run passed for this very commit, build on it; if it's still going, wait for it.
@@ -148,6 +152,20 @@ jobs:
           fi
           mv cloudy.apk "cloudy-v${{ needs.version.outputs.version }}.apk"
 
+      # GitHub's generated notes (grouped by label, see .github/release.yml), without the
+      # "by @name" on every line and the "New Contributors" section: the PR links are enough
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$GH_REPO/releases/generate-notes" \
+            -f tag_name="v${{ needs.version.outputs.version }}" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f previous_tag_name="${{ needs.version.outputs.last }}" --jq .body \
+            | sed -E -e 's/ by @[A-Za-z0-9-]+ in / in /' -e '/^## New Contributors/,/^$/d' > notes.md
+          cat notes.md
+
       - name: Create the draft release
         id: release
         uses: softprops/action-gh-release@v2
@@ -156,7 +174,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           draft: true
           files: cloudy-*.apk
-          generate_release_notes: true
+          body_path: notes.md
       - name: Link to the draft
         run: |
           echo "**[Publish v${{ needs.version.outputs.version }}](${{ steps.release.outputs.url }})**: check the notes, then *Publish release*." >> "$GITHUB_STEP_SUMMARY"
