@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
-import type { Client, Drive } from './types';
+import { hasData, loadData, saveData } from './saved';
+import { isNetworkError } from './savedFormat';
+import type { Client, Drive, Entry } from './types';
 
 /**
  * Tiny stale-while-revalidate store for drives and folder listings: going back to a
- * folder shows it instantly while it refreshes in the background.
+ * folder shows it instantly while it refreshes in the background. Drives and listings are also
+ * saved on the phone: they show at once after a restart, and without a connection.
  */
 
 type Snapshot = {
@@ -12,13 +15,17 @@ type Snapshot = {
   error: string | null;
   busy: boolean;
   pulled: boolean;
+  /** The last load failed for lack of a connection; `data` is what was saved before. */
+  offline: boolean;
 };
 
-const EMPTY: Snapshot = { error: null, busy: false, pulled: false };
+const EMPTY: Snapshot = { error: null, busy: false, pulled: false, offline: false };
 const snapshots = new Map<string, Snapshot>();
 const subscribers = new Map<string, Set<() => void>>();
 const loaders = new Map<string, () => Promise<unknown>>();
 const sequence = new Map<string, number>();
+/** Keys whose data is saved on the phone. */
+const persistent = new Set<string>();
 
 function patch(key: string, p: Partial<Snapshot>) {
   snapshots.set(key, { ...(snapshots.get(key) ?? EMPTY), ...p });
@@ -32,8 +39,17 @@ function fetchKey(key: string, pulled: boolean) {
   sequence.set(key, id);
   patch(key, { busy: true, pulled });
   load().then(
-    (data) => sequence.get(key) === id && patch(key, { data, error: null, busy: false, pulled: false }),
-    (e) => sequence.get(key) === id && patch(key, { error: errorMessage(e), busy: false, pulled: false }),
+    (data) => {
+      if (sequence.get(key) !== id) return;
+      if (persistent.has(key)) saveData(key, data);
+      patch(key, { data, error: null, busy: false, pulled: false, offline: false });
+    },
+    (e) => {
+      if (sequence.get(key) !== id) return;
+      // Offline with something to show: keep showing it, and say so
+      if (isNetworkError(e) && snapshots.get(key)?.data !== undefined) patch(key, { busy: false, pulled: false, offline: true });
+      else patch(key, { error: isNetworkError(e) ? `You're offline, and this wasn't saved on the phone` : errorMessage(e), busy: false, pulled: false, offline: isNetworkError(e) });
+    },
   );
 }
 
@@ -46,6 +62,24 @@ export function notifyChanged(client: Client, drive: Drive, path: string) {
   const key = listKey(client, drive.id, path);
   if (subscribers.get(key)?.size) fetchKey(key, false);
   else snapshots.delete(key);
+}
+
+/** Reloads everything on screen, e.g. when the connection comes back. */
+export function reloadAll() {
+  for (const [key, set] of subscribers) if (set.size) fetchKey(key, false);
+}
+
+/** Saves a listing fetched outside a screen (syncing an offline folder), so it can be browsed offline. */
+export function rememberListing(client: Client, drive: Drive, path: string, entries: Entry[]) {
+  const key = listKey(client, drive.id, path);
+  saveData(key, entries);
+  if (snapshots.has(key)) patch(key, { data: entries });
+}
+
+/** Whether this folder can be shown without a connection. */
+export function hasSavedListing(client: Client, drive: Drive, path: string): boolean {
+  const key = listKey(client, drive.id, path);
+  return snapshots.get(key)?.data !== undefined || hasData(key);
 }
 
 export function cachedDrives(client: Client): Drive[] | undefined {
@@ -70,9 +104,11 @@ export type Loadable<T> = {
   refresh: () => void;
   /** Reloads without the pull-to-refresh spinner. */
   reload: () => void;
+  /** No connection: `data` is what was saved on the phone. */
+  offline: boolean;
 };
 
-function useLoadable<T>(key: string | null, load: () => Promise<T>): Loadable<T> {
+function useLoadable<T>(key: string | null, load: () => Promise<T>, persist = false): Loadable<T> {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!key) return () => {};
@@ -89,6 +125,14 @@ function useLoadable<T>(key: string | null, load: () => Promise<T>): Loadable<T>
 
   const start = useEffectEvent((k: string) => {
     loaders.set(k, load);
+    if (persist) {
+      persistent.add(k);
+      // First visit since the app started: show what was saved while the server answers
+      if (snapshots.get(k)?.data === undefined) {
+        const saved = loadData<T>(k);
+        if (saved !== undefined) patch(k, { data: saved });
+      }
+    }
     fetchKey(k, false);
   });
   useEffect(() => {
@@ -109,15 +153,16 @@ function useLoadable<T>(key: string | null, load: () => Promise<T>): Loadable<T>
     refreshing: snap.pulled,
     refresh,
     reload,
+    offline: snap.offline,
   };
 }
 
 export function useDrives(client: Client) {
-  return useLoadable(drivesKey(client), () => client.drives());
+  return useLoadable(drivesKey(client), () => client.drives(), true);
 }
 
 export function useListing(client: Client, drive: Drive | undefined, path: string) {
-  return useLoadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path));
+  return useLoadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
 }
 
 export function useTrash(client: Client, drive: Drive) {

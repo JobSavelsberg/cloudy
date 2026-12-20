@@ -18,8 +18,8 @@ import { pickFiles } from '@/lib/actions';
 import { arrange, type TypeFilter } from '@/lib/arrange';
 import { useClient } from '@/lib/auth';
 import { THUMB_SIZE } from '@/lib/config';
-import { notifyChanged, useListing } from '@/lib/data';
-import { offlineState, syncAllOffline, syncOffline, useOffline } from '@/lib/offline';
+import { hasSavedListing, notifyChanged, useListing } from '@/lib/data';
+import { keptInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/lib/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/lib/paths';
 import { usePrefs } from '@/lib/prefs';
 import { useSearch } from '@/lib/search';
@@ -62,7 +62,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const isRoot = path === '/';
   const canGoUp = pathStack.length > 1;
 
-  const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
+  const { data: entries, error, loading, refreshing, refresh, reload, offline: noConnection } = useListing(client, drive, path);
   const offline = useOffline();
   // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {
@@ -161,6 +161,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     [open, enter, selecting, toggleSelect],
   );
 
+  // Greyed-out items, without a connection: there is nothing on the phone to show for them
+  const onUnavailable = useCallback(
+    (entry: Entry) => ToastAndroid.show(entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't kept on this phone", ToastAndroid.SHORT),
+    [],
+  );
+
   function onSearchResultPress(result: SearchResult) {
     if (result.isDir) {
       closeSearch();
@@ -218,12 +224,17 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   }, [client, drive, entries]);
 
   const renderItem = ({ item }: { item: Entry }) => {
+    const state = offlineState(offline, client, drive, item);
+    // Offline, a folder only looks open if there's something in it to open; a file, if it's kept
+    const unavailable =
+      noConnection && (item.isDir ? !((state.on || keptInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.ready);
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
-      offline: offlineState(offline, client, drive, item).ready,
-      onPress,
+      offline: state.ready,
+      unavailable,
+      onPress: unavailable && !selecting ? onUnavailable : onPress,
       onMenu: setMenu,
       onLongPress: toggleSelect,
       selected: selection.isSelected(item),
@@ -363,6 +374,15 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             </Pressable>
           </View>
 
+          {noConnection ? (
+            <View style={[styles.offlineBanner, { backgroundColor: colors.surfaceContainerHigh }]} accessibilityRole="alert">
+              <Icon name="cloud-off-outline" size={18} color={colors.onSurfaceVariant} />
+              <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1 }}>
+                {"Offline. Showing what's saved on this phone."}
+              </Text>
+            </View>
+          ) : null}
+
           {loading ? (
             <Spinner />
           ) : error && !entries ? (
@@ -467,6 +487,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 }
 
 const styles = StyleSheet.create({
+  offlineBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
   details: { paddingHorizontal: 24, paddingBottom: 12, marginBottom: 4, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   detailRow: { flexDirection: 'row', gap: 16 },
   detailLabel: { width: 112 },

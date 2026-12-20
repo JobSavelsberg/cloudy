@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
+import { rememberListing } from './data';
 import { EMPTY_INDEX, foldersHolding, offlineChanges, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
 import type { Client, Drive, Entry, Progress } from './types';
 
@@ -91,6 +92,12 @@ export function offlineState(state: OfflineIndex, client: Client, drive: Drive, 
   return { on: !!copy, own: !!copy?.own, via, ready: !!copy };
 }
 
+/** Whether anything in this folder, at any depth, is kept on the phone. */
+export function keptInside(state: OfflineIndex, client: Client, drive: Drive, path: string): boolean {
+  const prefix = path === '/' ? '/' : path + '/';
+  return Object.values(state.copies).some((c) => c.server === client.server && c.driveId === drive.id && c.path.startsWith(prefix));
+}
+
 /** The local copy's URI if it is this version of the file and still there. */
 export function offlineCopy(client: Client, drive: Drive, entry: Entry): string | null {
   const copy = index.copies[offlineKey(client.server, drive.id, entry)];
@@ -175,6 +182,7 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
 
   const walk = async (path: string) => {
     const entries = await client.list(drive, path);
+    rememberListing(client, drive, path, entries); // so the folder can be browsed offline
     for (const entry of entries) {
       if (!index.folders[folderKey]) return; // turned off meanwhile
       if (entry.isDir) {

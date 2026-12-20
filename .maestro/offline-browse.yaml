@@ -1,0 +1,26 @@
+appId: com.jobsavelsberg.cloudy
+name: Browse what's kept on the phone without a connection
+---
+- runFlow: subflows/demo-sign-in.yaml
+# Keep one file in a folder: the folder opens offline, showing what was saved
+- tapOn: "Documents"
+- tapOn: "More options for Notes.md"
+- tapOn: "Keep on this phone"
+- extendedWaitUntil:
+    visible:
+      id: offline-badge
+    timeout: 10000
+- back
+- tapOn: "Spaces and account"
+- tapOn: "Settings"
+- tapOn: "Pretend to be offline"
+- back
+- assertVisible: "Offline. Showing.*"
+# Nothing kept inside: greyed out, and it stays closed
+- tapOn: "Music"
+- assertVisible: "Budget 2027.xlsx"
+- assertNotVisible: "Stems"
+# Something kept inside: opens from what was saved
+- tapOn: "Documents"
+- assertVisible: "Notes.md"
+- assertVisible: "Offline. Showing.*"
