@@ -64,13 +64,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
   const offline = useOffline();
-  // Each listing brings the copies kept offline in it up to date; once per sign-in, all of them
+  // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {
-    if (entries) syncOffline(client, drive, path, entries);
-  }, [client, drive, path, entries]);
-  useEffect(() => {
+    if (!entries) return;
+    syncOffline(client, drive, path, entries);
     void syncAllOffline(client);
-  }, [client]);
+  }, [client, drive, path, entries]);
 
   const [grid, setGrid] = useState(preferGrid);
   const prefs = usePrefs();

@@ -245,20 +245,37 @@ export function syncOffline(client: Client, drive: Drive, path: string, entries:
 }
 
 let syncedFor: Client | null = null;
+let syncing = false;
 
 /**
- * Once per sign-in: brings every offline folder up to date, and checks that files made offline on
- * their own are still there by listing the folders they're in. Runs in the background; errors wait for the next time.
+ * Once per sign-in: brings every offline folder up to date, and checks that files kept on their own
+ * are still there by listing the folders they're in. Runs in the background. If anything failed (no
+ * connection, say), it runs again the next time it's called: on the next listing that loads.
  */
 export async function syncAllOffline(client: Client) {
-  if (syncedFor === client) return;
-  syncedFor = client;
-  for (const [key, folder] of Object.entries(index.folders)) {
-    if (folder.server === client.server) await syncFolder(client, key).catch(() => {});
+  if (syncedFor === client || syncing) return;
+  syncing = true;
+  let failed = false;
+  try {
+    for (const [key, folder] of Object.entries(index.folders)) {
+      if (folder.server === client.server)
+        await syncFolder(client, key).catch(() => {
+          failed = true;
+        });
+    }
+    await checkOwnCopies(client).catch(() => {
+      failed = true;
+    });
+    if (!failed) syncedFor = client;
+  } finally {
+    syncing = false;
   }
+}
+
+async function checkOwnCopies(client: Client) {
   const own = Object.values(index.copies).filter((c) => c.server === client.server && c.own && !c.folders.length);
   if (!own.length) return;
-  const drives = await client.drives().catch(() => [] as Drive[]);
+  const drives = await client.drives();
   const parents = new Map<string, { driveId: string; path: string }>();
   for (const c of own) {
     const path = c.path.slice(0, c.path.lastIndexOf('/')) || '/';
@@ -267,8 +284,7 @@ export async function syncAllOffline(client: Client) {
   for (const { driveId, path } of parents.values()) {
     const drive = drives.find((d) => d.id === driveId);
     if (!drive) continue;
-    const entries = await client.list(drive, path).catch(() => null);
-    if (entries) syncOffline(client, drive, path, entries);
+    syncOffline(client, drive, path, await client.list(drive, path));
   }
 }
 
