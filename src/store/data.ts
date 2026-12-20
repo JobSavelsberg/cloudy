@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+import { focusManager, QueryClient, QueryClientProvider, type QueryFilters, useQuery } from '@tanstack/react-query';
+import { createElement, type ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { createConnection } from './connection';
@@ -7,44 +8,56 @@ import { isNetworkError } from '@/shared/network';
 import type { Client, Drive, Entry } from '@/api/types';
 
 /**
- * Tiny stale-while-revalidate store for drives and folder listings: going back to a
- * folder shows it instantly while it refreshes in the background. Drives and listings are also
- * saved on the phone: they show at once after a restart, and without a connection.
+ * Spaces, folder listings and trash bins from the server, cached with TanStack Query: going back
+ * to a folder shows it at once while it refreshes. Spaces and listings are also saved on the
+ * phone, one small file each (store/saved.ts): they show at once after a restart, and without a
+ * connection.
  */
 
-type Snapshot = {
-  data?: unknown;
-  error: string | null;
-  busy: boolean;
-  pulled: boolean;
-};
-
-const EMPTY: Snapshot = { error: null, busy: false, pulled: false };
-const snapshots = new Map<string, Snapshot>();
-const subscribers = new Map<string, Set<() => void>>();
-const loaders = new Map<string, () => Promise<unknown>>();
-const sequence = new Map<string, number>();
-/** Keys whose data is saved on the phone. */
-const persistent = new Set<string>();
-
-const connection = createConnection(probe, refresh);
-AppState.addEventListener('change', (state) => {
-  if (state === 'active') connection.resumed();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Our own connection state decides what is offline (see connection.ts): fetch regardless,
+      // and don't retry a failed load, so going offline shows at once.
+      networkMode: 'always',
+      retry: false,
+      // Shown again within a few seconds (back and forth between folders): no reload
+      staleTime: 5_000,
+      gcTime: 30 * 60_000,
+    },
+  },
 });
 
-function onScreen(): string[] {
-  return [...subscribers].filter(([, set]) => set.size).map(([key]) => key);
+/**
+ * Loads again, first dropping loads that may be stuck on a dead connection: refetch on its own
+ * only drops them for queries that already have data, and never on reconnect.
+ */
+async function restart(filters: QueryFilters) {
+  await queryClient.cancelQueries(filters);
+  await queryClient.refetchQueries(filters);
 }
 
-/** Tries the connection: loads again the last thing put on screen. */
+/** Loads the last thing put on screen again, to find out whether the server answers. */
 function probe() {
-  const key = onScreen().pop();
-  if (key) fetchKey(key, false);
+  const last = queryClient.getQueryCache().findAll({ type: 'active' }).at(-1);
+  if (last) restart({ queryKey: last.queryKey, exact: true });
 }
 
-/** Loads again everything on screen, apart from `except`. */
-function refresh(except?: string) {
-  for (const key of onScreen()) if (key !== except) fetchKey(key, false);
+const connection = createConnection(probe);
+
+// Back online: reload what is on screen, apart from what just answered. (Not TanStack's
+// onlineManager: it reloads nothing with networkMode 'always', and waits behind stuck loads.)
+connection.subscribe(() => {
+  if (!connection.offline) restart({ type: 'active', stale: true });
+});
+// Back to the app: reload what is on screen (and so find out whether the server answers)
+focusManager.setEventListener((handleFocus) => {
+  const sub = AppState.addEventListener('change', (state) => handleFocus(state === 'active'));
+  return () => sub.remove();
+});
+
+export function DataProvider({ children }: { children: ReactNode }) {
+  return createElement(QueryClientProvider, { client: queryClient }, children);
 }
 
 /** No connection to the server: screens show what was saved on the phone. */
@@ -52,73 +65,55 @@ export function useNoConnection(): boolean {
   return useSyncExternalStore(connection.subscribe, () => connection.offline);
 }
 
-function patch(key: string, p: Partial<Snapshot>) {
-  snapshots.set(key, { ...(snapshots.get(key) ?? EMPTY), ...p });
-  subscribers.get(key)?.forEach((fn) => fn());
-}
+type Key = readonly string[];
+const drivesKey = (client: Client): Key => ['drives', client.server];
+const trashKey = (client: Client, driveId: string): Key => ['trash', client.server, driveId];
+const listKey = (client: Client, driveId: string, path: string): Key => ['list', client.server, driveId, path];
+/** The name a key is saved under on the phone (the same as before TanStack Query). */
+const savedKey = (key: Key) => key.join('|');
 
-function fetchKey(key: string, pulled: boolean) {
-  const load = loaders.get(key);
-  if (!load) return;
-  const id = (sequence.get(key) ?? 0) + 1;
-  sequence.set(key, id);
-  patch(key, { busy: true, pulled });
+/** Runs a load, telling the connection state how it went. */
+async function tracked<T>(load: () => Promise<T>): Promise<T> {
   const n = connection.begin();
-  load().then(
-    (data) => {
-      // Only skip reloading this one if this answer is its latest
-      connection.answered(n, sequence.get(key) === id ? key : undefined);
-      if (sequence.get(key) !== id) return;
-      if (persistent.has(key)) saveData(key, data);
-      patch(key, { data, error: null, busy: false, pulled: false });
-    },
-    (e) => {
-      // Even from a load that was replaced since: it says something about the connection
-      const network = isNetworkError(e);
-      if (network) connection.failed(n);
-      if (sequence.get(key) !== id) return;
-      // Offline with something to show: keep showing it (the banner says why)
-      if (network && snapshots.get(key)?.data !== undefined) patch(key, { busy: false, pulled: false });
-      else patch(key, { error: network ? `You're offline, and this wasn't saved on the phone` : errorMessage(e), busy: false, pulled: false });
-    },
-  );
+  try {
+    const data = await load();
+    connection.answered(n);
+    return data;
+  } catch (e) {
+    if (isNetworkError(e)) connection.failed(n);
+    throw e;
+  }
 }
-
-const drivesKey = (client: Client) => `drives|${client.server}`;
-const trashKey = (client: Client, driveId: string) => `trash|${client.server}|${driveId}`;
-const listKey = (client: Client, driveId: string, path: string) => `list|${client.server}|${driveId}|${path}`;
 
 /** Reload a folder on any screen that shows it (after upload, rename, delete, ...). */
 export function notifyChanged(client: Client, drive: Drive, path: string) {
-  const key = listKey(client, drive.id, path);
-  if (subscribers.get(key)?.size) fetchKey(key, false);
-  else snapshots.delete(key);
+  queryClient.invalidateQueries({ queryKey: listKey(client, drive.id, path), exact: true });
 }
 
-/** Reloads everything on screen, e.g. when the connection comes back. */
+/** Reloads everything on screen. */
 export function reloadAll() {
-  refresh();
+  queryClient.refetchQueries({ type: 'active' });
 }
 
 /** Saves a listing fetched outside a screen (syncing an offline folder), so it can be browsed offline. */
 export function rememberListing(client: Client, drive: Drive, path: string, entries: Entry[]) {
   const key = listKey(client, drive.id, path);
-  saveData(key, entries);
-  if (snapshots.has(key)) patch(key, { data: entries });
+  saveData(savedKey(key), entries);
+  if (queryClient.getQueryData(key) !== undefined) queryClient.setQueryData(key, entries);
 }
 
 /** Whether this folder can be shown without a connection. */
 export function hasSavedListing(client: Client, drive: Drive, path: string): boolean {
   const key = listKey(client, drive.id, path);
-  return snapshots.get(key)?.data !== undefined || hasData(key);
+  return queryClient.getQueryData(key) !== undefined || hasData(savedKey(key));
 }
 
 export function cachedDrives(client: Client): Drive[] | undefined {
-  return snapshots.get(drivesKey(client))?.data as Drive[] | undefined;
+  return queryClient.getQueryData(drivesKey(client));
 }
 
 export function clearCaches() {
-  snapshots.clear();
+  queryClient.clear();
 }
 
 export function errorMessage(e: unknown): string {
@@ -137,49 +132,42 @@ export type Loadable<T> = {
   reload: () => void;
 };
 
-function useLoadable<T>(key: string | null, load: () => Promise<T>, persist = false): Loadable<T> {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (!key) return () => {};
-      let set = subscribers.get(key);
-      if (!set) subscribers.set(key, (set = new Set()));
-      set.add(onChange);
-      return () => {
-        set.delete(onChange);
-      };
+function useLoadable<T>(key: Key | null, load: () => Promise<T>, persist = false): Loadable<T> {
+  const query = useQuery({
+    queryKey: key ?? ['none'],
+    enabled: key !== null,
+    queryFn: async () => {
+      const data = await tracked(load);
+      if (persist && key) saveData(savedKey(key), data);
+      return data;
     },
-    [key],
-  );
-  const snap = useSyncExternalStore(subscribe, () => (key ? (snapshots.get(key) ?? EMPTY) : EMPTY));
-
-  const start = useEffectEvent((k: string) => {
-    loaders.set(k, load);
-    if (persist) {
-      persistent.add(k);
-      // First visit since the app started: show what was saved while the server answers
-      if (snapshots.get(k)?.data === undefined) {
-        const saved = loadData<T>(k);
-        if (saved !== undefined) patch(k, { data: saved });
-      }
-    }
-    fetchKey(k, false);
+    // First visit since the app started: show what was saved while the server answers
+    initialData: persist && key ? () => loadData<T>(savedKey(key)) : undefined,
+    initialDataUpdatedAt: 0,
   });
-  useEffect(() => {
-    if (key) start(key);
-  }, [key]);
+  const { refetch } = query;
+  const [pulled, setPulled] = useState(false);
 
   const refresh = useCallback(() => {
-    if (key) fetchKey(key, true);
-  }, [key]);
+    setPulled(true);
+    refetch().finally(() => setPulled(false));
+  }, [refetch]);
   const reload = useCallback(() => {
-    if (key) fetchKey(key, false);
-  }, [key]);
+    refetch();
+  }, [refetch]);
 
+  const network = query.error !== null && isNetworkError(query.error);
   return {
-    data: snap.data as T | undefined,
-    error: snap.error,
-    loading: snap.data === undefined && !snap.error,
-    refreshing: snap.pulled,
+    data: query.data,
+    // Offline with something to show: keep showing it (the banner says why)
+    error:
+      query.error === null || (network && query.data !== undefined)
+        ? null
+        : network
+          ? `You're offline, and this wasn't saved on the phone`
+          : errorMessage(query.error),
+    loading: query.data === undefined && query.error === null,
+    refreshing: pulled,
     refresh,
     reload,
   };

@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",
