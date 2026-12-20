@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # to find the UI test run of this commit
 
 jobs:
   version:
@@ -50,13 +51,48 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
-  # No release without passing UI tests
+  # No release without passing UI tests. They already run after each merge to main (e2e.yml):
+  # if that run passed for this very commit, build on it; if it's still going, wait for it.
+  # Otherwise (it failed, or a docs-only merge skipped it) run them here.
+  tested:
+    name: UI tests on main
+    runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.check.outputs.passed }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ID=$(gh run list --workflow e2e.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$ID" ]; then
+            RESULT="no run for this commit"
+          else
+            if [ "$(gh run view "$ID" --json status --jq .status)" != completed ]; then
+              echo "Waiting for run $ID"
+              gh run watch "$ID" --interval 30 > /dev/null || true
+            fi
+            RESULT=$(gh run view "$ID" --json conclusion --jq .conclusion)
+          fi
+          if [ "$RESULT" = success ]; then
+            echo "UI tests passed on main for this commit: not run again." >> "$GITHUB_STEP_SUMMARY"
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "UI tests on main: $RESULT. Running them here." >> "$GITHUB_STEP_SUMMARY"
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    needs: tested
+    if: needs.tested.outputs.passed != 'true'
     uses: ./.github/workflows/e2e.yml
 
   apk:
     name: APK v${{ needs.version.outputs.version }}
-    needs: [version, e2e]
+    needs: [version, tested, e2e]
+    # Runs when the tests passed on main or here; e2e is skipped in the first case, hence always()
+    if: always() && needs.version.result == 'success' && (needs.tested.outputs.passed == 'true' || needs.e2e.result == 'success')
     runs-on: ubuntu-latest
     env:
       # Optional repository secrets. Without them the APK is signed with a throwaway

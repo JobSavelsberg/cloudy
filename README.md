@@ -124,7 +124,8 @@ desktop client for now.
 
 In GitHub: **Actions → Release → Run workflow**, and pick `minor` (or `patch`, `major`). Or
 from a terminal: `gh workflow run release.yml -f bump=minor`. It takes the last `v*` tag, bumps
-it, runs the UI tests, builds and signs the APK, and creates a **draft** release with the APK and
+it, makes sure the UI tests passed for that commit (reusing the run after the merge to main, or
+running them), builds and signs the APK, and creates a **draft** release with the APK and
 notes grouped by PR label. Open the draft (linked on the run's summary page), check the notes
 and click **Publish release**: that creates the tag. (The workflow can't create the tag itself:
 GitHub doesn't let the Actions token create tags that bring in workflow file changes.)
