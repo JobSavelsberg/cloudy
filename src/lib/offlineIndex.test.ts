@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { offlineChanges, offlineKey, type OfflineIndex } from './offlineIndex';
+import { offlineChanges, offlineKey, type OfflineIndex, storageName } from './offlineIndex';
 import type { Entry } from './types';
 
 const entry = (name: string, etag: string, fileId = `id-${name}`, isDir = false): Entry =>
@@ -15,6 +15,17 @@ describe('offlineKey', () => {
   test('uses the file id, and the path when there is none', () => {
     assert.equal(offlineKey('s', 'd', { fileId: 'f1', path: '/a' }), 's|d|f1');
     assert.equal(offlineKey('s', 'd', { fileId: '', path: '/a' }), 's|d|/a');
+  });
+});
+
+describe('storageName', () => {
+  test('is different for files whose keys only differ at the end', () => {
+    // Real keys: a server address, then a long space id, then the file id
+    const space = 'https://cloud.example.com|22feeafa-9669-43c4-afe6-2cdf33f88926$f0f46f59-4778-44fb-a77a-e8d73bbee86c';
+    const a = storageName(`${space}|${space.slice(26)}!bb2b55e1-eba1-4dcd-9f66-808778710b9d`);
+    const b = storageName(`${space}|${space.slice(26)}!53785cf6-2443-4521-9514-9367ba530edc`);
+    assert.notEqual(a, b);
+    assert.match(a, /^[0-9a-f]{16}$/);
   });
 });
 

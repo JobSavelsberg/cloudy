@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { offlineChanges, type OfflineIndex, offlineKey, type OfflineRecord } from './offlineIndex';
+import { offlineChanges, type OfflineIndex, offlineKey, type OfflineRecord, storageName } from './offlineIndex';
 import type { Client, Drive, Entry, Progress } from './types';
 
 /**
@@ -38,7 +38,13 @@ function safe(s: string): string {
 }
 
 /** The folder holding one file's copy; each version goes in its own subfolder. */
-const folderFor = (key: string) => new Directory(root, safe(key));
+const folderFor = (key: string) => new Directory(root, storageName(key));
+
+// Folders in storage that no kept file owns (left behind by an older version, or a crash): deleted at start
+try {
+  const owned = new Set(Object.keys(index).map(storageName));
+  if (root.exists) for (const item of root.list()) if (item instanceof Directory && !owned.has(item.name.replace(/\/+$/, ''))) item.delete();
+} catch {}
 
 /** All offline records, re-rendering when one is added, updated or removed. */
 export function useOffline(): OfflineIndex {
@@ -100,6 +106,11 @@ export function dropOffline(client: Client, drive: Drive, entry: Entry) {
  */
 export function syncOffline(client: Client, drive: Drive, entries: Entry[]) {
   const { stale, moved } = offlineChanges(index, client.server, drive.id, entries);
+  // Same version, but the copy is gone from storage: fetch it again (the demo never writes real files)
+  if (!client.isDemo) for (const entry of entries) {
+    const record = offlineRecord(index, client, drive, entry);
+    if (record && record.etag === entry.etag && !new File(record.uri).exists && !stale.includes(entry)) stale.push(entry);
+  }
   if (moved.length) {
     const next = { ...index };
     for (const { key, entry } of moved) next[key] = { ...next[key], path: entry.path, name: entry.name };
