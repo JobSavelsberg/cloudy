@@ -114,7 +114,7 @@ export function Thumb({
           accessibilityLabel="Kept on this phone"
           testID="offline-badge"
         >
-          <Icon name="download-circle" size={badge} color={colors.primary} />
+          <Icon name="download-circle" size={badge} color={colors.onSurfaceVariant} />
         </View>
       ) : null}
     </View>
