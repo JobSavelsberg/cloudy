@@ -18,8 +18,9 @@ Unofficial Android client for OpenCloud. See README.md for features and layout.
 
 ## Workflow
 
-- Planned work lives in GitHub issues, labelled `feat`, `fix` or `chore` like the commit types;
-  lower numbers first unless a milestone says otherwise. There is no TODO file.
+- Planned work lives in GitHub issues, labelled `feat`, `fix` or `chore` like the commit types,
+  plus `priority: high|medium|low` and an `area: …` label. Work on the current milestone first,
+  then highest priority. Give new issues a type, a priority and an area. There is no TODO file.
 - Work on a branch and open a pull request; don't push to `main`. Branch names: `feat/…`,
   `fix/…`, `chore/…`.
 - Commits and PR titles use Conventional Commits with three types: `feat:` (user-facing

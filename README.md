@@ -122,10 +122,12 @@ desktop client for now.
 
 ## Releasing
 
-In GitHub: **Actions → Release → Run workflow**, and pick `minor` (or `patch`, `major`). It
-takes the last `v*` tag, bumps it, builds and signs the APK, and publishes a GitHub Release
-with that tag and notes grouped by PR label. Or from a terminal:
-`gh workflow run release.yml -f bump=minor`.
+In GitHub: **Actions → Release → Run workflow**, and pick `minor` (or `patch`, `major`). Or
+from a terminal: `gh workflow run release.yml -f bump=minor`. It takes the last `v*` tag, bumps
+it, runs the UI tests, builds and signs the APK, and creates a **draft** release with the APK and
+notes grouped by PR label. Open the draft (linked on the run's summary page), check the notes
+and click **Publish release**: that creates the tag. (The workflow can't create the tag itself:
+GitHub doesn't let the Actions token create tags that bring in workflow file changes.)
 
 The version only goes into the build (`versionCode` is derived from it: 0.4.0 → 400), so the
 version in `app.json` stays `0.0.0` and there are no version-bump commits.
