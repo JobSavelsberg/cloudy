@@ -39,7 +39,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const share = (entry: Entry) => withProgress(entry, (p) => shareEntry(client, drive, entry, p));
   const save = (entry: Entry) => withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p)));
 
-  /** Turns "Keep on this phone" on (downloading, with a ring) or off (deleting the phone's copy). */
+  /** Turns "Keep on this phone" on (downloading, with a ring; for a folder, everything in it) or off (deleting the phone's copies). */
   const setOffline = (entry: Entry, on: boolean) => {
     if (!on) return dropOffline(client, drive, entry);
     withProgress(entry, async (p) => {

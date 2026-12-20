@@ -1,17 +1,35 @@
 appId: com.jobsavelsberg.cloudy
-name: Keep a file on this phone, then turn it off
+name: Keep a file and a folder on this phone, then turn them off
 ---
 - runFlow: subflows/demo-sign-in.yaml
 - assertNotVisible:
     id: offline-badge
 - tapOn: "More options for README.txt"
 - tapOn: "Keep on this phone"
-# The pin badge appears once the download is done
+# The badge appears once the download is done
 - extendedWaitUntil:
     visible:
       id: offline-badge
     timeout: 10000
 - tapOn: "More options for README.txt"
+- tapOn: "Keep on this phone"
+- assertNotVisible:
+    id: offline-badge
+# A folder: everything in it is kept, and the files inside say why
+- tapOn: "More options for Documents"
+- tapOn: "Keep on this phone"
+- extendedWaitUntil:
+    visible:
+      id: offline-badge
+    timeout: 20000
+- tapOn: "Documents"
+- tapOn: "More options for Notes.md"
+- assertVisible: "Kept with the folder .Documents."
+- tapOn: "Keep on this phone" # kept by the folder, so this only explains
+- assertVisible:
+    id: offline-badge
+- back
+- tapOn: "More options for Documents"
 - tapOn: "Keep on this phone"
 - assertNotVisible:
     id: offline-badge
