@@ -67,8 +67,22 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      - run: npm ci
+      # The native side (node_modules, the generated android/ project and their build outputs)
+      # only changes with dependencies, app config or images. Cached as a whole, so with only
+      # JS changes Gradle finds the native parts up to date and just bundles the JS again.
+      # The archive keeps file times, so the C++ builds (ninja) see nothing changed either.
+      - name: Restore the native build
+        id: native
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            android
+          key: native-x86_64-${{ hashFiles('package-lock.json', 'app.json', 'plugins/**', 'assets/**') }}
+      - if: steps.native.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Generate native Android project
+        if: steps.native.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform android --no-install
       - name: Build release APK for the emulator
         working-directory: android
@@ -86,6 +100,28 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # A booted emulator snapshot, so later runs start in seconds instead of a cold boot
+      - name: Restore the emulator snapshot
+        id: avd
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-35-x86_64-google_apis-4096M
+      - name: Create the emulator snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Snapshot saved"
+
       - name: Run UI tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -93,6 +129,8 @@ jobs:
           arch: x86_64
           target: google_apis
           ram-size: 4096M
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           # One line: the action runs each script line as its own shell command.
           script: .github/scripts/e2e.sh
