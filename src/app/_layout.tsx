@@ -9,6 +9,7 @@ import { sharedFiles } from '@/files/incoming';
 import { AuthProvider, useAuth } from '@/session/auth';
 import { setPendingShare } from '@/files/share';
 import { UploadsProvider } from '@/files/uploads';
+import { DataProvider } from '@/store/data';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -20,11 +21,13 @@ LogBox.ignoreLogs(['Linking found multiple possible URI schemes']);
 export default function RootLayout() {
   return (
     <ShareIntentProvider options={{ resetOnBackground: false }}>
-      <AuthProvider>
-        <UploadsProvider>
-          <Root />
-        </UploadsProvider>
-      </AuthProvider>
+      <DataProvider>
+        <AuthProvider>
+          <UploadsProvider>
+            <Root />
+          </UploadsProvider>
+        </AuthProvider>
+      </DataProvider>
     </ShareIntentProvider>
   );
 }

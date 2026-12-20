@@ -6,15 +6,10 @@ import { createConnection } from './connection';
 
 function setup() {
   let probes = 0;
-  const refreshes: (string | undefined)[] = [];
-  const connection = createConnection(
-    () => probes++,
-    (except) => refreshes.push(except),
-    5_000,
-  );
+  const connection = createConnection(() => probes++, 5_000);
   let changes = 0;
   connection.subscribe(() => changes++);
-  return { connection, refreshes, probes: () => probes, changes: () => changes };
+  return { connection, probes: () => probes, changes: () => changes };
 }
 
 beforeEach(() => mock.timers.enable({ apis: ['setInterval'] }));
@@ -55,15 +50,14 @@ test('probes every 5 seconds while offline', () => {
   assert.equal(probes(), 3);
 });
 
-test('an answer puts the app back online and refreshes the other screens', () => {
-  const { connection, refreshes, probes, changes } = setup();
+test('an answer puts the app back online and stops probing', () => {
+  const { connection, probes, changes } = setup();
   connection.failed(connection.begin());
-  connection.answered(connection.begin(), 'list|a');
+  connection.answered(connection.begin());
   assert.equal(connection.offline, false);
   assert.equal(changes(), 2);
-  assert.deepEqual(refreshes, ['list|a']);
   mock.timers.tick(60_000);
-  assert.equal(probes(), 0, 'no more probing');
+  assert.equal(probes(), 0);
 });
 
 test('a load stuck on the dead connection failing later does not put the app offline again', () => {
@@ -86,26 +80,13 @@ test('a load started after the last answer can put the app offline again', () =>
 });
 
 test('answers while online change nothing', () => {
-  const { connection, refreshes, changes } = setup();
-  connection.answered(connection.begin(), 'list|a');
+  const { connection, changes } = setup();
+  connection.answered(connection.begin());
   assert.equal(changes(), 0);
-  assert.deepEqual(refreshes, []);
-});
-
-test('coming back to the app probes at once, only while offline', () => {
-  const { connection, probes } = setup();
-  connection.resumed();
-  assert.equal(probes(), 0);
-  connection.failed(connection.begin());
-  connection.resumed();
-  assert.equal(probes(), 1);
 });
 
 test('unsubscribed listeners are not called', () => {
-  const connection = createConnection(
-    () => {},
-    () => {},
-  );
+  const connection = createConnection(() => {});
   let calls = 0;
   const stop = connection.subscribe(() => calls++);
   stop();
