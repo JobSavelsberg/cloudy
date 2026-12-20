@@ -16,7 +16,12 @@ permissions:
   contents: write
 
 jobs:
+  # No release without passing UI tests
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
   apk:
+    needs: e2e
     runs-on: ubuntu-latest
     env:
       # Optional repository secrets. Without them the APK is signed with a throwaway
