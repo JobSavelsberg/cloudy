@@ -24,6 +24,21 @@ export function offlineKey(server: string, driveId: string, entry: Pick<Entry, '
   return `${server}|${driveId}|${entry.fileId || entry.path}`;
 }
 
+/**
+ * The folder name in app storage for one kept file: a hash of its key (FNV-1a, two 32-bit halves).
+ * Keys hold the server address and long ids, so a shortened key would be the same for every file in a space.
+ */
+export function storageName(key: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x811c9dc5) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
 /** What a folder listing says about the offline copies of the files in it. */
 export function offlineChanges(index: OfflineIndex, server: string, driveId: string, entries: Entry[]) {
   const stale: Entry[] = [];
