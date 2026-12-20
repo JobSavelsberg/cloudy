@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
-import { fileIcon, formatDateTime, formatSize } from '@/lib/format';
-import { parentPath } from '@/lib/paths';
-import type { OfflineState } from '@/lib/offline';
-import type { Drive, Entry } from '@/lib/types';
-import { folderLabel } from '@/lib/actions';
-import { usePrefs } from '@/lib/prefs';
+import { fileIcon, formatDateTime, formatSize } from '@/shared/format';
+import { parentPath } from '@/shared/paths';
+import type { OfflineState } from '@/offline/offline';
+import type { Drive, Entry } from '@/api/types';
+import { folderLabel } from '@/files/actions';
+import { usePrefs } from '@/files/prefs';
 import { Sheet, SheetDivider, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';

@@ -1,9 +1,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { rememberListing } from './data';
+import { rememberListing } from '@/store/data';
 import { EMPTY_INDEX, foldersHolding, offlineChanges, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
-import type { Client, Drive, Entry, Progress } from './types';
+import type { Client, Drive, Entry, Progress } from '@/api/types';
 
 /**
  * Files and folders kept on the phone with "Keep on this phone". Unlike the download cache, which

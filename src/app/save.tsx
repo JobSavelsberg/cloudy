@@ -4,12 +4,12 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
-import { useClient } from '@/lib/auth';
-import { useDrives } from '@/lib/data';
-import { fileIcon, formatSize } from '@/lib/format';
-import { baseName } from '@/lib/paths';
-import { setPendingShare, usePendingShare } from '@/lib/share';
-import { useUploads } from '@/lib/uploads';
+import { useClient } from '@/session/auth';
+import { useDrives } from '@/store/data';
+import { fileIcon, formatSize } from '@/shared/format';
+import { baseName } from '@/shared/paths';
+import { setPendingShare, usePendingShare } from '@/files/share';
+import { useUploads } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
 import { Button } from '@/ui/buttons';
 import { Icon, Text } from '@/ui/Text';

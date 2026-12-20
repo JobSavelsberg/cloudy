@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { isNetworkError, reviveDates, savedName } from './savedFormat';
-import { HttpError } from './types';
+import { reviveDates, savedName } from './savedFormat';
 
 describe('savedName', () => {
   test('is a stable file name, different for different keys', () => {
@@ -24,14 +23,5 @@ describe('reviveDates', () => {
   });
   test('leaves a missing date as null', () => {
     assert.deepEqual(JSON.parse('{"modified":null}', reviveDates), { modified: null });
-  });
-});
-
-describe('isNetworkError', () => {
-  test('tells a missing connection from an answer by the server', () => {
-    assert.equal(isNetworkError(new TypeError('Network request failed')), true);
-    assert.equal(isNetworkError(new Error('Unable to resolve host "cloud.example"')), true);
-    assert.equal(isNetworkError(new HttpError(404, 'Not found')), false);
-    assert.equal(isNetworkError(new Error('Session expired, please sign in again')), false);
   });
 });

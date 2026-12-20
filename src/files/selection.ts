@@ -1,5 +1,5 @@
-import { formatSize } from './format';
-import type { Entry } from './types';
+import { formatSize } from '@/shared/format';
+import type { Entry } from '@/api/types';
 
 /** "3 files, 1 folder · 51 MB", for the bar above a selection. */
 export function selectionSummary(items: Entry[]): string {

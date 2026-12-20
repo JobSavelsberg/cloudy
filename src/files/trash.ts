@@ -1,5 +1,5 @@
-import { joinPath, parentPath, uniqueName } from './paths';
-import { type Client, type Drive, HttpError, type TrashItem } from './types';
+import { joinPath, parentPath, uniqueName } from '@/shared/paths';
+import { type Client, type Drive, HttpError, type TrashItem } from '@/api/types';
 
 /**
  * Puts a trashed item back where it was. Recreates its folder if that was deleted too,

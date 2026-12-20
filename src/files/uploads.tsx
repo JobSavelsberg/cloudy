@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
-import { errorMessage, notifyChanged } from './data';
-import { uniqueName } from './paths';
-import { type Client, type Drive, HttpError, type LocalFile } from './types';
+import { errorMessage, notifyChanged } from '@/store/data';
+import { uniqueName } from '@/shared/paths';
+import { type Client, type Drive, HttpError, type LocalFile } from '@/api/types';
 
 export type UploadItem = {
   id: number;

@@ -61,7 +61,7 @@ so **no server changes are needed**.
 - If the official OpenCloud app is installed too, Android asks which app should finish the
   login. Pick Cloudy (or uninstall the official app).
 - With an **external IdP** (Keycloak, Authentik, …), add a public client with PKCE for
-  that redirect URI, or register your own and change `src/lib/config.ts` (and `scheme`
+  that redirect URI, or register your own and change `src/shared/config.ts` (and `scheme`
   in `app.json` if the redirect scheme changes).
 
 ## Development
@@ -89,19 +89,20 @@ src/
                 save (share target), trash, settings
   components/   app-specific UI: the folder view, file rows/tiles, folder picker,
                 move/copy dialog, upload progress bar
-  lib/
-    auth.tsx      OIDC sign-in, token storage and refresh
-    opencloud.ts  OpenCloud API: Graph (spaces) + WebDAV (files)
-    webdav.ts     PROPFIND / REPORT parsing
-    demo.ts       in-memory fake server for "demo"
-    data.ts       cached loading of spaces, folder listings and trash bins
-    search.ts     debounced search hook
-    prefs.ts      saved settings; arrange.ts sorts and filters a listing
-    trash.ts      restoring from the trash bin
-    uploads.tsx   upload queue
-    *.test.ts     unit tests (node --test)
+  session/      sign-in: OIDC, token storage and refresh, the server address
+  files/        file actions, sorting and filtering, selection, search, uploads,
+                trash, settings, sharing into the app
+  offline/      files and folders kept on the phone
+  store/        cached spaces, listings and trash (saved on the phone), and
+                whether the server can be reached
+  api/          the `Client` interface: OpenCloud (Graph + WebDAV) and the demo server
+  shared/       small helpers: formatting, paths, storage, network, config
   ui/           small Material 3 component kit and theme (dynamic colours)
 ```
+
+The folders are layers, listed from top to bottom: each may only import from the ones below it,
+and `ui` only from `shared`. `npm run check` enforces this (`eslint.config.js`), along with no
+circular imports. Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test.
 
 ### API used
 

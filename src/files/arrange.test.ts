@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { arrange, type Arrangement } from './arrange';
-import type { Entry } from './types';
+import type { Entry } from '@/api/types';
 
 const entry = (name: string, isDir: boolean, size: number, day: number, mime = 'application/octet-stream'): Entry =>
   ({ name, path: `/${name}`, isDir, size, modified: new Date(2026, 0, day), mime: isDir ? 'inode/directory' : mime }) as Entry;

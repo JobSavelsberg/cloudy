@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Folder } from '@/components/Folder';
-import { useAuth, useClient } from '@/lib/auth';
-import { useDrives } from '@/lib/data';
-import { driveIcon, formatSize } from '@/lib/format';
-import { usePendingShare } from '@/lib/share';
-import type { Drive } from '@/lib/types';
+import { useAuth, useClient } from '@/session/auth';
+import { useDrives } from '@/store/data';
+import { driveIcon, formatSize } from '@/shared/format';
+import { usePendingShare } from '@/files/share';
+import type { Drive } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { Avatar, EmptyState, Spinner } from '@/ui/misc';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';

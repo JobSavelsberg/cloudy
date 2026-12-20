@@ -1,4 +1,4 @@
-import { DEMO_SERVER } from './config';
+import { DEMO_SERVER } from '@/shared/config';
 
 /**
  * Accepts "cloud.example.com", "https://cloud.example.com/" or a pasted link into the

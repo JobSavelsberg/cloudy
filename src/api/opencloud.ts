@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { encodePath, joinPath, parentPath } from './paths';
+import { encodePath, joinPath, parentPath } from '@/shared/paths';
 import {
   type Client,
   type Drive,
@@ -13,7 +13,7 @@ import {
   type TrashItem,
   type User,
 } from './types';
-import { withTimeout } from './timeout';
+import { withTimeout } from '@/shared/network';
 import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {

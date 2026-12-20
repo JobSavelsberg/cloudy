@@ -3,10 +3,10 @@ import { Directory, File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { DemoNoop } from './demo';
-import { offlineCopy } from './offline';
+import { DemoNoop } from '@/api/demo';
+import { offlineCopy } from '@/offline/offline';
 import { getPrefs, setPref } from './prefs';
-import type { Client, Drive, Entry, LocalFile, Progress } from './types';
+import type { Client, Drive, Entry, LocalFile, Progress } from '@/api/types';
 
 function reportError(title: string, e: unknown) {
   if (e instanceof DemoNoop) return;

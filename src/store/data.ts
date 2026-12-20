@@ -3,8 +3,8 @@ import { AppState } from 'react-native';
 
 import { createConnection } from './connection';
 import { hasData, loadData, saveData } from './saved';
-import { isNetworkError } from './savedFormat';
-import type { Client, Drive, Entry } from './types';
+import { isNetworkError } from '@/shared/network';
+import type { Client, Drive, Entry } from '@/api/types';
 
 /**
  * Tiny stale-while-revalidate store for drives and folder listings: going back to a

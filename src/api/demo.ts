@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 
-import { DEMO_SERVER } from './config';
-import { baseName, joinPath, parentPath } from './paths';
+import { DEMO_SERVER } from '@/shared/config';
+import { baseName, joinPath, parentPath } from '@/shared/paths';
 import { type Client, type Drive, type Entry, HttpError, type ImageSource, type LocalFile, type Progress, type SearchResult, type TrashItem, type User } from './types';
 import { sortEntries } from './webdav';
 

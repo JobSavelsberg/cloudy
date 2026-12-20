@@ -2,8 +2,12 @@
 
 Unofficial Android client for OpenCloud. See README.md for features and layout.
 
-- Screens live in `src/app/`, API and state in `src/lib/`, generic UI in `src/ui/`.
-- All server access goes through the `Client` interface (`src/lib/types.ts`). Keep
+- Screens live in `src/app/`, generic UI in `src/ui/`. The rest is in layers, lowest first:
+  `shared` → `api` → `store` → `offline` → `files` → `session` → `components` → `app`. A
+  layer only imports from lower ones, `ui` only from `shared`, and nothing imports in a circle;
+  lint enforces both (`eslint.config.js`). If code needs something from a higher layer, move
+  that piece down or pass it in, rather than loosening the rule. No index/barrel files.
+- All server access goes through the `Client` interface (`src/api/types.ts`). Keep
   `DemoClient` in sync when adding methods, so `demo` sign-in keeps working.
 - Colours come from `useColors()` (`src/ui/theme.ts`). On Android these are
   `PlatformColor`s, so never do string/alpha maths on them.
@@ -79,7 +83,7 @@ REPORT /dav/spaces   Content-Type: application/xml
 Response is 207 Multi-Status with the same structure as a PROPFIND listing. Each `d:href` is
 `/dav/spaces/{driveId}/path/to/file` — the driveId segment matches `Drive.id` from the Graph API.
 Full-text search (content:) works because the server runs Apache Tika for extraction.
-See `src/lib/webdav.ts` (`searchBody`, `parseSearchResults`) and `src/lib/types.ts` (`SearchResult`).
+See `src/api/webdav.ts` (`searchBody`, `parseSearchResults`) and `src/api/types.ts` (`SearchResult`).
 
 ## React Compiler setState rule
 
