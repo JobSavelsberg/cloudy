@@ -16,8 +16,7 @@ and edit your files, and keep the ones you need on your phone.
 [<img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JobSavelsberg/cloudy)
 [<img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="54">](https://github.com/JobSavelsberg/cloudy/releases/latest)
 
-Or download the APK from [Releases](https://github.com/JobSavelsberg/cloudy/releases); updates install
-over it and keep you signed in.
+Updates install over the previous version and keep you signed in.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
