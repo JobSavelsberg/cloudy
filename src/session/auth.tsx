@@ -9,6 +9,8 @@ import { clearSaved } from '@/store/saved';
 import { DemoClient } from '@/api/demo';
 import { OpenCloudClient, type TokenSource } from '@/api/opencloud';
 import { normalizeServer } from './server';
+import { NotOpenCloudError, SIGN_IN_NOT_FINISHED, signInError } from './signInError';
+import { withTimeout } from '@/shared/network';
 import { getItem, setItem } from '@/shared/storage';
 import type { Client, User } from '@/api/types';
 
@@ -56,11 +58,21 @@ function fromTokenResponse(server: string, t: AuthSession.TokenResponse, previou
   };
 }
 
+/** Like reads from the server (see opencloud.ts): a dead connection can otherwise hang for ever. */
+const SIGN_IN_TIMEOUT = 12_000;
+
 const discoveries = new Map<string, Promise<AuthSession.DiscoveryDocument>>();
+/**
+ * The server's OpenID configuration: where to sign in and get tokens. Kept per server, but a
+ * failed (or timed-out) request is dropped, so the next try asks again instead of waiting on it.
+ */
 function discover(server: string) {
   let d = discoveries.get(server);
   if (!d) {
-    d = AuthSession.fetchDiscoveryAsync(server);
+    d = withTimeout(() => AuthSession.fetchDiscoveryAsync(server), SIGN_IN_TIMEOUT).then((doc) => {
+      if (!doc.authorizationEndpoint || !doc.tokenEndpoint) throw new NotOpenCloudError();
+      return doc;
+    });
     d.catch(() => discoveries.delete(server));
     discoveries.set(server, d);
   }
@@ -78,6 +90,16 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Stops waiting for a sign-in (the Cancel button): closes the browser if it is open. A sign-in
+ * that still completes after this signs in anyway.
+ */
+export function cancelSignIn() {
+  Promise.resolve()
+    .then(() => WebBrowser.dismissBrowser())
+    .catch(() => {});
+}
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
@@ -186,8 +208,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let discovery: AuthSession.DiscoveryDocument;
       try {
         discovery = await discover(server);
-      } catch {
-        throw new Error(`Couldn't reach an OpenCloud server at ${server}`);
+      } catch (e) {
+        throw new Error(signInError(e, server));
       }
 
       const request = new AuthSession.AuthRequest({
@@ -196,19 +218,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         scopes: [...OIDC.scopes],
         usePKCE: true,
       });
-      const result = await request.promptAsync(discovery);
+      let result: AuthSession.AuthSessionResult;
+      try {
+        result = await request.promptAsync(discovery);
+      } catch (e) {
+        throw new Error(signInError(e, server));
+      }
       if (result.type === 'error') throw new Error(result.error?.description || result.error?.message || 'Sign-in failed');
-      if (result.type !== 'success') return; // cancelled or dismissed
+      // On Android "dismiss" means Cloudy came back to the front without a login code: the
+      // browser was closed, or the code went to another app that also handles the redirect
+      // (the official OpenCloud app uses the same one, see #75).
+      if (result.type === 'dismiss') throw new Error(SIGN_IN_NOT_FINISHED);
+      if (result.type !== 'success') throw new Error("Couldn't open the browser to sign in.");
 
-      const t = await AuthSession.exchangeCodeAsync(
-        {
-          clientId: OIDC.clientId,
-          code: result.params.code,
-          redirectUri: OIDC.redirectUri,
-          extraParams: request.codeVerifier ? { code_verifier: request.codeVerifier } : undefined,
-        },
-        discovery,
-      );
+      let t: AuthSession.TokenResponse;
+      try {
+        t = await withTimeout(
+          () =>
+            AuthSession.exchangeCodeAsync(
+              {
+                clientId: OIDC.clientId,
+                code: result.params.code,
+                redirectUri: OIDC.redirectUri,
+                extraParams: request.codeVerifier ? { code_verifier: request.codeVerifier } : undefined,
+              },
+              discovery,
+            ),
+          SIGN_IN_TIMEOUT,
+        );
+      } catch (e) {
+        throw new Error(signInError(e, server));
+      }
       const session = fromTokenResponse(server, t);
       await saveSession(session);
       start(session);

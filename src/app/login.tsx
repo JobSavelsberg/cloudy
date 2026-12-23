@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAuth } from '@/session/auth';
+import { cancelSignIn, useAuth } from '@/session/auth';
 import { DEMO_SERVER } from '@/shared/config';
 import { errorMessage } from '@/store/data';
 import { Button } from '@/ui/buttons';
@@ -17,18 +17,27 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
+  // Which try is current: after Cancel, a late answer from the earlier try is ignored
+  const attempt = useRef(0);
 
   const go = async (address: string) => {
     if (!address.trim()) return setError('Enter your server address');
+    const mine = ++attempt.current;
     setBusy(true);
     setError(null);
     try {
       await signIn(address);
     } catch (e) {
-      setError(errorMessage(e));
+      if (attempt.current === mine) setError(errorMessage(e));
     } finally {
-      setBusy(false);
+      if (attempt.current === mine) setBusy(false);
     }
+  };
+
+  const cancel = () => {
+    attempt.current++;
+    cancelSignIn();
+    setBusy(false);
   };
 
   return (
@@ -94,6 +103,7 @@ export default function Login() {
         </View>
 
         <Button title="Sign in" onPress={() => go(server)} loading={busy} style={{ marginTop: 24 }} />
+        {busy ? <Button kind="text" title="Cancel" onPress={cancel} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
         <View style={{ flex: 1 }} />
         <Button kind="text" title="Try it with demo data" onPress={() => go(DEMO_SERVER)} disabled={busy} style={{ alignSelf: 'center', marginTop: 32 }} />
       </ScrollView>
