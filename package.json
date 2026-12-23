@@ -40,6 +40,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -51,7 +52,8 @@
     "lint": "expo lint",
     "check": "tsc --noEmit && expo lint && npm test",
     "e2e": "maestro test .maestro",
-    "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
+    "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\"",
+    "postinstall": "patch-package"
   },
   "private": true,
   "description": "A modern Android client for OpenCloud",

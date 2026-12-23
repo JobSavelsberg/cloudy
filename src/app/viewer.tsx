@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Image, type ImageSource } from 'expo-image';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,8 @@ import type { Client, Drive, Entry } from '@/api/types';
 const WHITE = '#ffffff';
 const DIM = 'rgba(255,255,255,0.7)';
 
+type Size = { width: number; height: number };
+
 /** A folder's photos, full screen: swipe between them, pinch or double tap to zoom. */
 export default function Viewer() {
   const params = useLocalSearchParams<{ driveId: string; path: string }>();
@@ -30,17 +32,17 @@ export default function Viewer() {
   const drive = (cachedDrives(client) ?? drives.data)?.find((d) => d.id === params.driveId);
   const listing = useListing(client, drive, parentPath(params.path));
   const prefs = usePrefs();
-  const images = listing.data ? imagesIn(listing.data, prefs) : null;
+  const error = listing.error ?? drives.error;
 
   return (
     <View style={styles.screen}>
-      {drive && images ? (
-        <Pager client={client} drive={drive} images={images} first={params.path} />
+      <StatusBar style="light" />
+      {drive && listing.data ? (
+        <Pager client={client} drive={drive} images={imagesIn(listing.data, prefs)} first={params.path} />
+      ) : error ? (
+        <Problem text={error} />
       ) : (
-        <>
-          <StatusBar style="light" />
-          {listing.error || drives.error ? <Missing text={listing.error ?? drives.error ?? ''} /> : <Spinner />}
-        </>
+        <Spinner />
       )}
     </View>
   );
@@ -48,16 +50,16 @@ export default function Viewer() {
 
 function Pager({ client, drive, images, first }: { client: Client; drive: Drive; images: Entry[]; first: string }) {
   const insets = useSafeAreaInsets();
+  // The list as it was when opened: the gallery goes by position, so it mustn't shift under it
+  const [photos] = useState(images);
+  const [index, setIndex] = useState(() => photos.findIndex((e) => e.path === first));
   // The space the gallery really has, measured (the window's size can include the system bars)
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [current, setCurrent] = useState(first);
+  const [space, setSpace] = useState<Size | null>(null);
   const [chrome, setChrome] = useState(true);
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
-  const index = images.findIndex((e) => e.path === current);
-  const shown = images[index];
-  if (!shown) return <Missing text="This photo isn't in the folder any more." />;
+  const shown = photos[index];
+  if (!shown) return <Problem text="This photo isn't in the folder any more." />;
 
   const run = (action: (entry: Entry) => Promise<unknown>) => {
     setBusy(true);
@@ -66,39 +68,19 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
 
   return (
     <>
-      <StatusBar style="light" />
-      <View style={styles.fill} onLayout={(e) => setSize(e.nativeEvent.layout)}>
-        {size && (
+      <View style={styles.fill} onLayout={(e) => setSpace(e.nativeEvent.layout)}>
+        {space && (
           <Gallery
             // Paths, not entries: the gallery copies its data to the UI thread, which can't take Dates
-            data={images.map((e) => e.path)}
+            data={photos.map((e) => e.path)}
             keyExtractor={(path) => path}
             initialIndex={index}
             windowSize={3}
             gap={16}
             maxScale={5}
-            onIndexChange={(i) => images[i] && setCurrent(images[i].path)}
+            onIndexChange={setIndex}
             onTap={() => setChrome((c) => !c)}
-            renderItem={(_, i) => {
-              const item = images[i];
-              const source = photo(client, drive, item);
-              return failed[item.path] || !source ? (
-                <View style={[styles.center, size]}>
-                  <Icon name="image-off-outline" size={48} color={DIM} />
-                  <Text color={WHITE} style={styles.message}>
-                    {"Can't show this photo here"}
-                  </Text>
-                  <Button title="Open in another app" kind="tonal" onPress={() => openEntry(client, drive, item)} />
-                </View>
-              ) : (
-                <Photo
-                  source={source}
-                  placeholder={client.thumbnail(drive, item, THUMB_SIZE)}
-                  container={size}
-                  onError={() => setFailed((f) => ({ ...f, [item.path]: true }))}
-                />
-              );
-            }}
+            renderItem={(_, i) => <Photo client={client} drive={drive} entry={photos[i]} space={space} />}
           />
         )}
       </View>
@@ -109,9 +91,9 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
             <Text variant="titleMedium" color={WHITE} numberOfLines={1}>
               {shown.name}
             </Text>
-            {images.length > 1 && (
+            {photos.length > 1 && (
               <Text variant="bodySmall" color={DIM}>
-                {index + 1} of {images.length}
+                {index + 1} of {photos.length}
               </Text>
             )}
           </View>
@@ -129,43 +111,52 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
   );
 }
 
-/** A photo at its size on screen: the gallery zooms within that. Square until it has loaded. */
-function Photo({
-  source,
-  placeholder,
-  container,
-  onError,
-}: {
-  source: ImageSource;
-  placeholder: ImageSource | null;
-  container: { width: number; height: number };
-  onError: () => void;
-}) {
-  const [ratio, setRatio] = useState(1);
+/**
+ * One photo, as large as it fits. The gallery zooms the box it measures, so the box takes the photo's
+ * shape once that is known. The image inside keeps the whole space, centred and drawn with contain:
+ * resizing an image makes it load again, which flashes black.
+ */
+function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; entry: Entry; space: Size }) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  // The copy kept on the phone if there is one (full size, and there offline), else the server's preview
+  const kept = offlineCopy(client, drive, entry);
+  const source = kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE, true);
+
+  if (failed || !source) {
+    return (
+      <View style={[styles.center, space]}>
+        <Icon name="image-off-outline" size={48} color={DIM} />
+        <Text color={WHITE} style={styles.message}>
+          {"Can't show this photo here"}
+        </Text>
+        <Button title="Open in another app" kind="tonal" onPress={() => openEntry(client, drive, entry)} />
+      </View>
+    );
+  }
   return (
-    <Image
-      source={source}
-      placeholder={placeholder}
-      placeholderContentFit="contain"
-      contentFit="contain"
-      transition={150}
-      style={fitContainer(ratio, container)}
-      onLoad={(e) => setRatio(e.source.width / e.source.height)}
-      onError={onError}
-    />
+    <View style={[styles.box, ratio ? fitContainer(ratio, space) : space]}>
+      <Image
+        source={source}
+        placeholder={client.thumbnail(drive, entry, THUMB_SIZE, true)}
+        placeholderContentFit="contain"
+        contentFit="contain"
+        transition={150}
+        // Decoded at full size, not the size on screen, so it stays sharp when zoomed in
+        allowDownscaling={false}
+        style={space}
+        onLoad={(e) => setRatio(e.source.width / e.source.height)}
+        onError={() => setFailed(true)}
+      />
+    </View>
   );
 }
 
-/** The copy kept on the phone if there is one (full size, and there offline), else the server's preview. */
-function photo(client: Client, drive: Drive, entry: Entry) {
-  const kept = offlineCopy(client, drive, entry);
-  return kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE);
-}
-
-function Missing({ text }: { text: string }) {
+function Problem({ text }: { text: string }) {
+  const insets = useSafeAreaInsets();
   return (
     <View style={styles.center}>
-      <View style={styles.back}>
+      <View style={[styles.back, { top: insets.top }]}>
         <IconButton icon="arrow-left" label="Back" onPress={() => router.back()} color={WHITE} />
       </View>
       <Icon name="image-off-outline" size={48} color={DIM} />
@@ -179,10 +170,12 @@ function Missing({ text }: { text: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000000' },
   fill: { flex: 1 },
+  // Centres the image even where it is larger than the box
+  box: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   message: { textAlign: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 4, backgroundColor: 'rgba(0,0,0,0.45)' },
   title: { flex: 1, marginHorizontal: 8 },
   busy: { marginHorizontal: 12 },
-  back: { position: 'absolute', top: 40, left: 4 },
+  back: { position: 'absolute', left: 4 },
 });

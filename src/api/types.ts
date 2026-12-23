@@ -74,7 +74,8 @@ export interface Client {
   list(drive: Drive, path: string): Promise<Entry[]>;
   /** Pass drive+path to scope to a folder; omit both for global search. */
   search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]>;
-  thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
+  /** A square crop of size×size, or with whole the whole picture fitted inside that box. */
+  thumbnail(drive: Drive, entry: Entry, size: number, whole?: boolean): ImageSource | null;
   spaceImage(drive: Drive, size: number): ImageSource | null;
   /** Downloads a file into the app cache and returns its local URI. */
   download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;

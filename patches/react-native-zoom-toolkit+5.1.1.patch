@@ -1,0 +1,18 @@
+diff --git a/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js b/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
+index 3bbf4a4..e2f6f63 100644
+--- a/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
++++ b/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
+@@ -176,7 +176,12 @@ const GalleryGestureHandler = ({
+   useAnimatedReaction(() => ({
+     width: rootSize.width.value,
+     height: rootSize.height.value
+-  }), () => reset(0, 0, minScale, false), [rootSize]);
++  }), (current, previous) => {
++    // Only on a real size change: the reaction also runs again after a re-render (one happens at
++    // every pinch start), and resetting then cancels the zoom. Upstream issue #133, PR #137.
++    if (previous !== null && current.width === previous.width && current.height === previous.height) return;
++    reset(0, 0, minScale, false);
++  }, [rootSize]);
+   const onGestureEndWrapper = () => {
+     overflow.value = 'hidden';
+     hideAdjacentItems.value = false;

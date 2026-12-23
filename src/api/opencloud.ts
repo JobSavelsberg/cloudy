@@ -131,13 +131,13 @@ export class OpenCloudClient implements Client {
     return sortEntries(parseListing(xml, drive.webDavUrl, path));
   }
 
-  thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null {
+  thumbnail(drive: Drive, entry: Entry, size: number, whole = false): ImageSource | null {
     if (entry.isDir || !hasPreview(entry.mime)) return null;
-    const q = `preview=1&x=${size}&y=${size}&a=1&scalingup=0&c=${encodeURIComponent(entry.etag)}`;
+    const q = `preview=1&x=${size}&y=${size}&a=1&scalingup=0&c=${encodeURIComponent(entry.etag)}${whole ? '&processor=fit' : ''}`;
     return {
       uri: `${this.davUrl(drive, entry.path)}?${q}`,
       headers: this.authHeader(),
-      cacheKey: `thumb-${entry.fileId || entry.path}-${entry.etag}-${size}`,
+      cacheKey: `thumb-${entry.fileId || entry.path}-${entry.etag}-${size}${whole ? '-whole' : ''}`,
     };
   }
 
