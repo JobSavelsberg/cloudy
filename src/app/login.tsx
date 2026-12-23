@@ -77,7 +77,7 @@ export default function Login() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onSubmitEditing={() => go(server)}
-            placeholder="cloud.example.com"
+            placeholder="https://…"
             placeholderTextColor={colors.outline as string}
             autoCapitalize="none"
             autoCorrect={false}
