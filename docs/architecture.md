@@ -23,7 +23,10 @@ The folders are layers, listed from top to bottom: each may only import from the
 and `ui` only from `shared`. `npm run check` enforces this (`eslint.config.js`), along with no
 circular imports. If code needs something from a higher layer, move that piece down or pass it
 in, rather than loosening the rule. No index (barrel) files.
-Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test.
+Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test. Native modules can't
+load in Node, so tests get small stand-ins for `react-native` and `expo-file-system`
+(`scripts/test-stubs/`). Logic inside a hook is easiest to test as a plain function the hook calls
+(see `startSearch` in `src/files/search.ts`).
 
 ## Talking to the server
 

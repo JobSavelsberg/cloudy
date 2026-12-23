@@ -14,7 +14,7 @@ import type { Client, Drive, Entry } from '@/api/types';
  * connection.
  */
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // Our own connection state decides what is offline (see connection.ts): fetch regardless,
@@ -62,8 +62,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 /** No connection to the server: screens show what was saved on the phone. */
 export function useNoConnection(): boolean {
-  return useSyncExternalStore(connection.subscribe, () => connection.offline);
+  return useSyncExternalStore(connection.subscribe, noConnection);
 }
+
+export const noConnection = () => connection.offline;
 
 type Key = readonly string[];
 const drivesKey = (client: Client): Key => ['drives', client.server];
@@ -132,8 +134,9 @@ export type Loadable<T> = {
   reload: () => void;
 };
 
-function useLoadable<T>(key: Key | null, load: () => Promise<T>, persist = false): Loadable<T> {
-  const query = useQuery({
+/** The query behind a screen's data. `persist`: saved on the phone, and shown from there at first. */
+function loadable<T>(key: Key | null, load: () => Promise<T>, persist = false) {
+  return {
     queryKey: key ?? ['none'],
     enabled: key !== null,
     queryFn: async () => {
@@ -144,7 +147,27 @@ function useLoadable<T>(key: Key | null, load: () => Promise<T>, persist = false
     // First visit since the app started: show what was saved while the server answers
     initialData: persist && key ? () => loadData<T>(savedKey(key)) : undefined,
     initialDataUpdatedAt: 0,
-  });
+  };
+}
+
+export const drivesQuery = (client: Client) => loadable(drivesKey(client), () => client.drives(), true);
+export const listingQuery = (client: Client, drive: Drive | undefined, path: string) =>
+  loadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
+export const trashQuery = (client: Client, drive: Drive) => loadable(trashKey(client, drive.id), () => client.trash(drive));
+
+/** What a screen shows for a query's data and error. */
+export function shown<T>(data: T | undefined, error: Error | null): Pick<Loadable<T>, 'data' | 'error' | 'loading'> {
+  const network = error !== null && isNetworkError(error);
+  return {
+    data,
+    // Offline with something to show: keep showing it (the banner says why)
+    error: error === null || (network && data !== undefined) ? null : network ? `You're offline, and this wasn't saved on the phone` : errorMessage(error),
+    loading: data === undefined && error === null,
+  };
+}
+
+function useLoadable<T>(options: ReturnType<typeof loadable<T>>): Loadable<T> {
+  const query = useQuery(options);
   const { refetch } = query;
   const [pulled, setPulled] = useState(false);
 
@@ -156,31 +179,14 @@ function useLoadable<T>(key: Key | null, load: () => Promise<T>, persist = false
     refetch();
   }, [refetch]);
 
-  const network = query.error !== null && isNetworkError(query.error);
   return {
-    data: query.data,
-    // Offline with something to show: keep showing it (the banner says why)
-    error:
-      query.error === null || (network && query.data !== undefined)
-        ? null
-        : network
-          ? `You're offline, and this wasn't saved on the phone`
-          : errorMessage(query.error),
-    loading: query.data === undefined && query.error === null,
+    ...shown(query.data, query.error),
     refreshing: pulled,
     refresh,
     reload,
   };
 }
 
-export function useDrives(client: Client) {
-  return useLoadable(drivesKey(client), () => client.drives(), true);
-}
-
-export function useListing(client: Client, drive: Drive | undefined, path: string) {
-  return useLoadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
-}
-
-export function useTrash(client: Client, drive: Drive) {
-  return useLoadable(trashKey(client, drive.id), () => client.trash(drive));
-}
+export const useDrives = (client: Client) => useLoadable(drivesQuery(client));
+export const useListing = (client: Client, drive: Drive | undefined, path: string) => useLoadable(listingQuery(client, drive, path));
+export const useTrash = (client: Client, drive: Drive) => useLoadable(trashQuery(client, drive));

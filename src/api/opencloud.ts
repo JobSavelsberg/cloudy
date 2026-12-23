@@ -52,11 +52,14 @@ function cacheSafe(s: string): string {
 
 export class OpenCloudClient implements Client {
   readonly isDemo = false;
+  readonly server: string;
+  private tokens: TokenSource;
 
-  constructor(
-    readonly server: string,
-    private tokens: TokenSource,
-  ) {}
+  // Fields written out, not as constructor parameters: Node's tests only strip types
+  constructor(server: string, tokens: TokenSource) {
+    this.server = server;
+    this.tokens = tokens;
+  }
 
   private async request(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
     const token = await this.tokens.getToken(retried);
