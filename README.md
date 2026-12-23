@@ -10,8 +10,11 @@
 [![License: MIT](https://img.shields.io/github/license/JobSavelsberg/cloudy)](LICENSE)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-An Android app for [OpenCloud](https://opencloud.eu): browse, search, open and edit your files,
-and keep the ones you need on your phone.
+An open source [OpenCloud](https://opencloud.eu) client for Android 7.0+: browse, search, open
+and edit your files, and keep the ones you need on your phone.
+
+[<img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JobSavelsberg/cloudy)
+[<img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="54">](https://github.com/JobSavelsberg/cloudy/releases/latest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
@@ -22,20 +25,21 @@ and keep the ones you need on your phone.
 
 ## Features
 
-- Open files in any app on your phone. Edits saved there are uploaded when you return to
-  Cloudy; if the file changed on the server in the meantime, your version is saved next to it.
-- Keep files or folders on the phone to use offline; they are updated when they change. Folders
-  you have opened before can also be browsed offline.
-- Search the current folder or all spaces, including the text inside documents if the server
-  has full-text search.
-- Share photos, files, links or text to Cloudy from other apps to upload them.
-- Your Personal space, project spaces and "Shared with me".
-- List or grid view with thumbnails for photos and PDFs. Sort by name, date or size, and show
-  only folders, images, media or documents.
-- Upload, create folders, rename, move or copy (also between spaces), delete, and restore from
-  the trash bin.
-- Share a file to another app, or save a copy on the phone.
-- Uses your wallpaper colours on Android 12+, in light or dark mode.
+- **Edit in other apps:** open a file in any app on your phone; your edits are uploaded when you
+  return to Cloudy. If the file changed on the server in the meantime, your version is saved
+  next to it.
+- **Offline:** keep files or whole folders on the phone, updated when they change. Folders you
+  have opened before can be browsed without a connection.
+- **Search:** in the current folder or across all spaces, including the text inside documents
+  if the server has full-text search.
+- **Share to Cloudy:** upload photos, files, links or text from any app.
+- **Spaces:** your Personal space, project spaces and "Shared with me".
+- **Browsing:** list or grid, thumbnails for photos and PDFs, sort by name, date or size, and
+  filter by type.
+- **File management:** upload, create folders, rename, move or copy (also between spaces),
+  delete, and restore from the trash bin.
+- **Themes:** your wallpaper colours on Android 12+, light or dark.
+- **Open source:** MIT licensed, no ads, no tracking.
 
 Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy/issues/3),
 [Cloudy in Android's file picker](https://github.com/JobSavelsberg/cloudy/issues/7),
@@ -46,11 +50,10 @@ Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy
 
 ## Install
 
-With [Obtainium](https://obtainium.imranr.dev), which installs from this repo's releases and
-keeps the app up to date: tap *Add App* and paste `https://github.com/JobSavelsberg/cloudy`.
-
-Or download `cloudy-vX.Y.Z.apk` from
-[Releases](https://github.com/JobSavelsberg/cloudy/releases) on your phone and open it. Updates
+[Obtainium](https://obtainium.imranr.dev) installs Cloudy from this repo's releases and keeps it
+up to date: use the badge above, or tap *Add App* and paste
+`https://github.com/JobSavelsberg/cloudy`. You can also download the APK from
+[Releases](https://github.com/JobSavelsberg/cloudy/releases) and open it on your phone. Updates
 install over the old version and keep you signed in.
 
 Sign in with the address you use for OpenCloud in the browser, such as `cloud.example.com`.
