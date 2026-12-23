@@ -38,6 +38,7 @@ google-services.json
 
 # personal editor / agent settings
 .claude/settings.local.json
+CLAUDE.local.md
 .claude/*.local.*
 
 # typescript
