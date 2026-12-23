@@ -164,6 +164,7 @@ const schemes = {
 /** Plain hex values, for APIs that can't take PlatformColor (navigation theme, status bar). */
 export const staticColors = { light, dark };
 
+/** The app's colours. On Android these are `PlatformColor`s, so never do string or alpha maths on them. */
 export function useColors(): Colors {
   return useColorScheme() === 'dark' ? schemes.dark : schemes.light;
 }

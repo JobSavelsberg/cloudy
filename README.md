@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg" />
-  <img src="docs/logo-light.svg" width="120" alt="Cloudy logo" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg" />
+  <img src="docs/images/logo-light.svg" width="120" alt="Cloudy logo" />
 </picture>
 
 # Cloudy
@@ -10,140 +10,65 @@
 [![License: MIT](https://img.shields.io/github/license/JobSavelsberg/cloudy)](LICENSE)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-A modern Android client for [OpenCloud](https://opencloud.eu), built with Material You.
+An open source [OpenCloud](https://opencloud.eu) client for Android 7.0+: browse, search, open
+and edit your files, and keep the ones you need on your phone.
+
+[<img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JobSavelsberg/cloudy)
+[<img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="54">](https://github.com/JobSavelsberg/cloudy/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots-dark.png" />
-  <img src="docs/screenshots-light.png" alt="Folder list, photo grid, file details and spaces menu" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
+  <img src="docs/images/screenshots-light.png" alt="Folder list, photo grid, file details and spaces menu" />
 </picture>
 
 > Unofficial. Not affiliated with OpenCloud GmbH.
 
 ## Features
 
-- Opens straight into your Personal space; switch to project Spaces or "Shared with me"
-  from the avatar menu
-- Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
-- Sort by name, date or size and filter by type
-- Search the current folder, or everything at once, including text inside documents
-- Tap a file to open it in any app on your phone; share it or download a copy from the ⋮ menu
-- **Keep on this phone**: files or whole folders open without internet, marked with an arrow in a circle, and stay up to date
-- Without a connection, browse the folders you visited before and open what you keep on the phone
-- Upload files, create folders, rename, move or copy (also between spaces), delete
-- Trash bin: restore deleted files or delete them for good
-- **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
-- Follows your wallpaper colours on Android 12+; light or dark like your phone, or pick one
+- **Edit in other apps:** open a file in any app on your phone; your edits are uploaded when you
+  return to Cloudy. If the file changed on the server in the meantime, your version is saved
+  next to it.
+- **Offline:** keep files or whole folders on the phone, updated when they change. Folders you
+  have opened before can be browsed without a connection.
+- **Search:** in the current folder or across all spaces, including the text inside documents
+  if the server has full-text search.
+- **Share to Cloudy:** upload photos, files, links or text from any app.
+- **Spaces:** your Personal space, project spaces and "Shared with me".
+- **Browsing:** list or grid, thumbnails for photos and PDFs, sort by name, date or size, and
+  filter by type.
+- **File management:** upload, create folders, rename, move or copy (also between spaces),
+  delete, and restore from the trash bin.
+- **Themes:** your wallpaper colours on Android 12+, light or dark.
+- **Open source:** MIT licensed, no ads, no tracking.
 
-Not yet: offline files, public links, favourites. See the [issues](../../issues) for what's
-planned.
+Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy/issues/3),
+[Cloudy in Android's file picker](https://github.com/JobSavelsberg/cloudy/issues/7),
+[uploads that continue in the background](https://github.com/JobSavelsberg/cloudy/issues/8),
+[favourites and recent files](https://github.com/JobSavelsberg/cloudy/issues/4) and
+[sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15). See the
+[issues](https://github.com/JobSavelsberg/cloudy/issues) for everything.
 
-## Install
+## Server compatibility
 
-**Recommended: [Obtainium](https://obtainium.imranr.dev).** It installs straight from this
-repo's GitHub releases and tells you when there's an update. In Obtainium, tap *Add App*
-and paste `https://github.com/JobSavelsberg/cloudy`.
+Cloudy works with any OpenCloud server: it signs in the same way as the official OpenCloud
+Android app. If your server uses a separate login service such as Keycloak or Authentik, that
+service needs the official app's client (`OpenCloudAndroid`, redirect
+`oc://android.opencloud.eu`). OpenCloud's own Keycloak setup already includes it.
 
-**Or by hand:** download `cloudy-vX.Y.Z.apk` from [Releases](../../releases) on your phone
-and open it. Android asks once to allow installing apps from your browser.
+## Verification
 
-Newer releases install over older ones and keep you signed in. A development build
-(`npx expo run:android`) is signed with a different key, so uninstall it first.
-
-Sign in with the address you use for OpenCloud in the browser (e.g. `cloud.example.com`).
-Type `demo` instead to look around with fake data.
-
-### How sign-in works
-
-Cloudy uses the OIDC client that OpenCloud's built-in identity provider already registers
-for the official Android app (`OpenCloudAndroid`, redirect `oc://android.opencloud.eu`),
-so **no server changes are needed**.
-
-- If the official OpenCloud app is installed too, Android asks which app should finish the
-  login. Pick Cloudy (or uninstall the official app).
-- With an **external IdP** (Keycloak, Authentik, …), add a public client with PKCE for
-  that redirect URI, or register your own and change `src/shared/config.ts` (and `scheme`
-  in `app.json` if the redirect scheme changes).
-
-## Development
-
-```sh
-npm install
-npm run check          # typecheck + lint + unit tests (needs Node 26)
-npx expo start --web   # quick UI work in the browser, sign in with "demo"
-npx expo run:android   # build and run on a phone/emulator (needs the Android SDK)
-npm run e2e            # UI tests (Maestro) on a connected phone/emulator
-```
-
-`nix develop` gives Node, the Android SDK and Maestro. The app uses native modules (share intent, secure storage), so it runs in a development
-build, not Expo Go. No Android SDK locally? `npx eas-cli build -p android --profile preview`
-builds an APK in Expo's cloud.
-
-On pull requests CI runs typecheck, lint and unit tests. The UI tests run on an emulator after
-each merge to main, and before every release: a release isn't built unless they pass.
-
-`android/` and `ios/` are generated by `npx expo prebuild` and are not committed.
-Native configuration lives in `app.json`.
-
-### Project layout
+Releases are signed with this certificate. To check an APK before installing it, compare its
+fingerprint (for example with [AppVerifier](https://github.com/soupslurpr/AppVerifier)):
 
 ```
-src/
-  app/          screens (Expo Router): login, home (index), browse, search,
-                save (share target), trash, settings
-  components/   app-specific UI: the folder view, file rows/tiles, folder picker,
-                move/copy dialog, upload progress bar
-  session/      sign-in: OIDC, token storage and refresh, the server address
-  files/        file actions, sorting and filtering, selection, search, uploads,
-                trash, settings, sharing into the app
-  offline/      files and folders kept on the phone
-  store/        cached spaces, listings and trash (saved on the phone), and
-                whether the server can be reached
-  api/          the `Client` interface: OpenCloud (Graph + WebDAV) and the demo server
-  shared/       small helpers: formatting, paths, storage, network, config
-  ui/           small Material 3 component kit and theme (dynamic colours)
+SHA-256: F1:CD:BC:5F:AA:65:71:73:1E:B4:05:20:91:B8:EF:A4:11:67:AE:1E:AF:8D:64:3F:74:17:F4:FE:57:ED:58:7D
 ```
 
-The folders are layers, listed from top to bottom: each may only import from the ones below it,
-and `ui` only from `shared`. `npm run check` enforces this (`eslint.config.js`), along with no
-circular imports. Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test.
+## Contributing
 
-### API used
-
-- `GET /graph/v1.0/me/drives`: list spaces; each has a `root.webDavUrl`
-- WebDAV on that URL: `PROPFIND` (list), `GET` (download, `?preview=1` for thumbnails),
-  `PUT` (upload), `MKCOL`, `MOVE`, `COPY`, `DELETE`. The server refuses `MOVE` between
-  spaces, so that is a `COPY` and a `DELETE`.
-- `REPORT /dav/spaces` with `oc:search-files`: search across all spaces
-- `/dav/spaces/trash-bin/{id}`: `PROPFIND` lists the trash bin, `MOVE` restores,
-  `DELETE` purges
-
-Uploads are a single `PUT`, so very large files (several GB) are better uploaded from a
-desktop client for now.
-
-## Releasing
-
-In GitHub: **Actions → Release → Run workflow**, and pick `minor` (or `patch`, `major`). Or
-from a terminal: `gh workflow run release.yml -f bump=minor`. It takes the last `v*` tag, bumps
-it, makes sure the UI tests passed for that commit (reusing the run after the merge to main, or
-running them), builds and signs the APK, and creates a **draft** release with the APK and
-notes grouped by PR label. Open the draft (linked on the run's summary page), check the notes
-and click **Publish release**: that creates the tag. (The workflow can't create the tag itself:
-GitHub doesn't let the Actions token create tags that bring in workflow file changes.)
-
-The version only goes into the build (`versionCode` is derived from it: 0.4.0 → 400), so the
-version in `app.json` stays `0.0.0` and there are no version-bump commits.
-
-Without signing secrets the APK is signed with a throwaway debug key, so a new build
-won't install over an older one. To sign with your own key, create one once:
-
-```sh
-keytool -genkeypair -v -keystore release.jks -alias cloudy -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 release.jks   # paste as the KEYSTORE_BASE64 secret
-```
-
-and add the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`
-and `KEY_PASSWORD`. Keep `release.jks` safe and out of git.
+Bug reports and ideas are welcome in the [issues](https://github.com/JobSavelsberg/cloudy/issues).
+To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)
