@@ -2,7 +2,8 @@
  * Files opened in another app, so edits made there can go back to the server (#56). Pure: what
  * counts as an edit, and the name for an edit that clashes with a newer version on the server.
  */
-import type { Drive } from '@/api/types';
+import { joinPath, parentPath, uniqueName } from '@/shared/paths';
+import { type Client, type Drive, HttpError } from '@/api/types';
 
 /** A file handed to another app, as it was when handed over. */
 export type Opened = {
@@ -48,4 +49,32 @@ export const WATCH_FOR = 7 * 24 * 60 * 60_000;
 
 export function stillWatched(list: Opened[], now: number, unsent: (o: Opened) => boolean): Opened[] {
   return list.filter((o) => now - o.openedAt < WATCH_FOR || unsent(o));
+}
+
+/**
+ * What happened to a sent edit. `next` is the record to keep watching (the version just sent),
+ * or null if the server didn't list it afterwards; `savedAs` differs from the name on a conflict.
+ */
+export type Sent = { next: Opened | null; savedAs: string };
+
+/**
+ * Sends one edited copy: replaces the version it was opened from, or, when the server has another
+ * version by now (or none), uploads it next to it as "name (conflict).ext". Never overwrites.
+ */
+export async function sendEdit(client: Client, record: Opened, now: Seen): Promise<Sent> {
+  const dir = parentPath(record.path);
+  const local = { uri: record.uri, name: record.name, mime: record.mime, size: now.size };
+  let name = record.name;
+  try {
+    await client.upload(record.drive, dir, local, undefined, { replace: record.etag });
+  } catch (e) {
+    if (!(e instanceof HttpError && e.status === 412)) throw e;
+    const taken = (await client.list(record.drive, dir)).map((entry) => entry.name);
+    name = uniqueName(conflictName(record.name), taken);
+    await client.upload(record.drive, dir, { ...local, name });
+  }
+  // Further edits in the same copy replace the version just sent
+  const sent = (await client.list(record.drive, dir).catch(() => [])).find((entry) => entry.name === name);
+  const next = sent ? { ...record, path: joinPath(dir, name), name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0 } : null;
+  return { next, savedAs: name };
 }

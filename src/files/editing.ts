@@ -7,9 +7,9 @@ import { Alert, AppState, ToastAndroid } from 'react-native';
 import { storageName } from '@/offline/offlineIndex';
 import { errorMessage, notifyChanged } from '@/store/data';
 import { isNetworkError } from '@/shared/network';
-import { joinPath, parentPath, uniqueName } from '@/shared/paths';
-import { conflictName, type Opened, openedKey, type Seen, stillWatched, wasEdited } from './edits';
-import { type Client, type Drive, type Entry, HttpError } from '@/api/types';
+import { parentPath } from '@/shared/paths';
+import { type Opened, openedKey, type Seen, sendEdit, stillWatched, wasEdited } from './edits';
+import type { Client, Drive, Entry } from '@/api/types';
 
 /**
  * Opening a file in another app with the right to change it, and sending what that app saved back
@@ -137,25 +137,10 @@ async function sendAll(client: Client) {
 }
 
 async function sendOne(client: Client, record: Opened, now: Seen) {
-  const dir = parentPath(record.path);
-  const local = { uri: record.uri, name: record.name, mime: record.mime, size: now.size };
-  let name = record.name;
-  try {
-    await client.upload(record.drive, dir, local, undefined, { replace: record.etag });
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 412)) throw e;
-    // Changed (or removed) on the server since it was opened: keep both, never overwrite
-    const taken = (await client.list(record.drive, dir)).map((entry) => entry.name);
-    name = uniqueName(conflictName(record.name), taken);
-    await client.upload(record.drive, dir, { ...local, name });
-  }
-  notifyChanged(client, record.drive, dir);
-
-  // Further edits in the same copy replace the version just sent
-  const sent = (await client.list(record.drive, dir).catch(() => [])).find((entry) => entry.name === name);
-  const path = joinPath(dir, name);
+  const { next, savedAs: name } = await sendEdit(client, record, now);
+  notifyChanged(client, record.drive, parentPath(record.path));
   forget(record);
-  if (sent) save([...opened, { ...record, path, name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0 }]);
+  if (next) save([...opened, next]);
 
   if (name === record.name) ToastAndroid.show(`${record.name} saved to the server`, ToastAndroid.SHORT);
   else Alert.alert('Saved as a copy', `${record.name} was changed on the server meanwhile, so your edit was saved as ${name} next to it.`);
