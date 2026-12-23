@@ -121,7 +121,7 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
   const [failed, setFailed] = useState(false);
   // The copy kept on the phone if there is one (full size, and there offline), else the server's preview
   const kept = offlineCopy(client, drive, entry);
-  const source = kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE, true);
+  const source = kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE);
 
   if (failed || !source) {
     return (
@@ -138,7 +138,8 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
     <View style={[styles.box, ratio ? fitContainer(ratio, space) : space]}>
       <Image
         source={source}
-        placeholder={client.thumbnail(drive, entry, THUMB_SIZE, true)}
+        // The folder's thumbnail, already loaded: shows at once, until the full photo is ready
+        placeholder={client.thumbnail(drive, entry, THUMB_SIZE)}
         placeholderContentFit="contain"
         contentFit="contain"
         transition={150}

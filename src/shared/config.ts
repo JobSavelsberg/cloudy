@@ -17,4 +17,4 @@ export const OIDC = {
 export const DEMO_SERVER = 'demo';
 
 /** Thumbnail edge length in pixels requested from the server. */
-export const THUMB_SIZE = 256;
+export const THUMB_SIZE = 512;
