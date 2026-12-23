@@ -16,6 +16,9 @@ and edit your files, and keep the ones you need on your phone.
 [<img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JobSavelsberg/cloudy)
 [<img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="54">](https://github.com/JobSavelsberg/cloudy/releases/latest)
 
+Or download the APK from [Releases](https://github.com/JobSavelsberg/cloudy/releases); updates install
+over it and keep you signed in.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
   <img src="docs/images/screenshots-light.png" alt="Folder list, photo grid, file details and spaces menu" />
@@ -48,27 +51,16 @@ Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy
 [sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15). See the
 [issues](https://github.com/JobSavelsberg/cloudy/issues) for everything.
 
-## Install
+## Signing in
 
-[Obtainium](https://obtainium.imranr.dev) installs Cloudy from this repo's releases and keeps it
-up to date: use the badge above, or tap *Add App* and paste
-`https://github.com/JobSavelsberg/cloudy`. You can also download the APK from
-[Releases](https://github.com/JobSavelsberg/cloudy/releases) and open it on your phone. Updates
-install over the old version and keep you signed in.
+Use the address you open OpenCloud at in your browser.
 
-Sign in with the address you use for OpenCloud in the browser, such as `cloud.example.com`.
+Cloudy signs in the same way as the official OpenCloud Android app, so it works with any
+OpenCloud server as it is.
 
-### Sign-in and server setup
-
-Cloudy uses the OIDC client that OpenCloud's built-in identity provider already registers for
-the official Android app (`OpenCloudAndroid`, redirect `oc://android.opencloud.eu`), so no
-server changes are needed.
-
-- If the official OpenCloud app is installed too, Android asks which app should finish the
-  login. Pick Cloudy.
-- With an external identity provider (Keycloak, Authentik, …), add a public client with PKCE
-  for that redirect URI, or register your own and change `src/shared/config.ts` (and `scheme`
-  in `app.json` if the redirect scheme changes).
+If your server uses a separate login service such as Keycloak or Authentik, that service needs
+to know the official app: a public client `OpenCloudAndroid` with the redirect address
+`oc://android.opencloud.eu`. OpenCloud's own Keycloak setup already includes it.
 
 ## Contributing
 
