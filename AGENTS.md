@@ -45,16 +45,18 @@ at. Keep each cell to one line:
 | | |
 |---|---|
 | ✏️ **Changed** | what, with the file(s), and whether it's committed (and on which branch) |
-| 🔗 **PR** | [#76](https://github.com/JobSavelsberg/cloudy/pull/76) · draft / ready for your test / merged · issues: [#65](https://github.com/JobSavelsberg/cloudy/issues/65) |
+| 🔗 **PR** | [PR #76](https://github.com/JobSavelsberg/cloudy/pull/76) · draft / ready for your test / merged · [issue #65](https://github.com/JobSavelsberg/cloudy/issues/65) |
 | ✅ **Checks** | `npm run check`: ✓ (124 tests) · CI: running / passed / failed / not run |
 | 📱 **Phone** | 🔄 **reload** |
-| 🔍 **Test** | you: what the user does on the phone · I'll check: what you verify yourself |
+| 🔍 **Test** | you: steps below (or "nothing") · I'll check: what you verify yourself |
 | 🟡 **Risks** | very short: what could break and how it would show |
 | 🚀 **Next** | the next step, and whether it waits for the user's OK |
 ```
 
 - **PR** and issue numbers are always links (full GitHub URLs), here and anywhere else in a
   message, so the user can open them to test, review and merge. "none" when there's no PR.
+  They share one numbering, so the link text always says which it is: "PR #76", "issue #65",
+  never a bare "#76".
 - **Phone** shows only the emoji that applies, then the same word in bold:
   ⚫ **no** (nothing changes in the app: docs, CI, issues) · 🔄 **reload** (JS only: Metro sends
   it to the dev build, at most tap Reload) · 📦 **reinstall** (native change: a new dev build,
@@ -63,8 +65,12 @@ at. Keep each cell to one line:
 - **Risks** shows only the dot that applies: 🟢 none · 🟡 minor, reverting the PR fixes it ·
   🔴 can lose data (kept files, files on the server), break signing in, or touch the user's real
   account. Only for 🔴, say how to get back.
+- **Test steps** for the user follow right under the block, under a bold **Test steps** line, as
+  numbered steps they can follow on the phone: where to go, what to tap or do, and what they
+  should see. One numbered list per scenario (e.g. a normal case and a conflict), with the order
+  spelled out where it matters. Leave it out when there is nothing to test.
 
-A question for the user comes below the block, in its own paragraph.
+A question for the user comes below the block (and the test steps), in its own paragraph.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
