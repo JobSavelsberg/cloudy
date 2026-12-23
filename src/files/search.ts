@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/store/data';
 import type { Client, Drive, SearchResult } from '@/api/types';
 
-const DEBOUNCE_MS = 400;
+export const DEBOUNCE_MS = 400;
 export const MIN_QUERY = 2;
 
-type Outcome = { key: string; results: SearchResult[]; error: string | null };
+type Answer = { results: SearchResult[]; error: string | null };
+type Outcome = Answer & { key: string };
 
 export type Search = {
   /** False while the query is too short to search. */
@@ -17,32 +18,51 @@ export type Search = {
   loading: boolean;
 };
 
+/** What identifies a search: null while the query is too short. */
+export function searchKey(query: string, drive?: Drive, path?: string): string | null {
+  const q = query.trim();
+  return q.length >= MIN_QUERY ? `${q}\n${drive?.id ?? ''}\n${path ?? ''}` : null;
+}
+
+/**
+ * Searches once typing has paused for DEBOUNCE_MS. Returns a cancel function: after it, the
+ * search doesn't start, or its answer is dropped, so an older answer never replaces a newer one.
+ */
+export function startSearch(client: Client, query: string, drive: Drive | undefined, path: string | undefined, done: (answer: Answer) => void): () => void {
+  let cancelled = false;
+  const timer = setTimeout(() => {
+    client.search(query.trim(), drive, path).then(
+      (results) => !cancelled && done({ results, error: null }),
+      (e: unknown) => !cancelled && done({ results: [], error: errorMessage(e) }),
+    );
+  }, DEBOUNCE_MS);
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+  };
+}
+
+/** What the screen shows for the search `key`, given the last search that finished. */
+export function searchState(key: string | null, last: Outcome | null): Search {
+  const current = !!key && last?.key === key;
+  return {
+    active: !!key,
+    results: key ? (last?.results ?? []) : [],
+    error: current ? last.error : null,
+    loading: !!key && !current,
+  };
+}
+
 /** Debounced search, scoped to a folder when drive+path are given. */
 export function useSearch(client: Client, query: string, drive?: Drive, path?: string): Search {
   const q = query.trim();
-  const key = q.length >= MIN_QUERY ? `${q}\n${drive?.id ?? ''}\n${path ?? ''}` : null;
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const key = searchKey(q, drive, path);
+  const [last, setLast] = useState<Outcome | null>(null);
 
   useEffect(() => {
     if (!key) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      client.search(q, drive, path).then(
-        (results) => !cancelled && setOutcome({ key, results, error: null }),
-        (e: unknown) => !cancelled && setOutcome({ key, results: [], error: errorMessage(e) }),
-      );
-    }, DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
+    return startSearch(client, q, drive, path, (answer) => setLast({ key, ...answer }));
   }, [key, q, client, drive, path]);
 
-  const current = !!key && outcome?.key === key;
-  return {
-    active: !!key,
-    results: key ? (outcome?.results ?? []) : [],
-    error: current ? outcome.error : null,
-    loading: !!key && !current,
-  };
+  return searchState(key, last);
 }
