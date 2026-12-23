@@ -16,8 +16,6 @@ and edit your files, and keep the ones you need on your phone.
 [<img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/JobSavelsberg/cloudy)
 [<img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="54">](https://github.com/JobSavelsberg/cloudy/releases/latest)
 
-Updates install over the previous version and keep you signed in.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
   <img src="docs/images/screenshots-light.png" alt="Folder list, photo grid, file details and spaces menu" />
@@ -50,16 +48,12 @@ Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy
 [sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15). See the
 [issues](https://github.com/JobSavelsberg/cloudy/issues) for everything.
 
-## Signing in
+## Server compatibility
 
-Use the address you open OpenCloud at in your browser.
-
-Cloudy signs in the same way as the official OpenCloud Android app, so it works with any
-OpenCloud server as it is.
-
-If your server uses a separate login service such as Keycloak or Authentik, that service needs
-to know the official app: a public client `OpenCloudAndroid` with the redirect address
-`oc://android.opencloud.eu`. OpenCloud's own Keycloak setup already includes it.
+Cloudy works with any OpenCloud server: it signs in the same way as the official OpenCloud
+Android app. If your server uses a separate login service such as Keycloak or Authentik, that
+service needs the official app's client (`OpenCloudAndroid`, redirect
+`oc://android.opencloud.eu`). OpenCloud's own Keycloak setup already includes it.
 
 ## Contributing
 
