@@ -5,6 +5,7 @@ import { Alert, ToastAndroid } from 'react-native';
 
 import { DemoNoop } from '@/api/demo';
 import { offlineCopy } from '@/offline/offline';
+import { editable, openForEditing } from './editing';
 import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from '@/api/types';
 
@@ -19,9 +20,13 @@ function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Prog
   return local ? Promise.resolve(local) : client.download(drive, entry, onProgress);
 }
 
-/** Downloads a file (or reuses a local copy) and hands it to Android's "Open with". */
+/**
+ * Downloads a file (or reuses a local copy) and hands it to Android's "Open with". Documents open
+ * with the right to change them, and what the other app saves goes back to the server.
+ */
 export async function openEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
   try {
+    if (!client.isDemo && editable(entry.mime) && (await openForEditing(client, drive, entry, () => fetchFile(client, drive, entry, onProgress)))) return;
     const uri = await fetchFile(client, drive, entry, onProgress);
     const file = new File(uri);
     if (await file.canPreview({ mimeType: entry.mime })) {

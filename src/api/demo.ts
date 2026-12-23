@@ -219,13 +219,19 @@ export class DemoClient implements Client {
     return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;
   }
 
-  async upload(drive: Drive, dirPath: string, local: LocalFile, onProgress?: Progress): Promise<void> {
+  async upload(drive: Drive, dirPath: string, local: LocalFile, onProgress?: Progress, options?: { replace?: string }): Promise<void> {
     for (let i = 1; i <= 10; i++) {
       await sleep(120);
       onProgress?.(i / 10);
     }
     const node = find(drive, dirPath);
-    if (node?.children?.[local.name]) throw new HttpError(412, 'A file with this name already exists');
+    const existing = node?.children?.[local.name];
+    if (options?.replace) {
+      if (!existing || String(existing.mtime) !== options.replace) throw new HttpError(412, 'The file changed on the server');
+      node!.children![local.name] = { ...existing, size: local.size ?? existing.size, mtime: Date.now() };
+      return;
+    }
+    if (existing) throw new HttpError(412, 'A file with this name already exists');
     if (node?.children) node.children[local.name] = file(local.size ?? 1000, local.mime, 0);
   }
 

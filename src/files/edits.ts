@@ -1,0 +1,80 @@
+/**
+ * Files opened in another app, so edits made there can go back to the server (#56). Pure: what
+ * counts as an edit, and the name for an edit that clashes with a newer version on the server.
+ */
+import { joinPath, parentPath, uniqueName } from '@/shared/paths';
+import { type Client, type Drive, HttpError } from '@/api/types';
+
+/** A file handed to another app, as it was when handed over. */
+export type Opened = {
+  server: string;
+  drive: Drive;
+  /** Path on the server, e.g. /Test/Notes.docx */
+  path: string;
+  name: string;
+  mime: string;
+  /** The server version the copy was made from (without quotes). */
+  etag: string;
+  /** The copy on the phone that the other app was given. */
+  uri: string;
+  size: number;
+  modified: number;
+  openedAt: number;
+};
+
+/** The copy on the phone now. */
+export type Seen = { exists: boolean; size?: number; modified?: number };
+
+export const openedKey = (o: Pick<Opened, 'server' | 'drive' | 'path'>) => `${o.server}|${o.drive.id}|${o.path}`;
+
+/** Whether the other app changed the copy since it was handed over. */
+export function wasEdited(opened: Opened, now: Seen): boolean {
+  if (!now.exists) return false;
+  return now.size !== opened.size || (now.modified !== undefined && now.modified !== opened.modified);
+}
+
+/** "Notes.docx" → "Notes (conflict).docx": where an edit goes when the server has a newer version. */
+export function conflictName(name: string): string {
+  const dot = name.lastIndexOf('.');
+  // No extension, or a name that starts with a dot (".bashrc")
+  if (dot <= 0) return `${name} (conflict)`;
+  return `${name.slice(0, dot)} (conflict)${name.slice(dot)}`;
+}
+
+/**
+ * Files opened more than a week ago aren't watched any more: the other app is long done. Unless
+ * the copy holds an edit that couldn't be sent yet (offline all week): that one is kept.
+ */
+export const WATCH_FOR = 7 * 24 * 60 * 60_000;
+
+export function stillWatched(list: Opened[], now: number, unsent: (o: Opened) => boolean): Opened[] {
+  return list.filter((o) => now - o.openedAt < WATCH_FOR || unsent(o));
+}
+
+/**
+ * What happened to a sent edit. `next` is the record to keep watching (the version just sent),
+ * or null if the server didn't list it afterwards; `savedAs` differs from the name on a conflict.
+ */
+export type Sent = { next: Opened | null; savedAs: string };
+
+/**
+ * Sends one edited copy: replaces the version it was opened from, or, when the server has another
+ * version by now (or none), uploads it next to it as "name (conflict).ext". Never overwrites.
+ */
+export async function sendEdit(client: Client, record: Opened, now: Seen): Promise<Sent> {
+  const dir = parentPath(record.path);
+  const local = { uri: record.uri, name: record.name, mime: record.mime, size: now.size };
+  let name = record.name;
+  try {
+    await client.upload(record.drive, dir, local, undefined, { replace: record.etag });
+  } catch (e) {
+    if (!(e instanceof HttpError && e.status === 412)) throw e;
+    const taken = (await client.list(record.drive, dir)).map((entry) => entry.name);
+    name = uniqueName(conflictName(record.name), taken);
+    await client.upload(record.drive, dir, { ...local, name });
+  }
+  // Further edits in the same copy replace the version just sent
+  const sent = (await client.list(record.drive, dir).catch(() => [])).find((entry) => entry.name === name);
+  const next = sent ? { ...record, path: joinPath(dir, name), name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0 } : null;
+  return { next, savedAs: name };
+}
