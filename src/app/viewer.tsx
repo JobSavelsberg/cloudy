@@ -1,10 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { FlatList, GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fitContainer, Gallery } from 'react-native-zoom-toolkit';
+import { useZoomGestureV3 } from 'react-native-zoom-reanimated';
 
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
@@ -23,6 +25,9 @@ const WHITE = '#ffffff';
 const DIM = 'rgba(255,255,255,0.7)';
 
 type Size = { width: number; height: number };
+
+/** Space between photos while swiping. */
+const GAP = 16;
 
 /** A folder's photos, full screen: swipe between them, pinch or double tap to zoom. */
 export default function Viewer() {
@@ -70,17 +75,30 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
     <>
       <View style={styles.fill} onLayout={(e) => setSpace(e.nativeEvent.layout)}>
         {space && (
-          <Gallery
-            // Paths, not entries: the gallery copies its data to the UI thread, which can't take Dates
-            data={photos.map((e) => e.path)}
-            keyExtractor={(path) => path}
-            initialIndex={index}
+          // Android's own paging. Each page is a photo and the gap after it, so the list runs past the
+          // right edge of the screen by one gap.
+          <FlatList
+            data={photos}
+            keyExtractor={(e) => e.path}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={{ width: space.width + GAP }}
+            initialScrollIndex={index}
+            getItemLayout={(_, i) => ({ length: space.width + GAP, offset: (space.width + GAP) * i, index: i })}
             windowSize={3}
-            gap={16}
-            maxScale={5}
-            onIndexChange={setIndex}
-            onTap={() => setChrome((c) => !c)}
-            renderItem={(_, i) => <Photo client={client} drive={drive} entry={photos[i]} space={space} />}
+            initialNumToRender={1}
+            maxToRenderPerBatch={1}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / (space.width + GAP));
+              if (i !== index && photos[i]) setIndex(i);
+            }}
+            renderItem={({ item }) => (
+              <Page space={space} onTap={() => setChrome((c) => !c)}>
+                <Photo client={client} drive={drive} entry={item} space={space} />
+              </Page>
+            )}
           />
         )}
       </View>
@@ -112,7 +130,32 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
 }
 
 /**
- * One photo, as large as it fits. The gallery zooms the box it measures, so the box takes the photo's
+ * One page: pinch or double tap to zoom, and drag when zoomed. A swipe goes to the list (the next
+ * photo) when the photo fits the width or is already at that edge. A single tap waits until it can't
+ * be the start of a double tap.
+ */
+function Page({ space, onTap, children }: { space: Size; onTap: () => void; children: ReactNode }) {
+  // No parentScrollRef: with one, the library moves the list itself and pins the photo to its edge,
+  // which jumps during a pinch out. Without, a swipe at the edge is simply left to the list.
+  const zoom = useZoomGestureV3({ maxScale: 5, enableGallerySwipe: true });
+  const tap = useTapGesture({ requireToFail: zoom.zoomGesture, runOnJS: true, onActivate: onTap });
+  return (
+    <GestureDetector gesture={tap}>
+      <View style={[space, { marginRight: GAP }]}>
+        <GestureDetector gesture={zoom.zoomGesture}>
+          <View style={styles.zoom} onLayout={zoom.onLayout} collapsable={false}>
+            <Animated.View style={zoom.contentContainerAnimatedStyle} onLayout={zoom.onLayoutContent}>
+              {children}
+            </Animated.View>
+          </View>
+        </GestureDetector>
+      </View>
+    </GestureDetector>
+  );
+}
+
+/**
+ * One photo, as large as it fits. The zoom works on the box it measures, so the box takes the photo's
  * shape once that is known. The image inside keeps the whole space, centred and drawn with contain:
  * resizing an image makes it load again, which flashes black.
  */
@@ -135,14 +178,14 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
     );
   }
   return (
-    <View style={[styles.box, ratio ? fitContainer(ratio, space) : space]}>
+    <View style={[styles.box, ratio ? fit(ratio, space) : space]}>
       <Image
         source={source}
-        // The folder's thumbnail, already loaded: shows at once, until the full photo is ready
+        // The folder's thumbnail, already loaded: shows at once, until the full photo replaces it. Without
+        // a fade: halfway through one, both are half see-through and the photo dims.
         placeholder={client.thumbnail(drive, entry, THUMB_SIZE)}
         placeholderContentFit="contain"
         contentFit="contain"
-        transition={150}
         // Decoded at full size, not the size on screen, so it stays sharp when zoomed in
         allowDownscaling={false}
         style={space}
@@ -151,6 +194,11 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
       />
     </View>
   );
+}
+
+/** The largest size with this width/height ratio that fits in space. */
+function fit(ratio: number, space: Size): Size {
+  return ratio > space.width / space.height ? { width: space.width, height: space.width / ratio } : { width: space.height * ratio, height: space.height };
 }
 
 function Problem({ text }: { text: string }) {
@@ -170,7 +218,8 @@ function Problem({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000000' },
-  fill: { flex: 1 },
+  fill: { flex: 1, overflow: 'hidden' },
+  zoom: { flex: 1, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
   // Centres the image even where it is larger than the box
   box: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
