@@ -180,7 +180,7 @@ export class OpenCloudClient implements Client {
     return file.uri;
   }
 
-  async upload(drive: Drive, dir: string, local: LocalFile, onProgress?: Progress): Promise<void> {
+  async upload(drive: Drive, dir: string, local: LocalFile, onProgress?: Progress, options?: { replace?: string }): Promise<void> {
     const url = this.davUrl(drive, joinPath(dir, local.name));
     const doUpload = async (file: File) => {
       const token = await this.tokens.getToken();
@@ -189,8 +189,9 @@ export class OpenCloudClient implements Client {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': local.mime || 'application/octet-stream',
-          // Only create, never replace: a file made elsewhere meanwhile answers 412 instead
-          'If-None-Match': '*',
+          // Only create, never replace: a file made elsewhere meanwhile answers 412 instead. Or
+          // replace only the version the edit started from: a newer one answers 412 instead.
+          ...(options?.replace ? { 'If-Match': `"${options.replace}"` } : { 'If-None-Match': '*' }),
         },
         onProgress: ({ bytesSent, totalBytes }) => {
           if (totalBytes > 0) onProgress?.(Math.min(1, bytesSent / totalBytes));

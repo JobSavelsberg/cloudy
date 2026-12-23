@@ -80,7 +80,12 @@ export interface Client {
   download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */
   downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string>;
-  upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress): Promise<void>;
+  /**
+   * Uploads a new file into `dir`; fails (412) if one with that name exists. With `replace`, the
+   * etag of the version on the server, it replaces that file instead, but only while the server
+   * still has that version (412 otherwise).
+   */
+  upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress, options?: { replace?: string }): Promise<void>;
   mkdir(drive: Drive, path: string): Promise<void>;
   rename(drive: Drive, entry: Entry, newName: string): Promise<void>;
   /** Copies an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */

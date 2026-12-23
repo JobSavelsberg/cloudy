@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 
+import { useSendEdits } from '@/files/editing';
 import { sharedFiles } from '@/files/incoming';
 import { AuthProvider, useAuth } from '@/session/auth';
 import { setPendingShare } from '@/files/share';
@@ -33,7 +34,8 @@ export default function RootLayout() {
 }
 
 function Root() {
-  const { status } = useAuth();
+  const { status, client } = useAuth();
+  useSendEdits(client);
   const dark = useIsDark();
   const colors = useColors();
   const base = dark ? DarkTheme : DefaultTheme;
