@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Image, type ImageSource } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { FlatList } from 'react-native-gesture-handler';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fitContainer, Gallery } from 'react-native-zoom-toolkit';
 
-import { ZoomableImage } from '@/components/ZoomableImage';
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { imagesIn, VIEWER_SIZE } from '@/files/viewer';
@@ -47,11 +47,11 @@ export default function Viewer() {
 }
 
 function Pager({ client, drive, images, first }: { client: Client; drive: Drive; images: Entry[]; first: string }) {
-  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  // The space the gallery really has, measured (the window's size can include the system bars)
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [current, setCurrent] = useState(first);
   const [chrome, setChrome] = useState(true);
-  const [zoomed, setZoomed] = useState(false);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
@@ -66,44 +66,42 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
 
   return (
     <>
-      <StatusBar style="light" hidden={!chrome} />
-      <FlatList
-        data={images}
-        keyExtractor={(e) => e.path}
-        horizontal
-        pagingEnabled
-        scrollEnabled={!zoomed}
-        showsHorizontalScrollIndicator={false}
-        initialScrollIndex={index}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        windowSize={3}
-        onMomentumScrollEnd={(e) => {
-          const next = images[Math.round(e.nativeEvent.contentOffset.x / width)];
-          if (next) setCurrent(next.path);
-        }}
-        renderItem={({ item }) => {
-          const source = photo(client, drive, item);
-          return failed[item.path] || !source ? (
-            <View style={[styles.center, { width, height }]}>
-              <Icon name="image-off-outline" size={48} color={DIM} />
-              <Text color={WHITE} style={styles.message}>
-                {"Can't show this photo here"}
-              </Text>
-              <Button title="Open in another app" kind="tonal" onPress={() => openEntry(client, drive, item)} />
-            </View>
-          ) : (
-            <ZoomableImage
-              source={source}
-              placeholder={client.thumbnail(drive, item, THUMB_SIZE)}
-              width={width}
-              height={height}
-              onZoomedChange={setZoomed}
-              onTap={() => setChrome((c) => !c)}
-              onError={() => setFailed((f) => ({ ...f, [item.path]: true }))}
-            />
-          );
-        }}
-      />
+      <StatusBar style="light" />
+      <View style={styles.fill} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+        {size && (
+          <Gallery
+            // Paths, not entries: the gallery copies its data to the UI thread, which can't take Dates
+            data={images.map((e) => e.path)}
+            keyExtractor={(path) => path}
+            initialIndex={index}
+            windowSize={3}
+            gap={16}
+            maxScale={5}
+            onIndexChange={(i) => images[i] && setCurrent(images[i].path)}
+            onTap={() => setChrome((c) => !c)}
+            renderItem={(_, i) => {
+              const item = images[i];
+              const source = photo(client, drive, item);
+              return failed[item.path] || !source ? (
+                <View style={[styles.center, size]}>
+                  <Icon name="image-off-outline" size={48} color={DIM} />
+                  <Text color={WHITE} style={styles.message}>
+                    {"Can't show this photo here"}
+                  </Text>
+                  <Button title="Open in another app" kind="tonal" onPress={() => openEntry(client, drive, item)} />
+                </View>
+              ) : (
+                <Photo
+                  source={source}
+                  placeholder={client.thumbnail(drive, item, THUMB_SIZE)}
+                  container={size}
+                  onError={() => setFailed((f) => ({ ...f, [item.path]: true }))}
+                />
+              );
+            }}
+          />
+        )}
+      </View>
       {chrome && (
         <View style={[styles.bar, { paddingTop: insets.top }]}>
           <IconButton icon="arrow-left" label="Back" onPress={() => router.back()} color={WHITE} />
@@ -131,6 +129,33 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
   );
 }
 
+/** A photo at its size on screen: the gallery zooms within that. Square until it has loaded. */
+function Photo({
+  source,
+  placeholder,
+  container,
+  onError,
+}: {
+  source: ImageSource;
+  placeholder: ImageSource | null;
+  container: { width: number; height: number };
+  onError: () => void;
+}) {
+  const [ratio, setRatio] = useState(1);
+  return (
+    <Image
+      source={source}
+      placeholder={placeholder}
+      placeholderContentFit="contain"
+      contentFit="contain"
+      transition={150}
+      style={fitContainer(ratio, container)}
+      onLoad={(e) => setRatio(e.source.width / e.source.height)}
+      onError={onError}
+    />
+  );
+}
+
 /** The copy kept on the phone if there is one (full size, and there offline), else the server's preview. */
 function photo(client: Client, drive: Drive, entry: Entry) {
   const kept = offlineCopy(client, drive, entry);
@@ -153,6 +178,7 @@ function Missing({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000000' },
+  fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   message: { textAlign: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 4, backgroundColor: 'rgba(0,0,0,0.45)' },

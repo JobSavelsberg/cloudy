@@ -19,6 +19,9 @@ SplashScreen.preventAutoHideAsync();
 // Two schemes on purpose: cloudy:// for the app's own links, oc:// for the OIDC redirect.
 // Left in, this dev-only warning's banner also covers the "Try it with demo data" button.
 LogBox.ignoreLogs(['Linking found multiple possible URI schemes']);
+// From react-native-zoom-toolkit (the photo viewer), which passes dependency arrays that Reanimated 4
+// ignores on Android. Dev-only and harmless.
+LogBox.ignoreLogs(['Dependencies should only be used on the web']);
 
 export default function RootLayout() {
   return (
