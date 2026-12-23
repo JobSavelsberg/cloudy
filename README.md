@@ -10,9 +10,8 @@
 [![License: MIT](https://img.shields.io/github/license/JobSavelsberg/cloudy)](LICENSE)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-**Your [OpenCloud](https://opencloud.eu) files on Android, the way an Android app should feel.**
-Browse, search, open, edit and keep your files on your phone, in a Material You app that takes
-on your wallpaper's colours.
+An Android app for [OpenCloud](https://opencloud.eu): browse, search, open and edit your files,
+and keep the ones you need on your phone.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots-dark.png" />
@@ -21,69 +20,52 @@ on your wallpaper's colours.
 
 > Unofficial. Not affiliated with OpenCloud GmbH.
 
-**Try it in ten seconds:** install it and type `demo` as the server address. You get a pretend
-cloud full of files to poke around in, no account needed.
+## Features
 
-## Why Cloudy
+- Open files in any app on your phone. Edits saved there are uploaded when you return to
+  Cloudy; if the file changed on the server in the meantime, your version is saved next to it.
+- Keep files or folders on the phone to use offline; they are updated when they change. Folders
+  you have opened before can also be browsed offline.
+- Search the current folder or all spaces, including the text inside documents if the server
+  has full-text search.
+- Share photos, files, links or text to Cloudy from other apps to upload them.
+- Your Personal space, project spaces and "Shared with me".
+- List or grid view with thumbnails for photos and PDFs. Sort by name, date or size, and show
+  only folders, images, media or documents.
+- Upload, create folders, rename, move or copy (also between spaces), delete, and restore from
+  the trash bin.
+- Share a file to another app, or save a copy on the phone.
+- Uses your wallpaper colours on Android 12+, in light or dark mode.
 
-- ✏️ **Edit in any app, and it lands on the server.** Open a document in your favourite editor,
-  save, come back: Cloudy sends it to OpenCloud. If someone changed the file meanwhile, you
-  get both versions side by side. An edit is never silently lost.
-- 🚆 **Works on the train.** Keep files or whole folders on your phone, and they stay up to
-  date. Folders you've opened before can still be browsed without a connection.
-- 🔎 **Finds the words inside your documents.** Search the folder you're in or all your
-  spaces at once, including the text in PDFs and office files when your server has full-text
-  search turned on.
-- 📥 **Share to Cloudy from any app.** Photos, files, even links and text: pick a folder and
-  they're uploaded.
-- 🎨 **Feels at home on your phone.** Material You with your wallpaper's colours on
-  Android 12+, light or dark.
-- 🔓 **Nothing to set up.** It signs in to a standard OpenCloud server with no changes. No ads,
-  no tracking, and open source.
-
-## Everything else
-
-- Your Personal space, project spaces and "Shared with me"
-- List or grid, with thumbnails for photos and PDFs
-- Sort by name, date or size; show only folders, images, media or documents
-- Upload, create folders, rename, move or copy (also between spaces), delete
-- A trash bin to restore from, or empty for good
-- Share a file to another app, or save a copy to your phone
-
-## Coming up
-
-Some of what's planned next:
-[an image viewer](https://github.com/JobSavelsberg/cloudy/issues/3),
+Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy/issues/3),
 [Cloudy in Android's file picker](https://github.com/JobSavelsberg/cloudy/issues/7),
-[uploads that carry on when the app is closed](https://github.com/JobSavelsberg/cloudy/issues/8),
+[uploads that continue in the background](https://github.com/JobSavelsberg/cloudy/issues/8),
 [favourites and recent files](https://github.com/JobSavelsberg/cloudy/issues/4) and
-[sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15).
-The [issues](https://github.com/JobSavelsberg/cloudy/issues) have the full list, and ideas are welcome.
+[sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15). See the
+[issues](https://github.com/JobSavelsberg/cloudy/issues) for everything.
 
 ## Install
 
-**Recommended: [Obtainium](https://obtainium.imranr.dev).** It installs straight from this
-repo's GitHub releases and tells you when there's an update. In Obtainium, tap *Add App* and
-paste `https://github.com/JobSavelsberg/cloudy`.
+With [Obtainium](https://obtainium.imranr.dev), which installs from this repo's releases and
+keeps the app up to date: tap *Add App* and paste `https://github.com/JobSavelsberg/cloudy`.
 
-**Or by hand:** download `cloudy-vX.Y.Z.apk` from
-[Releases](https://github.com/JobSavelsberg/cloudy/releases) on your phone and open it. Android
-asks once to allow installing apps from your browser. Updates install over the old version
-and keep you signed in.
+Or download `cloudy-vX.Y.Z.apk` from
+[Releases](https://github.com/JobSavelsberg/cloudy/releases) on your phone and open it. Updates
+install over the old version and keep you signed in.
 
-Then sign in with the address you use for OpenCloud in the browser, like `cloud.example.com`.
+Sign in with the address you use for OpenCloud in the browser, such as `cloud.example.com`.
 
-### For server admins: how sign-in works
+### Sign-in and server setup
 
 Cloudy uses the OIDC client that OpenCloud's built-in identity provider already registers for
-the official Android app (`OpenCloudAndroid`, redirect `oc://android.opencloud.eu`), so **no
-server changes are needed**.
+the official Android app (`OpenCloudAndroid`, redirect `oc://android.opencloud.eu`), so no
+server changes are needed.
 
 - If the official OpenCloud app is installed too, Android asks which app should finish the
-  login. Pick Cloudy (or uninstall the official app).
-- With an **external IdP** (Keycloak, Authentik, …), add a public client with PKCE for that
-  redirect URI, or register your own and change `src/shared/config.ts` (and `scheme` in
-  `app.json` if the redirect scheme changes).
+  login. Pick Cloudy.
+- With an external identity provider (Keycloak, Authentik, …), add a public client with PKCE
+  for that redirect URI, or register your own and change `src/shared/config.ts` (and `scheme`
+  in `app.json` if the redirect scheme changes).
 
 ## Contributing
 
