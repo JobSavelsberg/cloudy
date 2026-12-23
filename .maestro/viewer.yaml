@@ -1,0 +1,21 @@
+appId: com.jobsavelsberg.cloudy
+name: Photo viewer
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "Photos"
+- tapOn: "Dunes.jpg"
+# The folder's five photos, in name order: Beach, Bike.heic, Dunes, Studio, Sunset
+- assertVisible: "3 of 5"
+- swipe:
+    direction: LEFT
+- assertVisible: "Studio.jpg"
+- assertVisible: "4 of 5"
+- swipe:
+    direction: RIGHT
+- swipe:
+    direction: RIGHT
+# The demo has no picture for HEIC: the viewer offers another app instead
+- assertVisible: "Bike.heic"
+- assertVisible: "Open in another app"
+- tapOn: "Back"
+- assertVisible: "Clip.mp4"

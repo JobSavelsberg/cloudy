@@ -5,7 +5,7 @@
 ```
 src/
   app/          screens (Expo Router): login, home (index), browse, search,
-                save (share target), trash, settings
+                save (share target), trash, settings, viewer (photos)
   components/   app-specific UI: the folder view, file rows/tiles, folder picker,
                 move/copy dialog, upload progress bar
   session/      sign-in: OIDC, token storage and refresh, the server address

@@ -1,0 +1,32 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { imagesIn, viewable } from './viewer';
+import type { Entry } from '@/api/types';
+
+const entry = (name: string, mime: string, isDir = false, size = 1) => ({ name, path: `/${name}`, mime, isDir, size }) as Entry;
+
+test('photos open in the viewer; folders, PDFs and videos do not', () => {
+  assert.equal(viewable(entry('a.jpg', 'image/jpeg')), true);
+  assert.equal(viewable(entry('b.heic', 'image/heic')), true);
+  assert.equal(viewable(entry('c.pdf', 'application/pdf')), false);
+  assert.equal(viewable(entry('d.mp4', 'video/mp4')), false);
+  assert.equal(viewable(entry('Photos', 'httpd/unix-directory', true)), false);
+});
+
+test("a folder's photos come in the folder's order, without the other files", () => {
+  const entries = [entry('b.png', 'image/png', false, 5), entry('notes.txt', 'text/plain'), entry('a.jpg', 'image/jpeg', false, 9), entry('Album', '', true)];
+  assert.deepEqual(
+    imagesIn(entries, { sort: 'name', reverse: false, foldersFirst: true }).map((e) => e.name),
+    ['a.jpg', 'b.png'],
+  );
+  assert.deepEqual(
+    imagesIn(entries, { sort: 'size', reverse: false, foldersFirst: true }).map((e) => e.name),
+    ['a.jpg', 'b.png'],
+  );
+  assert.deepEqual(
+    imagesIn(entries, { sort: 'size', reverse: true, foldersFirst: true }).map((e) => e.name),
+    ['b.png', 'a.jpg'],
+  );
+});

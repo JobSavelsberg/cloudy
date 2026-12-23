@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSendEdits } from '@/files/editing';
 import { sharedFiles } from '@/files/incoming';
@@ -21,15 +22,17 @@ LogBox.ignoreLogs(['Linking found multiple possible URI schemes']);
 
 export default function RootLayout() {
   return (
-    <ShareIntentProvider options={{ resetOnBackground: false }}>
-      <DataProvider>
-        <AuthProvider>
-          <UploadsProvider>
-            <Root />
-          </UploadsProvider>
-        </AuthProvider>
-      </DataProvider>
-    </ShareIntentProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ShareIntentProvider options={{ resetOnBackground: false }}>
+        <DataProvider>
+          <AuthProvider>
+            <UploadsProvider>
+              <Root />
+            </UploadsProvider>
+          </AuthProvider>
+        </DataProvider>
+      </ShareIntentProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -63,6 +66,7 @@ function Root() {
           <Stack.Screen name="trash" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="save" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="viewer" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000000' } }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="login" options={{ animation: 'fade' }} />

@@ -28,6 +28,7 @@ and edit your files, and keep the ones you need on your phone.
 - **Edit in other apps:** open a file in any app on your phone; your edits are uploaded when you
   return to Cloudy. If the file changed on the server in the meantime, your version is saved
   next to it.
+- **Photo viewer:** swipe through a folder's photos, and pinch or double tap to zoom.
 - **Offline:** keep files or whole folders on the phone, updated when they change. Folders you
   have opened before can be browsed without a connection.
 - **Search:** in the current folder or across all spaces, including the text inside documents
@@ -41,10 +42,10 @@ and edit your files, and keep the ones you need on your phone.
 - **Themes:** your wallpaper colours on Android 12+, light or dark.
 - **Open source:** MIT licensed, no ads, no tracking.
 
-Planned, among others: [an image viewer](https://github.com/JobSavelsberg/cloudy/issues/3),
-[Cloudy in Android's file picker](https://github.com/JobSavelsberg/cloudy/issues/7),
+Planned, among others: [Cloudy in Android's file picker](https://github.com/JobSavelsberg/cloudy/issues/7),
 [uploads that continue in the background](https://github.com/JobSavelsberg/cloudy/issues/8),
-[favourites and recent files](https://github.com/JobSavelsberg/cloudy/issues/4) and
+[favourites and recent files](https://github.com/JobSavelsberg/cloudy/issues/4),
+[creating new documents](https://github.com/JobSavelsberg/cloudy/issues/24) and
 [sharing with people](https://github.com/JobSavelsberg/cloudy/issues/15). See the
 [issues](https://github.com/JobSavelsberg/cloudy/issues) for everything.
 
