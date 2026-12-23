@@ -26,7 +26,8 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - Thumbnails for images and PDFs, list or grid view, breadcrumbs to jump up
 - Sort by name, date or size and filter by type
 - Search the current folder, or everything at once, including text inside documents
-- Tap a file to open it in any app on your phone; share it or download a copy from the ⋮ menu
+- Tap a file to open it in any app on your phone; edits saved there go back to the server. Share it or
+  download a copy from the ⋮ menu
 - **Keep on this phone**: files or whole folders open without internet, marked with an arrow in a circle, and stay up to date
 - Without a connection, browse the folders you visited before and open what you keep on the phone
 - Upload files, create folders, rename, move or copy (also between spaces), delete
@@ -34,7 +35,7 @@ A modern Android client for [OpenCloud](https://opencloud.eu), built with Materi
 - **Share to Cloudy** from any app (photos, files, even links and text) and pick the folder
 - Follows your wallpaper colours on Android 12+; light or dark like your phone, or pick one
 
-Not yet: offline files, public links, favourites. See the [issues](../../issues) for what's
+Not yet: public links, favourites. See the [issues](../../issues) for what's
 planned.
 
 ## Install
@@ -74,7 +75,9 @@ npx expo run:android   # build and run on a phone/emulator (needs the Android SD
 npm run e2e            # UI tests (Maestro) on a connected phone/emulator
 ```
 
-`nix develop` gives Node, the Android SDK and Maestro. The app uses native modules (share intent, secure storage), so it runs in a development
+`nix develop` gives Node, the Android SDK and Maestro. Add packages with `npx expo install`
+(it picks versions that match the Expo SDK); it needs api.expo.dev, so offline use
+`EXPO_OFFLINE=1 npx expo install`. The app uses native modules (share intent, secure storage), so it runs in a development
 build, not Expo Go. No Android SDK locally? `npx eas-cli build -p android --profile preview`
 builds an APK in Expo's cloud.
 
@@ -105,7 +108,8 @@ src/
 
 The folders are layers, listed from top to bottom: each may only import from the ones below it,
 and `ui` only from `shared`. `npm run check` enforces this (`eslint.config.js`), along with no
-circular imports. Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test.
+circular imports. If code needs something from a higher layer, move that piece down or pass it
+in, rather than loosening the rule. No index (barrel) files. Unit tests (`*.test.ts`, run with `node --test`) sit next to what they test.
 
 ### API used
 
@@ -119,6 +123,18 @@ circular imports. Unit tests (`*.test.ts`, run with `node --test`) sit next to w
 
 Uploads are a single `PUT`, so very large files (several GB) are better uploaded from a
 desktop client for now.
+
+## Contributing
+
+- Planned work lives in [issues](../../issues), labelled `feat`, `fix` or `chore`, plus
+  `priority: high|medium|low` and an `area: …` label. The current milestone comes first, then
+  the highest priority.
+- Work on a branch (`feat/…`, `fix/…`, `chore/…`) and open a pull request.
+- PR titles use [Conventional Commits](https://www.conventionalcommits.org) with three types:
+  `feat:` (something users notice), `fix:` (a bug fix), `chore:` (tests, CI, docs,
+  refactors). PRs are squash-merged, so the title becomes the commit on `main`.
+- Put `Fixes #n` in the PR body and give the PR the label of its type: release notes are
+  grouped by label.
 
 ## Releasing
 
