@@ -55,6 +55,15 @@ Android app. If your server uses a separate login service such as Keycloak or Au
 service needs the official app's client (`OpenCloudAndroid`, redirect
 `oc://android.opencloud.eu`). OpenCloud's own Keycloak setup already includes it.
 
+## Verification
+
+Releases are signed with this certificate. To check an APK before installing it, compare its
+fingerprint (for example with [AppVerifier](https://github.com/soupslurpr/AppVerifier)):
+
+```
+SHA-256: F1:CD:BC:5F:AA:65:71:73:1E:B4:05:20:91:B8:EF:A4:11:67:AE:1E:AF:8D:64:3F:74:17:F4:FE:57:ED:58:7D
+```
+
 ## Contributing
 
 Bug reports and ideas are welcome in the [issues](https://github.com/JobSavelsberg/cloudy/issues).
