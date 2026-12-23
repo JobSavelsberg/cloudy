@@ -29,6 +29,42 @@ Unofficial Android client for OpenCloud. See README.md for features and layout.
 - PRs are squash-merged, so the PR title becomes the commit on `main`. Put `Fixes #n` in the
   PR body, and give the PR the label matching its type: release notes are grouped by label.
 - Found something to do later? Open an issue instead of leaving a TODO comment.
+- The user tests each PR on their phone before it counts as accepted, and merges it themselves
+  (or turns on auto-merge). Never merge a PR yourself, and check a PR is still open before
+  pushing to it.
+
+## Reporting back
+
+After each set of changes (not in a reply that only discusses or asks), end with the same fixed
+block, after a `---` line, so the user can scan it. The *why* goes in the explanation above it;
+the block only summarises. It's a two-column table, so labels and content line up. Every row is
+always there, with "no" or "none" when there's nothing, so a missing row never has to be guessed
+at. Keep each cell to one line:
+
+```
+| | |
+|---|---|
+| ✏️ **Changed** | what, with the file(s), and whether it's committed (and on which branch) |
+| 🔗 **PR** | [#76](https://github.com/JobSavelsberg/cloudy/pull/76) · draft / ready for your test / merged · issues: [#65](https://github.com/JobSavelsberg/cloudy/issues/65) |
+| ✅ **Checks** | `npm run check`: ✓ (124 tests) · CI: running / passed / failed / not run |
+| 📱 **Phone** | 🔄 **reload** |
+| 🔍 **Test** | you: what the user does on the phone · I'll check: what you verify yourself |
+| 🟡 **Risks** | very short: what could break and how it would show |
+| 🚀 **Next** | the next step, and whether it waits for the user's OK |
+```
+
+- **PR** and issue numbers are always links (full GitHub URLs), here and anywhere else in a
+  message, so the user can open them to test, review and merge. "none" when there's no PR.
+- **Phone** shows only the emoji that applies, then the same word in bold:
+  ⚫ **no** (nothing changes in the app: docs, CI, issues) · 🔄 **reload** (JS only: Metro sends
+  it to the dev build, at most tap Reload) · 📦 **reinstall** (native change: a new dev build,
+  which means uninstalling and signing in again) · 🏷️ **release** (only through a release, via
+  Obtainium).
+- **Risks** shows only the dot that applies: 🟢 none · 🟡 minor, reverting the PR fixes it ·
+  🔴 can lose data (kept files, files on the server), break signing in, or touch the user's real
+  account. Only for 🔴, say how to get back.
+
+A question for the user comes below the block, in its own paragraph.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
