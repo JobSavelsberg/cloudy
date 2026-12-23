@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
@@ -5,6 +6,7 @@ import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from 
 import { errorMessage } from '@/store/data';
 import { dropOffline, keepOffline } from '@/offline/offline';
 import { getPrefs } from '@/files/prefs';
+import { viewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
 
 /**
@@ -35,7 +37,14 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
     }
   }, []);
 
-  const open = useCallback((entry: Entry) => withProgress(entry, (p) => openEntry(client, drive, entry, p)), [client, drive, withProgress]);
+  /** Photos open in Cloudy's viewer, everything else in another app. */
+  const open = useCallback(
+    (entry: Entry) => {
+      if (viewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
+      else withProgress(entry, (p) => openEntry(client, drive, entry, p));
+    },
+    [client, drive, withProgress],
+  );
   const share = (entry: Entry) => withProgress(entry, (p) => shareEntry(client, drive, entry, p));
   const save = (entry: Entry) => withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p)));
 

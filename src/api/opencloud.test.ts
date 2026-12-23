@@ -140,6 +140,13 @@ describe('OpenCloudClient', () => {
     );
   });
 
+  test('previews are the whole photo, fitted in the box', () => {
+    const client = new OpenCloudClient(SERVER, tokens());
+    const photo = { ...entry, path: '/Dunes.jpg', mime: 'image/jpeg', etag: 'e1' } as Entry;
+    // Without a processor OpenCloud fills (crops to) the box when both sides are given
+    assert.match(String(client.thumbnail(personal, photo, 512)?.uri), /[?&]processor=fit(&|$)/);
+  });
+
   test("the trash bin is the space's trash-bin URL", async () => {
     const calls = serve(new Response(multistatus(), { status: 207 }), new Response(null, { status: 204 }));
     const client = new OpenCloudClient(SERVER, tokens());

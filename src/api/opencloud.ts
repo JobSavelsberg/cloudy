@@ -133,7 +133,8 @@ export class OpenCloudClient implements Client {
 
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null {
     if (entry.isDir || !hasPreview(entry.mime)) return null;
-    const q = `preview=1&x=${size}&y=${size}&a=1&scalingup=0&c=${encodeURIComponent(entry.etag)}`;
+    // processor=fit: without it OpenCloud crops to fill the box
+    const q = `preview=1&x=${size}&y=${size}&a=1&scalingup=0&processor=fit&c=${encodeURIComponent(entry.etag)}`;
     return {
       uri: `${this.davUrl(drive, entry.path)}?${q}`,
       headers: this.authHeader(),
