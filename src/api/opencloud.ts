@@ -54,6 +54,9 @@ function hasPreview(mime: string): boolean {
  */
 const READ_TIMEOUT_MS = 12_000;
 
+/** For a sign of life: a server that is up answers this one quickly, also when it is busy. */
+const PING_TIMEOUT_MS = 5_000;
+
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
@@ -100,6 +103,11 @@ export class OpenCloudClient implements Client {
   private authHeader(): Record<string, string> {
     const t = this.tokens.currentToken();
     return t ? { Authorization: `Bearer ${t}` } : {};
+  }
+
+  async ping(): Promise<void> {
+    // Any answer will do, also an error: it only has to be there. Needs no token, so nothing else can hang
+    await withTimeout((signal) => fetch(`${this.server}/status.php`, { method: 'HEAD', signal }), PING_TIMEOUT_MS);
   }
 
   async me(): Promise<User> {
@@ -174,22 +182,37 @@ export class OpenCloudClient implements Client {
     return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
   }
 
-  async download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
+  async download(drive: Drive, entry: Entry, onProgress?: Progress, signal?: AbortSignal): Promise<string> {
     const { dir, file: target, complete } = this.cached(entry);
     if (complete) return target.uri;
 
     dir.create({ intermediates: true, idempotent: true });
-    return this.fetchInto(drive, entry, target, onProgress);
+    return this.fetchInto(drive, entry, target, onProgress, signal);
   }
 
-  async downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string> {
-    return this.fetchInto(drive, entry, new File(dir, entry.name), onProgress);
+  async downloadTo(
+    drive: Drive,
+    entry: Entry,
+    dir: string,
+    onProgress?: Progress,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    return this.fetchInto(drive, entry, new File(dir, entry.name), onProgress, signal);
   }
 
-  private async fetchInto(drive: Drive, entry: Entry, target: File, onProgress?: Progress): Promise<string> {
+  private async fetchInto(
+    drive: Drive,
+    entry: Entry,
+    target: File,
+    onProgress?: Progress,
+    signal?: AbortSignal,
+  ): Promise<string> {
     const token = await this.tokens.getToken();
     const task = File.createDownloadTask(this.davUrl(drive, entry.path), target, {
-      headers: { Authorization: `Bearer ${token}` },
+      // Its own connection each time: downloads don't get the pings from plugins/withLiveConnections, and
+      // would go on over a dead one. (OkHttp reads this header itself; HTTP/2 doesn't send it.)
+      headers: { Authorization: `Bearer ${token}`, Connection: 'close' },
+      signal,
       onProgress: ({ bytesWritten, totalBytes }) => {
         const total = totalBytes > 0 ? totalBytes : entry.size;
         if (total > 0) onProgress?.(Math.min(1, bytesWritten / total));

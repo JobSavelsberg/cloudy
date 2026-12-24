@@ -28,6 +28,8 @@ export type OfflineFolder = {
   fileId: string;
   path: string;
   name: string;
+  /** When it was turned on: tells a folder turned off and on again from the one before. */
+  addedAt?: number;
   /** Bytes in it when it was turned on, to show how far the first download is. */
   size?: number;
   /** Etags of the folder and the subfolders in it as last synced; an unchanged one needs no new look. */
@@ -36,12 +38,17 @@ export type OfflineFolder = {
   syncedAt?: number;
 };
 
+/** A file the user asked to keep that isn't on the phone yet. Becomes a copy once it is. */
+export type PendingFile = { server: string; driveId: string; fileId: string; path: string; name: string };
+
+/** What the user wants on the phone (folders, pending, copies with `own`) and what is there (copies). */
 export type OfflineIndex = {
   copies: Record<string, OfflineCopy>;
   folders: Record<string, OfflineFolder>;
+  pending: Record<string, PendingFile>;
 };
 
-export const EMPTY_INDEX: OfflineIndex = { copies: {}, folders: {} };
+export const EMPTY_INDEX: OfflineIndex = { copies: {}, folders: {}, pending: {} };
 
 /** One key per file or folder and account; by id, so a renamed or moved item keeps its copy. */
 export function offlineKey(server: string, driveId: string, entry: Pick<Entry, 'fileId' | 'path'>): string {
@@ -51,11 +58,11 @@ export function offlineKey(server: string, driveId: string, entry: Pick<Entry, '
 /** Reads a saved index, including the first format, which held only files made offline one by one. */
 export function parseIndex(text: string): OfflineIndex {
   const saved = JSON.parse(text) as Partial<OfflineIndex> | Record<string, Omit<OfflineCopy, 'own' | 'folders'>>;
-  if ('copies' in saved && 'folders' in saved) return saved as OfflineIndex;
+  if ('copies' in saved && 'folders' in saved) return { ...EMPTY_INDEX, ...saved } as OfflineIndex; // pending is newer
   const copies: Record<string, OfflineCopy> = {};
   for (const [key, record] of Object.entries(saved as Record<string, Omit<OfflineCopy, 'own' | 'folders'>>))
     copies[key] = { ...record, own: true, folders: [] };
-  return { copies, folders: {} };
+  return { ...EMPTY_INDEX, copies };
 }
 
 /**
@@ -108,13 +115,13 @@ export function offlineChanges(
     }
     const copy = index.copies[key];
     if (!copy) {
-      if (holdingFolders.length) toDownload.push(entry);
+      if (holdingFolders.length || index.pending[key]) toDownload.push(entry);
     } else if (copy.etag !== entry.etag || holdingFolders.some((f) => !copy.folders.includes(f)))
       toDownload.push(entry);
     else if (copy.path !== entry.path || copy.name !== entry.name) moved.push({ key, entry });
   }
-  /** Copies of files that were in this folder and no longer are: deleted on the server, or moved somewhere this listing can't see. */
-  const gone = Object.entries(index.copies)
+  /** Copies (and pending files) that were in this folder and no longer are: deleted on the server, or moved somewhere this listing can't see. */
+  const gone = [...Object.entries(index.copies), ...Object.entries(index.pending)]
     .filter(
       ([key, c]) =>
         c.server === server && c.driveId === driveId && parentOf(c.path) === folderPath && !seenKeys.has(key),
@@ -128,7 +135,11 @@ export function applyChanges(
   index: OfflineIndex,
   { moved, movedFolders, gone }: Pick<ReturnType<typeof offlineChanges>, 'moved' | 'movedFolders' | 'gone'>,
 ): OfflineIndex {
-  const next: OfflineIndex = { copies: { ...index.copies }, folders: { ...index.folders } };
+  const next: OfflineIndex = {
+    copies: { ...index.copies },
+    folders: { ...index.folders },
+    pending: { ...index.pending },
+  };
   for (const { key, entry } of moved) next.copies[key] = { ...next.copies[key], path: entry.path, name: entry.name };
   for (const { key, entry } of movedFolders) {
     const folder = next.folders[key];
@@ -136,7 +147,10 @@ export function applyChanges(
     next.folders[key] = { ...folder, path: entry.path, name: entry.name, etags: {} };
     next.copies = moveCopies(next.copies, folder, entry.path);
   }
-  for (const key of gone) delete next.copies[key];
+  for (const key of gone) {
+    delete next.copies[key];
+    delete next.pending[key];
+  }
   return next;
 }
 

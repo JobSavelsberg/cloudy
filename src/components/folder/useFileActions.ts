@@ -3,10 +3,10 @@ import { useCallback, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
 import { chooseSaveFolder, pickedFolderName, openEntry, saveEntry, shareEntry } from '@/files/actions';
-import { errorMessage } from '@/store/data';
-import { dropOffline, keepOffline } from '@/offline/offline';
+import { errorMessage, isDisconnected } from '@/store/data';
+import { dropOffline } from '@/offline/offline';
+import { keepOnPhone } from '@/offline/offlineSync';
 import { getPrefs } from '@/files/prefs';
-import { isNetworkError } from '@/shared/network';
 import { isViewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -49,26 +49,11 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const share = (entry: Entry) => withProgress(entry, (p) => shareEntry(client, drive, entry, p));
   const save = (entry: Entry) => withProgress(entry, async (p) => void (await saveEntry(client, drive, entry, p)));
 
-  /** Turns "Keep on this phone" on (downloading, with a ring; for a folder, everything in it) or off (deleting the phone's copies). */
+  /** Turns "Keep on this phone" on (a folder: for everything in it) or off (deleting the phone's copies). */
   const setOffline = (entry: Entry, on: boolean) => {
     if (!on) return dropOffline(client, drive, entry);
-    void withProgress(entry, async (p) => {
-      try {
-        await keepOffline(client, drive, entry, p);
-      } catch (e) {
-        if (!isNetworkError(e)) Alert.alert(`Couldn't keep ${entry.name} on this phone`, errorMessage(e));
-        else if (entry.isDir)
-          ToastAndroid.show(
-            `No connection. ${entry.name} downloads further once you're back online.`,
-            ToastAndroid.LONG,
-          );
-        else
-          Alert.alert(
-            `Couldn't keep ${entry.name} on this phone`,
-            "The connection was lost. Try again once you're back online.",
-          );
-      }
-    });
+    keepOnPhone(drive, entry);
+    if (isDisconnected()) ToastAndroid.show(`${entry.name} downloads once you're back online`, ToastAndroid.LONG);
   };
 
   /** Files only: saving a folder needs a zip (#17). One at a time, each with its own ring, then one message. */

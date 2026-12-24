@@ -52,6 +52,7 @@ const key = (e: Entry) => offlineKey('s', 'd', e);
 const docs = dir('/Docs');
 const withFolder: OfflineIndex = {
   copies: {},
+  pending: {},
   folders: { [key(docs)]: { server: 's', drive, fileId: docs.fileId, path: '/Docs', name: 'Docs', etags: {} } },
 };
 
@@ -77,7 +78,11 @@ describe('parseIndex', () => {
   test('reads the first format, which held only files kept one by one', () => {
     const a = file('/a.txt');
     const { own: _, folders: __, ...old } = copy(a);
-    assert.deepEqual(parseIndex(JSON.stringify({ [key(a)]: old })), { copies: { [key(a)]: copy(a) }, folders: {} });
+    assert.deepEqual(parseIndex(JSON.stringify({ [key(a)]: old })), {
+      copies: { [key(a)]: copy(a) },
+      folders: {},
+      pending: {},
+    });
   });
 });
 
@@ -93,7 +98,7 @@ describe('foldersHolding', () => {
 describe('offlineChanges', () => {
   test('a new etag means the copy is out of date; other files are left alone', () => {
     const a = file('/a.txt');
-    const index = { copies: { [key(a)]: copy(a) }, folders: {} };
+    const index = { copies: { [key(a)]: copy(a) }, folders: {}, pending: {} };
     const newer = file('/a.txt', '2');
     const changes = offlineChanges(index, 's', 'd', '/', [newer, file('/b.txt')]);
     assert.deepEqual(changes.toDownload, [newer]);
@@ -106,14 +111,16 @@ describe('offlineChanges', () => {
   test('the same file under a new name is a move, not a new version', () => {
     const a = file('/a.txt');
     const renamed = file('/b.txt', '1', a.fileId);
-    const changes = offlineChanges({ copies: { [key(a)]: copy(a) }, folders: {} }, 's', 'd', '/', [renamed]);
+    const changes = offlineChanges({ copies: { [key(a)]: copy(a) }, folders: {}, pending: {} }, 's', 'd', '/', [
+      renamed,
+    ]);
     assert.deepEqual(changes.moved, [{ key: key(a), entry: renamed }]);
     assert.deepEqual(changes.toDownload, []);
   });
   test('a copy whose file is no longer in its folder is gone', () => {
     const a = file('/a.txt');
     const elsewhere = file('/Other/c.txt');
-    const index = { copies: { [key(a)]: copy(a), [key(elsewhere)]: copy(elsewhere) }, folders: {} };
+    const index = { copies: { [key(a)]: copy(a), [key(elsewhere)]: copy(elsewhere) }, folders: {}, pending: {} };
     assert.deepEqual(offlineChanges(index, 's', 'd', '/', [file('/b.txt')]).gone, [key(a)]);
   });
   test('notices a renamed offline folder', () => {
@@ -127,13 +134,13 @@ describe('offlineChanges', () => {
 describe('releaseCopies', () => {
   const a = file('/Docs/a.txt');
   test('a copy stays while the file itself or another folder still keeps it', () => {
-    const index = { copies: { [key(a)]: copy(a, { own: true, folders: ['f'] }) }, folders: {} };
+    const index = { copies: { [key(a)]: copy(a, { own: true, folders: ['f'] }) }, folders: {}, pending: {} };
     const r = releaseCopies(index, 'f', [key(a)]);
     assert.deepEqual(r.orphans, []);
     assert.deepEqual(r.index.copies[key(a)].folders, []);
   });
   test('a copy nobody keeps any more is an orphan', () => {
-    const index = { copies: { [key(a)]: copy(a, { own: false, folders: ['f'] }) }, folders: {} };
+    const index = { copies: { [key(a)]: copy(a, { own: false, folders: ['f'] }) }, folders: {}, pending: {} };
     const r = releaseCopies(index, 'f', [key(a)]);
     assert.equal(r.orphans.length, 1);
     assert.equal(r.index.copies[key(a)], undefined);

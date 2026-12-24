@@ -69,6 +69,8 @@ export interface TrashItem {
 export interface Client {
   readonly server: string;
   readonly isDemo: boolean;
+  /** Resolves if the server answers at all, soon. */
+  ping(): Promise<void>;
   me(): Promise<User>;
   drives(): Promise<Drive[]>;
   list(drive: Drive, path: string): Promise<Entry[]>;
@@ -79,10 +81,10 @@ export interface Client {
   driveImage(drive: Drive, size: number): ImageSource | null;
   /** The same image with a valid token. `rejected`: the server refused the token it had (401). */
   renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource>;
-  /** Downloads a file into the app cache and returns its local URI. */
-  download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;
+  /** Downloads a file into the app cache and returns its local URI. A signal stops a download. */
+  download(drive: Drive, entry: Entry, onProgress?: Progress, signal?: AbortSignal): Promise<string>;
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */
-  downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string>;
+  downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress, signal?: AbortSignal): Promise<string>;
   /**
    * Uploads a new file into `dir`; fails (412) if one with that name exists. With `replace`, the
    * etag of the version on the server, it replaces that file instead, but only while the server

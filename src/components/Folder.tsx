@@ -30,14 +30,7 @@ import { arrange, type TypeFilter } from '@/files/arrange';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { hasSavedListing, notifyChanged, useListing, useIsDisconnected } from '@/store/data';
-import {
-  hasOfflineInside,
-  offlineState,
-  syncAllOffline,
-  syncOffline,
-  useFolderProgress,
-  useOffline,
-} from '@/offline/offline';
+import { hasOfflineInside, offlineState, useFirstDownloads, useOffline } from '@/offline/offline';
 import { offlineKey } from '@/offline/offlineIndex';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/shared/paths';
 import { usePrefs } from '@/files/prefs';
@@ -84,14 +77,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
   const disconnected = useIsDisconnected();
   const offline = useOffline();
-  const folderProgress = useFolderProgress();
-  // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
-  useEffect(() => {
-    if (!entries) return;
-    syncOffline(client, drive, path, entries);
-    void syncAllOffline(client);
-  }, [client, drive, path, entries]);
-
+  const firstDownloads = useFirstDownloads();
   const [grid, setGrid] = useState(preferGrid);
   const prefs = usePrefs();
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
@@ -262,10 +248,16 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             hasSavedListing(client, drive, item.path)
           )
         : !state.isComplete);
+    // Asked for and not complete yet: a ring, paused while nothing comes in
+    const isIncomplete = state.isKeptDirectly && !state.isComplete;
+    const download = isIncomplete ? firstDownloads[offlineKey(client.server, drive.id, item)] : undefined;
+    const waitingFor = disconnected ? 'Waiting for a connection' : 'Waiting to download';
+    const isWaiting = isIncomplete && (disconnected || !download?.isRunning);
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
-      progress: actions.progress[item.path] ?? folderProgress[offlineKey(client.server, drive.id, item)],
+      progress: actions.progress[item.path] ?? (isIncomplete ? (download?.progress ?? 0) : undefined),
+      waiting: isWaiting ? waitingFor : undefined,
       offline: state.isComplete,
       unavailable,
       onPress: unavailable && !selecting ? onUnavailable : onPress,

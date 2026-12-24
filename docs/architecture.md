@@ -11,7 +11,7 @@ src/
   session/      sign-in: OIDC, token storage and refresh, the server address
   files/        file actions, sorting and filtering, selection, search, uploads,
                 trash, settings, sharing into the app, edits made in other apps
-  offline/      files and folders kept on the phone
+  offline/      files and folders kept on the phone, and the service that keeps them up to date
   store/        cached spaces, listings and trash (saved on the phone), and
                 whether the server can be reached
   api/          the `Client` interface: OpenCloud (Graph + WebDAV) and the demo server

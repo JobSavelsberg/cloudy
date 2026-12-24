@@ -15,6 +15,8 @@ type Props = {
   thumb: ImageSource | null;
   /** Download progress 0..1 while the file is being fetched for opening. */
   progress?: number;
+  /** Set while the download can't go on: what it waits for. Pauses the ring, and shows in a row. */
+  waiting?: string;
   /** Kept on the phone with "Keep on this phone": a download-circle badge. */
   offline?: boolean;
   /** No connection, and not on the phone: greyed out. */
@@ -69,6 +71,7 @@ export function FileThumbnail({
   radius,
   colorized,
   progress,
+  waiting,
   offline,
   onSelected,
 }: {
@@ -79,6 +82,8 @@ export function FileThumbnail({
   colorized: boolean;
   /** 0..1 while downloading: a ring over the thumbnail. */
   progress?: number;
+  /** Set while the download can't go on, and what it waits for: pauses the ring. */
+  waiting?: string;
   /** Kept on the phone: a download-circle badge in the corner (Material's "download for offline"). */
   offline?: boolean;
   /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
@@ -127,18 +132,7 @@ export function FileThumbnail({
             transition={150}
           />
         ) : null}
-        {progress !== undefined ? (
-          // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes
-          <View style={[StyleSheet.absoluteFill, styles.scrim]}>
-            <ProgressRing
-              value={progress}
-              size={large ? 56 : 26}
-              stroke={large ? 4 : 2.5}
-              color="#fff"
-              trackColor="rgba(255,255,255,0.3)"
-            />
-          </View>
-        ) : null}
+        {progress !== undefined ? <DownloadOverlay progress={progress} waiting={waiting} large={large} /> : null}
       </View>
       {offline && progress === undefined ? (
         <View
@@ -157,6 +151,27 @@ export function FileThumbnail({
   );
 }
 
+/** The ring over a thumbnail while its file or folder downloads, with a pause icon while it can't go on. */
+function DownloadOverlay({ progress, waiting, large }: { progress: number; waiting?: string; large: boolean }) {
+  // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.scrim]} accessibilityLabel={waiting}>
+      <ProgressRing
+        value={progress}
+        size={large ? 56 : 26}
+        stroke={large ? 4 : 2.5}
+        color="#fff"
+        trackColor="rgba(255,255,255,0.3)"
+      />
+      {waiting ? (
+        <View style={[StyleSheet.absoluteFill, styles.pause]} testID="download-paused">
+          <Icon name="pause" size={large ? 28 : 14} color="#fff" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function subtitle(entry: Entry, showSize: boolean, showModified: boolean): string {
   const date = showModified ? formatDate(entry.modified) : '';
   if (entry.isDir) return date;
@@ -168,6 +183,7 @@ export const FileRow = memo(function FileRow({
   entry,
   thumb,
   progress,
+  waiting,
   offline,
   unavailable,
   onPress,
@@ -181,6 +197,7 @@ export const FileRow = memo(function FileRow({
 }: Props) {
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
+  const details = waiting ?? subtitle(entry, showSize, showModified);
   return (
     <View
       style={[
@@ -208,6 +225,7 @@ export const FileRow = memo(function FileRow({
           radius={entry.isDir ? sizes.folderRadius : sizes.fileRadius}
           colorized={showColor}
           progress={progress}
+          waiting={waiting}
           offline={offline}
           onSelected={selected}
         />
@@ -215,9 +233,9 @@ export const FileRow = memo(function FileRow({
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
           </Text>
-          {subtitle(entry, showSize, showModified) ? (
+          {details ? (
             <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1} style={{ opacity: 0.7 }}>
-              {subtitle(entry, showSize, showModified)}
+              {details}
             </Text>
           ) : null}
         </View>
@@ -256,6 +274,7 @@ export const FileTile = memo(function FileTile({
   entry,
   thumb,
   progress,
+  waiting,
   offline,
   unavailable,
   onPress,
@@ -307,6 +326,7 @@ export const FileTile = memo(function FileTile({
             radius={sizes.thumbRadius}
             colorized={showColor}
             progress={progress}
+            waiting={waiting}
             offline={offline}
             onSelected={selected}
           />
@@ -347,6 +367,7 @@ const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
   tileHead: { flexDirection: 'row', alignItems: 'center' },
   tileMenuOverlay: { position: 'absolute' },
+  pause: { alignItems: 'center', justifyContent: 'center' },
   scrim: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
   check: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });
