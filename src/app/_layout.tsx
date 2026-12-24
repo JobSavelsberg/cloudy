@@ -7,6 +7,7 @@ import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSendEdits } from '@/files/editing';
+import { useOfflineSync } from '@/offline/offlineSync';
 import { filesFromShareIntent } from '@/files/incoming';
 import { AuthProvider, useAuth } from '@/session/auth';
 import { setPendingShare } from '@/files/pendingShare';
@@ -42,6 +43,7 @@ export default function RootLayout() {
 function Root() {
   const { status, client } = useAuth();
   useSendEdits(client);
+  useOfflineSync(client);
   const dark = useIsDark();
   const colors = useColors();
   const base = dark ? DarkTheme : DefaultTheme;

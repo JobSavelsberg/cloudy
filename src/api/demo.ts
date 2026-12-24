@@ -239,10 +239,15 @@ export class DemoClient implements Client {
   }
 
   /** Pretends: there is no file to fetch, so the copy is never there and opening it still shows the demo message. */
+  async ping(): Promise<void> {
+    unreachable();
+  }
+
   async downloadTo(_drive: Drive, entry: Entry, dir: string, onProgress?: Progress): Promise<string> {
     unreachable();
     for (let i = 1; i <= 20; i++) {
       await sleep(60);
+      unreachable();
       onProgress?.(i / 20);
     }
     return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;

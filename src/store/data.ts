@@ -37,10 +37,14 @@ async function restart(filters: QueryFilters) {
   await queryClient.refetchQueries(filters);
 }
 
+/** The client that last asked for a sign of life, for when no screen has anything to load. */
+let checkedClient: Client | undefined;
+
 /** Loads the last thing put on screen again, to find out whether the server answers. */
 function probe() {
   const last = queryClient.getQueryCache().findAll({ type: 'active' }).at(-1);
   if (last) void restart({ queryKey: last.queryKey, exact: true });
+  else if (checkedClient) void checkConnection(checkedClient);
 }
 
 const connection = createConnection(probe);
@@ -67,12 +71,26 @@ export function useIsDisconnected(): boolean {
 
 export const isDisconnected = () => connection.disconnected;
 
+/** Calls `listener` when the connection goes or comes back. Returns how to stop. */
+export const onConnectionChange = connection.subscribe;
+
 type Key = readonly string[];
 const drivesKey = (client: Client): Key => ['drives', client.server];
 const trashKey = (client: Client, driveId: string): Key => ['trash', client.server, driveId];
 const listingKey = (client: Client, driveId: string, path: string): Key => ['list', client.server, driveId, path];
 /** The name a key is saved under on the phone (the same as before TanStack Query). */
 const savedKey = (key: Key) => key.join('|');
+
+let checking: Promise<void> | undefined;
+
+/** Asks the server for a sign of life, and tells the whole app if there is none. */
+export function checkConnection(client: Client): Promise<void> {
+  checkedClient = client;
+  checking ??= trackConnection(() => client.ping())
+    .catch(() => {})
+    .finally(() => (checking = undefined));
+  return checking;
+}
 
 /** Runs a load, telling the connection state how it went. */
 async function trackConnection<T>(load: () => Promise<T>): Promise<T> {
@@ -85,6 +103,15 @@ async function trackConnection<T>(load: () => Promise<T>): Promise<T> {
     if (isNetworkError(e)) connection.failed(n);
     throw e;
   }
+}
+
+type ListingListener = (client: Client, drive: Drive, path: string, entries: Entry[]) => void;
+const listingListeners = new Set<ListingListener>();
+
+/** Calls `listener` with every folder listing a screen gets from the server. Returns how to stop. */
+export function onListing(listener: ListingListener): () => void {
+  listingListeners.add(listener);
+  return () => void listingListeners.delete(listener);
 }
 
 /** Reload a folder on any screen that shows it (after upload, rename, delete, ...). */
@@ -115,6 +142,7 @@ export function cachedDrives(client: Client): Drive[] | undefined {
 }
 
 export function clearCaches() {
+  checkedClient = undefined;
   queryClient.clear();
 }
 
@@ -152,7 +180,15 @@ function serverQuery<T>(key: Key | null, fetchFromServer: () => Promise<T>, save
 
 export const drivesQuery = (client: Client) => serverQuery(drivesKey(client), () => client.drives(), true);
 export const listingQuery = (client: Client, drive: Drive | undefined, path: string) =>
-  serverQuery(drive ? listingKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
+  serverQuery(
+    drive ? listingKey(client, drive.id, path) : null,
+    async () => {
+      const entries = await client.list(drive!, path);
+      listingListeners.forEach((listener) => listener(client, drive!, path, entries));
+      return entries;
+    },
+    true,
+  );
 export const trashQuery = (client: Client, drive: Drive) =>
   serverQuery(trashKey(client, drive.id), () => client.trash(drive));
 

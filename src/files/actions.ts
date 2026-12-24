@@ -5,6 +5,7 @@ import { Alert, ToastAndroid } from 'react-native';
 
 import { DemoOpenSkipped } from '@/api/demo';
 import { offlineCopyUri } from '@/offline/offline';
+import { download } from '@/store/download';
 import { isEditable, openForEditing } from './editing';
 import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from '@/api/types';
@@ -17,7 +18,9 @@ function reportError(title: string, e: unknown) {
 /** The copy kept offline if it is up to date, else a download into the cache (reused while it lasts). */
 function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
   const local = offlineCopyUri(client, drive, entry);
-  return local ? Promise.resolve(local) : client.download(drive, entry, onProgress);
+  return local
+    ? Promise.resolve(local)
+    : download(client, onProgress, (report, signal) => client.download(drive, entry, report, signal));
 }
 
 /**

@@ -23,6 +23,8 @@ export function isNetworkError(e: unknown): boolean {
   return (
     e instanceof TypeError ||
     (e instanceof Error &&
-      /network request failed|unable to resolve host|failed to connect|timed? ?out/i.test(e.message))
+      /network request failed|unable to resolve host|failed to connect|connection (abort|reset)|timed? ?out/i.test(
+        e.message,
+      ))
   );
 }
