@@ -20,8 +20,7 @@ on:
         default: minor
 
 permissions:
-  contents: write
-  actions: read # to find the UI test run of this commit
+  contents: read
 
 jobs:
   version:
@@ -32,7 +31,7 @@ jobs:
       code: ${{ steps.version.outputs.code }}
       last: ${{ steps.version.outputs.last }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # for the tags
       - name: Next version
@@ -61,6 +60,8 @@ jobs:
   tested:
     name: UI tests on main
     runs-on: ubuntu-latest
+    permissions:
+      actions: read # to find the UI test run of this commit
     outputs:
       passed: ${{ steps.check.outputs.passed }}
     steps:
@@ -98,24 +99,19 @@ jobs:
     # Runs when the tests passed on main or here; e2e is skipped in the first case, hence always()
     if: always() && needs.version.result == 'success' && (needs.tested.outputs.passed == 'true' || needs.e2e.result == 'success')
     runs-on: ubuntu-latest
-    env:
-      # Optional repository secrets. Without them the APK is signed with a throwaway
-      # debug key, which means a new build can't be installed over an older one.
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # the open-source one; the default has its own licence
 
       - run: npm ci
       - name: Put the version in app.json
@@ -137,9 +133,39 @@ jobs:
         # emulator builds roughly halves the build time and shrinks the APK a lot.
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1 # only for the next job; the release has the signed one
+
+  # The only job that gets the signing key. It runs on a machine of its own, without npm or
+  # Gradle: a malicious package in the build could otherwise read the key and sign its own
+  # updates. Keep it that way: no npm, no third-party actions here.
+  release:
+    name: Sign v${{ needs.version.outputs.version }} and draft the release
+    needs: [version, apk]
+    # Not just success(): that is false when e2e was skipped, further up
+    if: always() && needs.apk.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+
       - name: Sign with release key (if configured)
+        env:
+          # Optional repository secrets. Without them the APK keeps its throwaway debug key,
+          # which means a new build can't be installed over an older one.
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          APK=android/app/build/outputs/apk/release/app-release.apk
+          APK=app-release.apk
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > release.jks
             BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -171,14 +197,20 @@ jobs:
           cat notes.md
 
       - name: Create the draft release
-        id: release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ needs.version.outputs.version }}
-          target_commitish: ${{ github.sha }}
-          draft: true
-          files: cloudy-*.apk
-          body_path: notes.md
-      - name: Link to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          echo "**[Publish v${{ needs.version.outputs.version }}](${{ steps.release.outputs.url }})**: check the notes, then *Publish release*." >> "$GITHUB_STEP_SUMMARY"
+          # An earlier run may have left a draft for this version: update that one. Never a published release.
+          DRAFT=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case "$DRAFT" in
+            none) gh release create "$TAG" cloudy-*.apk --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md ;;
+            true)
+              gh release upload "$TAG" cloudy-*.apk --clobber
+              gh release edit "$TAG" --draft --target "$GITHUB_SHA" --notes-file notes.md
+              ;;
+            *) echo "::error::$TAG is already published"; exit 1 ;;
+          esac
+          URL=$(gh release view "$TAG" --json url --jq .url)
+          echo "**[Publish $TAG]($URL)**: check the notes, then *Publish release*." >> "$GITHUB_STEP_SUMMARY"
