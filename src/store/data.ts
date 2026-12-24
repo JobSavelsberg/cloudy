@@ -40,7 +40,7 @@ async function restart(filters: QueryFilters) {
 /** Loads the last thing put on screen again, to find out whether the server answers. */
 function probe() {
   const last = queryClient.getQueryCache().findAll({ type: 'active' }).at(-1);
-  if (last) restart({ queryKey: last.queryKey, exact: true });
+  if (last) void restart({ queryKey: last.queryKey, exact: true });
 }
 
 const connection = createConnection(probe);
@@ -48,7 +48,7 @@ const connection = createConnection(probe);
 // Back online: reload what is on screen, apart from what just answered. (Not TanStack's
 // onlineManager: it reloads nothing with networkMode 'always', and waits behind stuck loads.)
 connection.subscribe(() => {
-  if (!connection.disconnected) restart({ type: 'active', stale: true });
+  if (!connection.disconnected) void restart({ type: 'active', stale: true });
 });
 // Back to the app: reload what is on screen (and so find out whether the server answers)
 focusManager.setEventListener((handleFocus) => {
@@ -89,12 +89,12 @@ async function trackConnection<T>(load: () => Promise<T>): Promise<T> {
 
 /** Reload a folder on any screen that shows it (after upload, rename, delete, ...). */
 export function notifyChanged(client: Client, drive: Drive, path: string) {
-  queryClient.invalidateQueries({ queryKey: listingKey(client, drive.id, path), exact: true });
+  void queryClient.invalidateQueries({ queryKey: listingKey(client, drive.id, path), exact: true });
 }
 
 /** Reloads everything on screen. */
 export function reloadAll() {
-  queryClient.refetchQueries({ type: 'active' });
+  void queryClient.refetchQueries({ type: 'active' });
 }
 
 /** Saves a listing fetched outside a screen (syncing an offline folder), so it can be browsed offline. */
@@ -182,10 +182,10 @@ function useServerQuery<T>(options: ReturnType<typeof serverQuery<T>>): ScreenSt
 
   const refresh = useCallback(() => {
     setPulled(true);
-    refetch().finally(() => setPulled(false));
+    void refetch().finally(() => setPulled(false));
   }, [refetch]);
   const reload = useCallback(() => {
-    refetch();
+    void refetch();
   }, [refetch]);
 
   return {

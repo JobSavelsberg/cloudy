@@ -20,8 +20,19 @@ export class Directory {
     for (const uri of [...files.keys()]) if (inside(uri)) files.delete(uri);
     for (const uri of [...dirs]) if (inside(uri)) dirs.delete(uri);
   }
+  get name() {
+    return this.uri.split('/').pop();
+  }
+  /** What is directly inside; folders made on the way to a file count too, as on a real disk. */
   list() {
-    return [];
+    const prefix = `${this.uri}/`;
+    const items = new Map();
+    for (const uri of [...dirs, ...files.keys()]) {
+      if (!uri.startsWith(prefix)) continue;
+      const child = prefix + uri.slice(prefix.length).split('/')[0];
+      items.set(child, files.has(child) ? new File(child) : new Directory(child));
+    }
+    return [...items.values()];
   }
 }
 

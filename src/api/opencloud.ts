@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { encodePath, joinPath, parentPath } from '@/shared/paths';
+import { encodePath, joinPath, parentPath, withoutTrailingSlash } from '@/shared/paths';
 import {
   type Client,
   type Drive,
@@ -123,7 +123,7 @@ export class OpenCloudClient implements Client {
         id: d.id,
         name: d.driveType === 'personal' ? 'Personal' : d.driveType === 'virtual' ? 'Shared with me' : d.name,
         type: d.driveType,
-        webDavUrl: d.root!.webDavUrl!.replace(/\/+$/, ''),
+        webDavUrl: withoutTrailingSlash(d.root!.webDavUrl!),
         description: d.description,
         quota: d.quota?.used != null ? { used: d.quota.used, total: d.quota.total || undefined } : undefined,
         imageUrl: d.special?.find((s) => s.specialFolder?.name === 'image')?.webDavUrl,

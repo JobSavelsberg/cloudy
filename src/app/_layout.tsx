@@ -14,7 +14,7 @@ import { UploadsProvider } from '@/files/uploads';
 import { DataProvider } from '@/store/data';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
 // Two schemes on purpose: cloudy:// for the app's own links, oc:// for the OIDC redirect.
 // Left in, this dev-only warning's banner also covers the "Try it with demo data" button.
@@ -48,7 +48,7 @@ function Root() {
   const fixed = dark ? staticColors.dark : staticColors.light;
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hideAsync();
+    if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
 
   if (status === 'loading') return null;

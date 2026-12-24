@@ -13,6 +13,12 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
+export function withoutTrailingSlash(path: string): string {
+  let end = path.length;
+  while (path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
+
 /** Percent-encodes every segment of a path, keeping the slashes. */
 export function encodePath(path: string): string {
   return path

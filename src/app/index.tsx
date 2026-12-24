@@ -132,7 +132,7 @@ export default function HomeScreen() {
           label="Sign out"
           onPress={() => {
             setSheet(false);
-            signOut();
+            void signOut();
           }}
         />
       </Sheet>
