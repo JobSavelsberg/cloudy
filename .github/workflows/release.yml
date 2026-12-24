@@ -109,9 +109,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic # the open-source one; the default has its own licence
 
       - run: npm ci
       - name: Put the version in app.json
@@ -127,6 +124,10 @@ jobs:
           ' "${{ needs.version.outputs.version }}" "${{ needs.version.outputs.code }}"
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
+      # After the project is generated: the cache key comes from its Gradle files
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # the open-source one; the default has its own licence
       - name: Build release APK
         working-directory: android
         # Only 64-bit ARM: every current Android phone. Skipping 32-bit ARM and the x86

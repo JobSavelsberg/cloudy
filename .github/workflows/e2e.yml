@@ -33,9 +33,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic # the open-source one; the default has its own licence
 
       # The native side (node_modules, the generated android/ project and their build outputs)
       # only changes with dependencies, app config or images. Cached as a whole, so with only
@@ -54,6 +51,10 @@ jobs:
       - name: Generate native Android project
         if: steps.native.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform android --no-install
+      # After the project is generated: the cache key comes from its Gradle files
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # the open-source one; the default has its own licence
       - name: Build release APK for the emulator
         working-directory: android
         # Release builds bundle the JS, so the app runs without a dev server.
