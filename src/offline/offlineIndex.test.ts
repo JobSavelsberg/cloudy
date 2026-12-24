@@ -2,20 +2,58 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, releaseCopies, copyFolderName } from './offlineIndex';
+import {
+  foldersHolding,
+  offlineChanges,
+  type OfflineCopy,
+  type OfflineIndex,
+  offlineKey,
+  parseIndex,
+  releaseCopies,
+  copyFolderName,
+} from './offlineIndex';
 import type { Drive, Entry } from '@/api/types';
 
 const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'https://x/dav/spaces/d' } as Drive;
 const file = (path: string, etag = '1', fileId = `id:${path}`): Entry =>
-  ({ name: path.split('/').pop(), path, isDir: false, size: 10, modified: null, mime: 'text/plain', etag, fileId, permissions: '' }) as Entry;
-const dir = (path: string, etag = '1', fileId = `id:${path}`): Entry => ({ ...file(path, etag, fileId), isDir: true, mime: 'inode/directory' });
+  ({
+    name: path.split('/').pop(),
+    path,
+    isDir: false,
+    size: 10,
+    modified: null,
+    mime: 'text/plain',
+    etag,
+    fileId,
+    permissions: '',
+  }) as Entry;
+const dir = (path: string, etag = '1', fileId = `id:${path}`): Entry => ({
+  ...file(path, etag, fileId),
+  isDir: true,
+  mime: 'inode/directory',
+});
 
 const copy = (e: Entry, over: Partial<OfflineCopy> = {}): OfflineCopy => ({
-  server: 's', driveId: 'd', fileId: e.fileId, path: e.path, name: e.name, mime: e.mime, etag: e.etag, size: e.size, uri: 'file:///x', savedAt: 0, own: true, folders: [], ...over,
+  server: 's',
+  driveId: 'd',
+  fileId: e.fileId,
+  path: e.path,
+  name: e.name,
+  mime: e.mime,
+  etag: e.etag,
+  size: e.size,
+  uri: 'file:///x',
+  savedAt: 0,
+  own: true,
+  folders: [],
+  ...over,
 });
 const key = (e: Entry) => offlineKey('s', 'd', e);
 const docs = dir('/Docs');
-const withFolder: OfflineIndex = { copies: {}, folders: { [key(docs)]: { server: 's', drive, fileId: docs.fileId, path: '/Docs', name: 'Docs', etags: {} } } };
+const withFolder: OfflineIndex = {
+  copies: {},
+  folders: { [key(docs)]: { server: 's', drive, fileId: docs.fileId, path: '/Docs', name: 'Docs', etags: {} } },
+};
 
 describe('offlineKey', () => {
   test('uses the file id, and the path when there is none', () => {
@@ -80,7 +118,9 @@ describe('offlineChanges', () => {
   });
   test('notices a renamed offline folder', () => {
     const renamed = dir('/Papers', '1', docs.fileId);
-    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/', [renamed]).movedFolders, [{ key: key(docs), entry: renamed }]);
+    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/', [renamed]).movedFolders, [
+      { key: key(docs), entry: renamed },
+    ]);
   });
 });
 

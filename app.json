@@ -5,10 +5,7 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": [
-      "cloudy",
-      "oc"
-    ],
+    "scheme": ["cloudy", "oc"],
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.jobsavelsberg.cloudy",
@@ -48,12 +45,8 @@
       [
         "expo-share-intent",
         {
-          "androidIntentFilters": [
-            "*/*"
-          ],
-          "androidMultiIntentFilters": [
-            "*/*"
-          ],
+          "androidIntentFilters": ["*/*"],
+          "androidMultiIntentFilters": ["*/*"],
           "disableIOS": true
         }
       ]

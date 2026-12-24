@@ -18,7 +18,12 @@ type Call = { url: string; method: string; headers: Record<string, string>; body
 function serve(...answers: (Response | (() => Promise<Response>))[]) {
   const calls: Call[] = [];
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
-    calls.push({ url, method: init.method ?? 'GET', headers: init.headers as Record<string, string>, body: init.body as string | undefined });
+    calls.push({
+      url,
+      method: init.method ?? 'GET',
+      headers: init.headers as Record<string, string>,
+      body: init.body as string | undefined,
+    });
     const answer = answers.shift();
     if (!answer) throw new Error(`Unexpected request: ${init.method ?? 'GET'} ${url}`);
     return typeof answer === 'function' ? answer() : answer;
@@ -49,7 +54,12 @@ afterEach(() => {
 
 describe('OpenCloudClient', () => {
   test('lists a folder with PROPFIND on its encoded path', async () => {
-    const calls = serve(new Response(multistatus(folder('/dav/spaces/abc%24123/Docs/'), file('/dav/spaces/abc%24123/Docs/a%20b.txt', 5)), { status: 207 }));
+    const calls = serve(
+      new Response(
+        multistatus(folder('/dav/spaces/abc%24123/Docs/'), file('/dav/spaces/abc%24123/Docs/a%20b.txt', 5)),
+        { status: 207 },
+      ),
+    );
     const entries = await new OpenCloudClient(SERVER, tokens()).list(personal, '/Docs');
 
     assert.equal(calls[0].method, 'PROPFIND');
@@ -67,9 +77,20 @@ describe('OpenCloudClient', () => {
     const calls = serve(
       Response.json({
         value: [
-          { id: 'p', name: 'Alex', driveType: 'personal', root: { webDavUrl: `${SERVER}/dav/spaces/p/` }, quota: { used: 10, total: 0 } },
+          {
+            id: 'p',
+            name: 'Alex',
+            driveType: 'personal',
+            root: { webDavUrl: `${SERVER}/dav/spaces/p/` },
+            quota: { used: 10, total: 0 },
+          },
           { id: 's', name: 'Shares', driveType: 'virtual', root: { webDavUrl: `${SERVER}/dav/spaces/s` } },
-          { id: 'old', name: 'Old', driveType: 'project', root: { webDavUrl: `${SERVER}/dav/spaces/old`, deleted: { state: 'trashed' } } },
+          {
+            id: 'old',
+            name: 'Old',
+            driveType: 'project',
+            root: { webDavUrl: `${SERVER}/dav/spaces/old`, deleted: { state: 'trashed' } },
+          },
           { id: 'm', name: 'Mount', driveType: 'mountpoint', root: { webDavUrl: `${SERVER}/dav/spaces/m` } },
         ],
       }),
@@ -109,12 +130,23 @@ describe('OpenCloudClient', () => {
 
   test('a second 401 is an error, not a loop', async () => {
     serve(new Response('', { status: 401 }), new Response('', { status: 401 }));
-    await assert.rejects(new OpenCloudClient(SERVER, tokens()).remove(personal, entry), (e) => e instanceof HttpError && e.status === 401);
+    await assert.rejects(
+      new OpenCloudClient(SERVER, tokens()).remove(personal, entry),
+      (e) => e instanceof HttpError && e.status === 401,
+    );
   });
 
   test("an HTTP error carries the server's message", async () => {
-    serve(new Response('<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:message>The destination node already exists</s:message></d:error>', { status: 412 }));
-    await assert.rejects(new OpenCloudClient(SERVER, tokens()).rename(personal, entry, 'Taken.txt'), (e) => e instanceof HttpError && e.status === 412 && e.message === 'The destination node already exists');
+    serve(
+      new Response(
+        '<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:message>The destination node already exists</s:message></d:error>',
+        { status: 412 },
+      ),
+    );
+    await assert.rejects(
+      new OpenCloudClient(SERVER, tokens()).rename(personal, entry, 'Taken.txt'),
+      (e) => e instanceof HttpError && e.status === 412 && e.message === 'The destination node already exists',
+    );
   });
 
   test('renames with MOVE, never overwriting', async () => {
@@ -173,7 +205,13 @@ describe('OpenCloudClient', () => {
   });
 
   test('searches all spaces at once, or one space and only below a folder', async () => {
-    const answer = () => Promise.resolve(new Response(multistatus(file('/dav/spaces/abc%24123/Docs/a.txt', 1), file('/dav/spaces/abc%24123/Other/a.txt', 1)), { status: 207 }));
+    const answer = () =>
+      Promise.resolve(
+        new Response(
+          multistatus(file('/dav/spaces/abc%24123/Docs/a.txt', 1), file('/dav/spaces/abc%24123/Other/a.txt', 1)),
+          { status: 207 },
+        ),
+      );
     const calls = serve(answer, answer);
     const client = new OpenCloudClient(SERVER, tokens());
 

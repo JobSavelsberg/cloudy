@@ -8,4 +8,4 @@ changelog:
     - title: Fixed
       labels: [fix]
     - title: Other changes
-      labels: ['*']
+      labels: ["*"]

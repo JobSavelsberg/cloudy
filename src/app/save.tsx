@@ -55,7 +55,12 @@ export default function SaveScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <AppBar title="Save to cloud" subtitle={`${files.length} ${files.length === 1 ? 'file' : 'files'}${totalSize ? ` · ${formatSize(totalSize)}` : ''}`} onBack={close} backIcon="close" />
+      <AppBar
+        title="Save to cloud"
+        subtitle={`${files.length} ${files.length === 1 ? 'file' : 'files'}${totalSize ? ` · ${formatSize(totalSize)}` : ''}`}
+        onBack={close}
+        backIcon="close"
+      />
 
       <View style={[styles.files, { backgroundColor: colors.surfaceContainerLow }]}>
         {files.slice(0, 3).map((f) => (

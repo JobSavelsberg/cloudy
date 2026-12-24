@@ -1,6 +1,17 @@
 import { router, useIsFocused } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { FlatList, Keyboard, ToastAndroid, BackHandler, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  FlatList,
+  Keyboard,
+  ToastAndroid,
+  BackHandler,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileRow, FileTile } from '@/components/FileItem';
@@ -99,7 +110,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const canCreate = !(drive.type === 'virtual' && isRoot);
 
   // Compact fits three columns on a phone; the narrower menu button leaves room for the names
-  const columns = prefs.compact ? Math.max(3, Math.floor((width - 16) / 128)) : Math.max(2, Math.floor((width - 16) / 176));
+  const columns = prefs.compact
+    ? Math.max(3, Math.floor((width - 16) / 128))
+    : Math.max(2, Math.floor((width - 16) / 176));
   const tileWidth = (width - 16 - (columns - 1) * 8 - 16) / columns;
 
   const scroll = useScrollRestore(path, screenHeight, grid ? columns : 1);
@@ -164,7 +177,11 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   // Greyed-out items, without a connection: there is nothing on the phone to show for them
   const onUnavailable = useCallback(
-    (entry: Entry) => ToastAndroid.show(entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't kept on this phone", ToastAndroid.SHORT),
+    (entry: Entry) =>
+      ToastAndroid.show(
+        entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't kept on this phone",
+        ToastAndroid.SHORT,
+      ),
     [],
   );
 
@@ -197,10 +214,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       const state = offlineState(offline, client, drive, entry);
       if (state.isKeptDirectly) actions.setOffline(entry, false);
       // Kept by a folder above it: turning it off here would come back with that folder's next sync
-      else if (state.keptByFolder) ToastAndroid.show(`Kept on this phone with the folder “${state.keptByFolder}”`, ToastAndroid.SHORT);
+      else if (state.keptByFolder)
+        ToastAndroid.show(`Kept on this phone with the folder “${state.keptByFolder}”`, ToastAndroid.SHORT);
       else actions.setOffline(entry, true);
-    }
-    else if (action === 'rename') setDialog({ kind: 'rename', entry });
+    } else if (action === 'rename') setDialog({ kind: 'rename', entry });
     else if (action === 'delete') actions.confirmDelete([entry]);
     else setTransfer({ mode: action, drive, entries: [entry] });
   };
@@ -216,7 +233,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const names = useMemo(() => new Set((entries ?? []).map((e) => e.name.toLowerCase())), [entries]);
   const validateNew = (exclude?: string) => (v: string) =>
-    invalidNameReason(v) ?? (v.toLowerCase() !== exclude?.toLowerCase() && names.has(v.toLowerCase()) ? 'That name is already taken' : null);
+    invalidNameReason(v) ??
+    (v.toLowerCase() !== exclude?.toLowerCase() && names.has(v.toLowerCase()) ? 'That name is already taken' : null);
 
   const thumbs = useMemo(() => {
     const map = new Map<string, ReturnType<typeof client.thumbnail>>();
@@ -228,7 +246,13 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     const state = offlineState(offline, client, drive, item);
     // Offline, a folder only looks open if there's something in it to open; a file, if it's kept
     const unavailable =
-      disconnected && (item.isDir ? !((state.isKept || hasOfflineInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.isComplete);
+      disconnected &&
+      (item.isDir
+        ? !(
+            (state.isKept || hasOfflineInside(offline, client, drive, item.path)) &&
+            hasSavedListing(client, drive, item.path)
+          )
+        : !state.isComplete);
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
@@ -283,18 +307,22 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             )}
           </View>
         </View>
+      ) : selecting ? (
+        <AppBar
+          title={`${selected.length} selected`}
+          subtitle={selectionSummary(selected)}
+          onBack={clearSelection}
+          backIcon="close"
+          actions={
+            <IconButton
+              icon="dots-vertical"
+              label="More selection options"
+              onPress={() => setSelectMenu(true)}
+              color={colors.onSurface}
+            />
+          }
+        />
       ) : (
-        selecting ? (
-          <AppBar
-            title={`${selected.length} selected`}
-            subtitle={selectionSummary(selected)}
-            onBack={clearSelection}
-            backIcon="close"
-            actions={
-              <IconButton icon="dots-vertical" label="More selection options" onPress={() => setSelectMenu(true)} color={colors.onSurface} />
-            }
-          />
-        ) : (
         <>
           <AppBar
             title={
@@ -323,12 +351,16 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             }
           />
         </>
-        )
       )}
 
       {searchOpen ? (
         !search.active ? (
-          <EmptyState top icon="magnify" title={`Search in ${isRoot ? drive.name : baseName(path)}`} body="Finds names and text inside documents, including scans and photos." />
+          <EmptyState
+            top
+            icon="magnify"
+            title={`Search in ${isRoot ? drive.name : baseName(path)}`}
+            body="Finds names and text inside documents, including scans and photos."
+          />
         ) : search.error ? (
           <EmptyState top icon="cloud-off-outline" title="Search failed" body={search.error} />
         ) : search.loading && !search.results.length ? (
@@ -352,7 +384,14 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 clearSelection();
                 setSearchOpen(true);
               }}
-              style={[styles.searchPill, { height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: colors.surfaceContainerHigh }]}
+              style={[
+                styles.searchPill,
+                {
+                  height: searchBarHeight,
+                  borderRadius: searchBarHeight / 2,
+                  backgroundColor: colors.surfaceContainerHigh,
+                },
+              ]}
               accessibilityRole="search"
               accessibilityLabel="Search"
             >
@@ -366,7 +405,15 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Pressable
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
-              style={[styles.searchSide, { width: searchBarHeight, height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              style={[
+                styles.searchSide,
+                {
+                  width: searchBarHeight,
+                  height: searchBarHeight,
+                  borderRadius: searchBarHeight / 2,
+                  backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer,
+                },
+              ]}
               android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: searchBarHeight / 2 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
@@ -376,7 +423,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           </View>
 
           {disconnected ? (
-            <View style={[styles.offlineBanner, { backgroundColor: colors.surfaceContainerHigh }]} accessibilityRole="alert">
+            <View
+              style={[styles.offlineBanner, { backgroundColor: colors.surfaceContainerHigh }]}
+              accessibilityRole="alert"
+            >
               <Icon name="cloud-off-outline" size={18} color={colors.onSurfaceVariant} />
               <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1 }}>
                 {"Offline. Showing what's saved on this phone."}
@@ -387,7 +437,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           {loading ? (
             <Spinner />
           ) : error && !entries ? (
-            <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />
+            <EmptyState
+              icon="cloud-off-outline"
+              title="Couldn't open this folder"
+              body={error}
+              action={{ title: 'Try again', onPress: refresh }}
+            />
           ) : (
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
@@ -445,16 +500,43 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
       <ViewOptions visible={viewMenu} onClose={() => setViewMenu(false)} filter={filter} onFilter={setFilter} />
 
       <Sheet visible={selectMenu} onClose={() => setSelectMenu(false)}>
-        <SheetItem icon="select-all" label="Select all" onPress={() => { selection.selectAll(); setSelectMenu(false); }} />
-        <SheetItem icon="select-inverse" label="Select inverse" onPress={() => { selection.selectInverse(); setSelectMenu(false); }} />
+        <SheetItem
+          icon="select-all"
+          label="Select all"
+          onPress={() => {
+            selection.selectAll();
+            setSelectMenu(false);
+          }}
+        />
+        <SheetItem
+          icon="select-inverse"
+          label="Select inverse"
+          onPress={() => {
+            selection.selectInverse();
+            setSelectMenu(false);
+          }}
+        />
       </Sheet>
 
       <Sheet visible={addMenu} onClose={() => setAddMenu(false)}>
         <SheetItem icon="upload-outline" label="Upload files" onPress={upload} />
-        <SheetItem icon="folder-plus-outline" label="New folder" onPress={() => { setAddMenu(false); setDialog({ kind: 'mkdir' }); }} />
+        <SheetItem
+          icon="folder-plus-outline"
+          label="New folder"
+          onPress={() => {
+            setAddMenu(false);
+            setDialog({ kind: 'mkdir' });
+          }}
+        />
       </Sheet>
 
-      <ItemMenu entry={menu} drive={drive} offline={menu ? offlineState(offline, client, drive, menu) : undefined} onClose={() => setMenu(null)} onAction={onItemAction} />
+      <ItemMenu
+        entry={menu}
+        drive={drive}
+        offline={menu ? offlineState(offline, client, drive, menu) : undefined}
+        onClose={() => setMenu(null)}
+        onAction={onItemAction}
+      />
 
       <TransferDialog transfer={transfer} onClose={() => setTransfer(null)} />
       <PromptDialog
@@ -488,12 +570,35 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 }
 
 const styles = StyleSheet.create({
-  offlineBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
-  details: { paddingHorizontal: 24, paddingBottom: 12, marginBottom: 4, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  details: {
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+    marginBottom: 4,
+    gap: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   detailRow: { flexDirection: 'row', gap: 16 },
   detailLabel: { width: 112 },
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 16 },
-  actionBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8 },
+  actionBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    paddingTop: 8,
+    paddingHorizontal: 8,
+  },
   barAction: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 16 },
   crumbScroll: { flexGrow: 0 },
   crumbContent: { flexDirection: 'row', alignItems: 'center' },
@@ -502,8 +607,15 @@ const styles = StyleSheet.create({
   searchPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   searchSide: { alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 32,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
   searchTopBar: { height: 64, flexDirection: 'row', alignItems: 'center' },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
 });
-

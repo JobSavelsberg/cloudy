@@ -24,7 +24,8 @@ function sortDrives(drives: Drive[]): Drive[] {
 
 function driveSubtitle(drive: Drive): string | undefined {
   const q = drive.quota;
-  if (drive.type === 'personal' && q) return q.total ? `${formatSize(q.used)} of ${formatSize(q.total)} used` : `${formatSize(q.used)} used`;
+  if (drive.type === 'personal' && q)
+    return q.total ? `${formatSize(q.used)} of ${formatSize(q.total)} used` : `${formatSize(q.used)} used`;
   return drive.description || undefined;
 }
 
@@ -46,7 +47,13 @@ export default function HomeScreen() {
   const host = client.isDemo ? 'Demo mode' : client.server.replace(/^https?:\/\//, '');
 
   const avatar = (
-    <Pressable onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Spaces and account" hitSlop={8} style={styles.avatar}>
+    <Pressable
+      onPress={() => setSheet(true)}
+      accessibilityRole="button"
+      accessibilityLabel="Spaces and account"
+      hitSlop={8}
+      style={styles.avatar}
+    >
       <Avatar name={user?.displayName ?? '?'} size={32} />
     </Pressable>
   );
@@ -59,7 +66,12 @@ export default function HomeScreen() {
         <>
           <AppBar title="Cloudy" actions={avatar} />
           {error ? (
-            <EmptyState icon="cloud-off-outline" title="Couldn't load your spaces" body={error} action={{ title: 'Try again', onPress: refresh }} />
+            <EmptyState
+              icon="cloud-off-outline"
+              title="Couldn't load your spaces"
+              body={error}
+              action={{ title: 'Try again', onPress: refresh }}
+            />
           ) : drives ? (
             <EmptyState icon="folder-off-outline" title="No spaces" body="Your account doesn't have any spaces yet." />
           ) : (
@@ -145,7 +157,12 @@ function DriveItem({ drive, selected, onPress }: { drive: Drive; selected: boole
       <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
         <Icon name={driveIcon(drive.type)} color={colors.onSecondaryContainer} />
         {image && !imageFailed ? (
-          <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => setImageFailed(true)} />
+          <Image
+            source={image}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            onError={() => setImageFailed(true)}
+          />
         ) : null}
       </View>
       <View style={{ flex: 1 }}>
@@ -166,6 +183,20 @@ function DriveItem({ drive, selected, onPress }: { drive: Drive; selected: boole
 const styles = StyleSheet.create({
   avatar: { marginHorizontal: 8 },
   drives: { maxHeight: 320 },
-  drive: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, minHeight: 56, paddingVertical: 6 },
-  driveIcon: { width: 40, height: 40, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  drive: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingHorizontal: 24,
+    minHeight: 56,
+    paddingVertical: 6,
+  },
+  driveIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

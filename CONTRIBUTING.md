@@ -33,6 +33,9 @@ imports going one way only.
 Naming follows the [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html).
 In this code, *offline* means kept on the phone and *disconnected* means no connection.
 
+Prettier formats the code: `npm run format`, or let your editor do it on save. The checks fail on
+unformatted files.
+
 Lint includes SonarSource's rules, with a cognitive complexity limit of 15. Older findings are listed in
 `eslint-suppressions.json`; after fixing some, run `npx eslint src --prune-suppressions`.
 

@@ -32,7 +32,10 @@ export function UploadBar() {
   let title: string;
   let body: string | undefined;
   if (active.length) {
-    title = total === 1 ? `Uploading ${current?.name ?? items[0].name}` : `Uploading ${done.length + failed.length + 1} of ${total}`;
+    title =
+      total === 1
+        ? `Uploading ${current?.name ?? items[0].name}`
+        : `Uploading ${done.length + failed.length + 1} of ${total}`;
     body = total > 1 ? current?.name : undefined;
   } else if (failed.length) {
     title = failed.length === 1 ? `Couldn't upload ${failed[0].name}` : `${failed.length} uploads failed`;
@@ -45,7 +48,9 @@ export function UploadBar() {
     <View style={[styles.bar, { backgroundColor: colors.inverseSurface }]} accessibilityLiveRegion="polite">
       <View style={styles.row}>
         <Icon
-          name={active.length ? 'cloud-upload-outline' : failed.length ? 'alert-circle-outline' : 'check-circle-outline'}
+          name={
+            active.length ? 'cloud-upload-outline' : failed.length ? 'alert-circle-outline' : 'check-circle-outline'
+          }
           color={colors.inverseOnSurface}
           size={20}
         />

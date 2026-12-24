@@ -9,6 +9,7 @@ export function normalizeServerUrl(input: string): string {
   if (s.toLowerCase() === DEMO_SERVER) return DEMO_SERVER;
   const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
   const origin = /^(https?:\/\/[^/?#]+)/i.exec(withScheme)?.[1];
-  if (!origin || (!origin.includes('.') && !origin.includes('localhost'))) throw new Error('That does not look like a server address');
+  if (!origin || (!origin.includes('.') && !origin.includes('localhost')))
+    throw new Error('That does not look like a server address');
   return origin.toLowerCase();
 }

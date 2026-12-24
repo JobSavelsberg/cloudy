@@ -46,7 +46,9 @@ export const SearchResultRow = memo(function SearchResultRow({
   const nameMatched = name.some((p) => p.match);
   const label = matchLabel(result, nameMatched);
   const snippet = result.highlights ? matchPartsFromHighlights(result.highlights) : [];
-  const details = [location, result.isDir ? '' : formatSize(result.size), formatDate(result.modified)].filter(Boolean).join(' · ');
+  const details = [location, result.isDir ? '' : formatSize(result.size), formatDate(result.modified)]
+    .filter(Boolean)
+    .join(' · ');
 
   const renderHighlighted = (parts: Part[], variant: 'bodyLarge' | 'bodySmall') =>
     parts.map((p, i) =>
@@ -88,14 +90,27 @@ export const SearchResultRow = memo(function SearchResultRow({
           ) : null}
         </View>
       </Pressable>
-      <IconButton icon="folder-open-outline" size={20} label="Go to containing folder" onPress={() => onFolder(result)} />
+      <IconButton
+        icon="folder-open-outline"
+        size={20}
+        label="Go to containing folder"
+        onPress={() => onFolder(result)}
+      />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
-  pressable: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 16, paddingVertical: 10, minHeight: 64 },
+  pressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingLeft: 16,
+    paddingVertical: 10,
+    minHeight: 64,
+  },
   match: { fontWeight: '700' },
   snippet: { marginTop: 4 },
 });

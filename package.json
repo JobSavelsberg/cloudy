@@ -41,6 +41,7 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-plugin-sonarjs": "^4.2.3",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -50,9 +51,10 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "check": "tsc --noEmit && expo lint && npm test",
+    "check": "prettier --check . && tsc --noEmit && expo lint && npm test",
     "e2e": "maestro test .maestro",
-    "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
+    "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\"",
+    "format": "prettier --write ."
   },
   "private": true,
   "description": "A modern Android client for OpenCloud",

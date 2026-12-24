@@ -45,7 +45,9 @@ describe('startSearch', () => {
   test("an older search's answer is dropped once a newer one started", async () => {
     const server = fakeServer();
     const answers: string[] = [];
-    const cancelOld = startSearch(server.client, 'rep', undefined, undefined, (a) => answers.push(`old: ${a.results.length}`));
+    const cancelOld = startSearch(server.client, 'rep', undefined, undefined, (a) =>
+      answers.push(`old: ${a.results.length}`),
+    );
     mock.timers.tick(DEBOUNCE_MS);
     cancelOld();
     startSearch(server.client, 'report', undefined, undefined, (a) => answers.push(`new: ${a.results.length}`));
@@ -79,7 +81,12 @@ describe('searchState', () => {
 
   test("the previous results stay while the next search loads, but not the previous search's error", () => {
     const failed = { key, results: [], error: 'Search is not available' };
-    assert.deepEqual(searchState(searchKey('reports'), last), { active: true, results: last.results, error: null, loading: true });
+    assert.deepEqual(searchState(searchKey('reports'), last), {
+      active: true,
+      results: last.results,
+      error: null,
+      loading: true,
+    });
     assert.equal(searchState(searchKey('reports'), failed).error, null);
     assert.equal(searchState(key, failed).error, 'Search is not available');
   });

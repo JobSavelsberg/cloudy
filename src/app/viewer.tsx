@@ -119,8 +119,18 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
             <ActivityIndicator color={WHITE} style={styles.busy} />
           ) : (
             <>
-              <IconButton icon="share-variant" label="Share" onPress={() => runOnPhoto((e) => shareEntry(client, drive, e))} color={WHITE} />
-              <IconButton icon="open-in-new" label="Open in another app" onPress={() => runOnPhoto((e) => openEntry(client, drive, e))} color={WHITE} />
+              <IconButton
+                icon="share-variant"
+                label="Share"
+                onPress={() => runOnPhoto((e) => shareEntry(client, drive, e))}
+                color={WHITE}
+              />
+              <IconButton
+                icon="open-in-new"
+                label="Open in another app"
+                onPress={() => runOnPhoto((e) => openEntry(client, drive, e))}
+                color={WHITE}
+              />
             </>
           )}
         </View>
@@ -199,7 +209,9 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
 
 /** The largest size with this width/height ratio that fits in space. */
 function fit(ratio: number, space: Size): Size {
-  return ratio > space.width / space.height ? { width: space.width, height: space.width / ratio } : { width: space.height * ratio, height: space.height };
+  return ratio > space.width / space.height
+    ? { width: space.width, height: space.width / ratio }
+    : { width: space.height * ratio, height: space.height };
 }
 
 function Problem({ text }: { text: string }) {
@@ -225,7 +237,17 @@ const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   message: { textAlign: 'center' },
-  bar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 4, backgroundColor: 'rgba(0,0,0,0.45)' },
+  bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 4,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
   title: { flex: 1, marginHorizontal: 8 },
   busy: { marginHorizontal: 12 },
   back: { position: 'absolute', left: 4 },

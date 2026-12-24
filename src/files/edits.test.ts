@@ -2,7 +2,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { conflictName, type OpenedFile, openedFileKey, sendEdit, stillWatched, WATCH_DURATION_MS, wasEdited } from './edits';
+import {
+  conflictName,
+  type OpenedFile,
+  openedFileKey,
+  sendEdit,
+  stillWatched,
+  WATCH_DURATION_MS,
+  wasEdited,
+} from './edits';
 import { type Client, type Drive, type Entry, HttpError, type LocalFile } from '@/api/types';
 
 const opened: OpenedFile = {
@@ -59,7 +67,10 @@ test('files opened over a week ago are no longer watched, unless an edit is stil
   const old = { ...opened, openedAt: 0 };
   const recent = { ...opened, path: '/Test/B.txt', openedAt: WATCH_DURATION_MS };
   const oldEdited = { ...opened, path: '/Test/C.txt', openedAt: 0 };
-  assert.deepEqual(stillWatched([old, recent, oldEdited], WATCH_DURATION_MS + 1, (o) => o === oldEdited), [recent, oldEdited]);
+  assert.deepEqual(
+    stillWatched([old, recent, oldEdited], WATCH_DURATION_MS + 1, (o) => o === oldEdited),
+    [recent, oldEdited],
+  );
 });
 
 test('one key per file on a server', () => {
@@ -74,7 +85,8 @@ function fakeServer(files: Record<string, string>, fail?: Error) {
     async upload(_drive: Drive, _dir: string, local: LocalFile, _progress?: unknown, options?: { replace?: string }) {
       if (fail) throw fail;
       const current = files[local.name];
-      if (options?.replace ? current !== options.replace : current !== undefined) throw new HttpError(412, 'Precondition failed');
+      if (options?.replace ? current !== options.replace : current !== undefined)
+        throw new HttpError(412, 'Precondition failed');
       files[local.name] = `v${++version}`;
       uploads.push(local.name);
     },

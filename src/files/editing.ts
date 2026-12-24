@@ -64,7 +64,9 @@ const folderOf = (uri: string) => new File(uri).parentDirectory;
 try {
   save(stillWatched(opened, Date.now(), (o) => wasEdited(o, statOf(o.uri))));
   const owned = new Set(opened.map((o) => folderOf(o.uri).uri.replace(/\/+$/, '')));
-  if (root.exists) for (const item of root.list()) if (item instanceof Directory && !owned.has(item.uri.replace(/\/+$/, ''))) item.delete();
+  if (root.exists)
+    for (const item of root.list())
+      if (item instanceof Directory && !owned.has(item.uri.replace(/\/+$/, ''))) item.delete();
 } catch {}
 
 /** Images, video and music open read-only as before: copying a long video for each look is too slow. */
@@ -74,7 +76,12 @@ export const isEditable = (mime: string) => !/^(image|video|audio)\//.test(mime)
  * Opens `source` (a local copy of `entry`) in another app that may change it. Returns false if no
  * app can, so the caller falls back to the share sheet.
  */
-export async function openForEditing(client: Client, drive: Drive, entry: Entry, source: () => Promise<string>): Promise<boolean> {
+export async function openForEditing(
+  client: Client,
+  drive: Drive,
+  entry: Entry,
+  source: () => Promise<string>,
+): Promise<boolean> {
   const key = openedFileKey({ server: client.server, drive, path: entry.path });
   const before = opened.find((o) => openedFileKey(o) === key);
   const copyNow = before && (await currentStat(before));
@@ -139,10 +146,18 @@ async function sendAll(client: Client) {
     } catch (e) {
       if (isNetworkError(e)) return; // Next time the app comes to the front
       forget(record);
-      Alert.alert(`Couldn't save ${record.name} to the server`, `${errorMessage(e)}\n\nYour changed copy can still be shared to another app.`, [
-        { text: 'Close', style: 'cancel' },
-        { text: 'Share it', onPress: () => Sharing.shareAsync(record.uri, { mimeType: record.mime, dialogTitle: record.name }).catch(() => {}) },
-      ]);
+      Alert.alert(
+        `Couldn't save ${record.name} to the server`,
+        `${errorMessage(e)}\n\nYour changed copy can still be shared to another app.`,
+        [
+          { text: 'Close', style: 'cancel' },
+          {
+            text: 'Share it',
+            onPress: () =>
+              Sharing.shareAsync(record.uri, { mimeType: record.mime, dialogTitle: record.name }).catch(() => {}),
+          },
+        ],
+      );
     }
   }
 }
@@ -154,7 +169,11 @@ async function sendOne(client: Client, record: OpenedFile, now: FileStat) {
   if (next) save([...opened, next]);
 
   if (name === record.name) ToastAndroid.show(`${record.name} saved to the server`, ToastAndroid.SHORT);
-  else Alert.alert('Saved as a copy', `${record.name} was changed on the server meanwhile, so your edit was saved as ${name} next to it.`);
+  else
+    Alert.alert(
+      'Saved as a copy',
+      `${record.name} was changed on the server meanwhile, so your edit was saved as ${name} next to it.`,
+    );
 }
 
 function deleteCopy(uri: string) {

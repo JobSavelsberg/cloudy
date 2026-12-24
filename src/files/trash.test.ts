@@ -6,7 +6,14 @@ import { restoreItem } from './trash';
 import { type Client, type Drive, type Entry, HttpError, type TrashItem } from '@/api/types';
 
 const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'x' } as Drive;
-const item: TrashItem = { key: 'k', name: 'a.txt', originalPath: '/Docs/Old/a.txt', isDir: false, size: 1, deleted: null };
+const item: TrashItem = {
+  key: 'k',
+  name: 'a.txt',
+  originalPath: '/Docs/Old/a.txt',
+  isDir: false,
+  size: 1,
+  deleted: null,
+};
 
 /** A fake server holding a set of folder paths and the names inside them. */
 function fakeClient(folders: Record<string, string[]>) {

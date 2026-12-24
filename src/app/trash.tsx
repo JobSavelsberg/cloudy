@@ -28,7 +28,12 @@ export default function TrashScreen() {
       <View style={{ flex: 1 }}>
         <AppBar title="Deleted files" onBack={() => router.back()} />
         {drives.error ? (
-          <EmptyState icon="cloud-off-outline" title="Couldn't load your spaces" body={drives.error} action={{ title: 'Try again', onPress: drives.refresh }} />
+          <EmptyState
+            icon="cloud-off-outline"
+            title="Couldn't load your spaces"
+            body={drives.error}
+            action={{ title: 'Try again', onPress: drives.refresh }}
+          />
         ) : (
           <Spinner />
         )}
@@ -101,24 +106,28 @@ function TrashBin({ drive }: { drive: Drive }) {
   };
 
   const confirmEmpty = () => {
-    Alert.alert('Empty trash bin?', `Everything deleted from ${drive.name} will be gone for good. This can't be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Empty',
-        style: 'destructive',
-        onPress: async () => {
-          setEmptying(true);
-          try {
-            await client.purge(drive, null);
-            reload();
-          } catch (e) {
-            Alert.alert("Couldn't empty the trash bin", errorMessage(e));
-          } finally {
-            setEmptying(false);
-          }
+    Alert.alert(
+      'Empty trash bin?',
+      `Everything deleted from ${drive.name} will be gone for good. This can't be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Empty',
+          style: 'destructive',
+          onPress: async () => {
+            setEmptying(true);
+            try {
+              await client.purge(drive, null);
+              reload();
+            } catch (e) {
+              Alert.alert("Couldn't empty the trash bin", errorMessage(e));
+            } finally {
+              setEmptying(false);
+            }
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const items = data ?? [];
@@ -128,32 +137,62 @@ function TrashBin({ drive }: { drive: Drive }) {
     <View style={{ flex: 1 }}>
       <AppBar
         title="Deleted files"
-        subtitle={items.length ? `${drive.name} · ${items.length} ${items.length === 1 ? 'item' : 'items'} · ${formatSize(totalSize)}` : drive.name}
+        subtitle={
+          items.length
+            ? `${drive.name} · ${items.length} ${items.length === 1 ? 'item' : 'items'} · ${formatSize(totalSize)}`
+            : drive.name
+        }
         onBack={() => router.back()}
         actions={
           emptying ? (
             <ActivityIndicator color={colors.primary} style={{ marginHorizontal: 12 }} />
           ) : items.length ? (
-            <IconButton icon="delete-sweep-outline" label="Empty trash bin" onPress={confirmEmpty} color={colors.onSurface} />
+            <IconButton
+              icon="delete-sweep-outline"
+              label="Empty trash bin"
+              onPress={confirmEmpty}
+              color={colors.onSurface}
+            />
           ) : null
         }
       />
       {loading ? (
         <Spinner />
       ) : error && !data ? (
-        <EmptyState icon="cloud-off-outline" title="Couldn't open the trash bin" body={error} action={{ title: 'Try again', onPress: refresh }} />
+        <EmptyState
+          icon="cloud-off-outline"
+          title="Couldn't open the trash bin"
+          body={error}
+          action={{ title: 'Try again', onPress: refresh }}
+        />
       ) : (
         <FlatList
           data={items}
           keyExtractor={(t) => t.key}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary as string]} progressBackgroundColor={colors.surfaceContainerHigh as string} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              colors={[colors.primary as string]}
+              progressBackgroundColor={colors.surfaceContainerHigh as string}
+            />
           }
           renderItem={({ item }) => (
-            <TrashRow item={item} drive={drive} busy={working.has(item.key) || emptying} onPress={() => setMenu(item)} />
+            <TrashRow
+              item={item}
+              drive={drive}
+              busy={working.has(item.key) || emptying}
+              onPress={() => setMenu(item)}
+            />
           )}
-          ListEmptyComponent={<EmptyState icon="delete-empty-outline" title="Trash bin is empty" body={`Files you delete from ${drive.name} end up here.`} />}
+          ListEmptyComponent={
+            <EmptyState
+              icon="delete-empty-outline"
+              title="Trash bin is empty"
+              body={`Files you delete from ${drive.name} end up here.`}
+            />
+          }
         />
       )}
 
@@ -166,7 +205,12 @@ function TrashBin({ drive }: { drive: Drive }) {
               subtitle={`From ${locationOf(drive, menu)}`}
             />
             <SheetItem icon="restore" label="Restore" onPress={() => restore(menu)} />
-            <SheetItem icon="delete-forever-outline" label="Delete permanently" color={colors.error} onPress={() => confirmPurge(menu)} />
+            <SheetItem
+              icon="delete-forever-outline"
+              label="Delete permanently"
+              color={colors.error}
+              onPress={() => confirmPurge(menu)}
+            />
           </>
         ) : null}
       </Sheet>
@@ -176,7 +220,17 @@ function TrashBin({ drive }: { drive: Drive }) {
 
 /** Enough of an Entry to draw its icon. */
 function asEntry(item: TrashItem): Entry {
-  return { name: item.name, path: item.originalPath, isDir: item.isDir, size: item.size, modified: item.deleted, mime: '', etag: '', fileId: '', permissions: '' };
+  return {
+    name: item.name,
+    path: item.originalPath,
+    isDir: item.isDir,
+    size: item.size,
+    modified: item.deleted,
+    mime: '',
+    etag: '',
+    fileId: '',
+    permissions: '',
+  };
 }
 
 /** "Deleted yesterday", "Deleted today at 14:32", "Deleted on 2 Jan". */
@@ -188,7 +242,17 @@ function deletedLabel(d: Date | null): string {
   return `Deleted ${when === 'Just now' || when === 'Yesterday' ? when.toLowerCase() : when}`;
 }
 
-function TrashRow({ item, drive, busy, onPress }: { item: TrashItem; drive: Drive; busy: boolean; onPress: () => void }) {
+function TrashRow({
+  item,
+  drive,
+  busy,
+  onPress,
+}: {
+  item: TrashItem;
+  drive: Drive;
+  busy: boolean;
+  onPress: () => void;
+}) {
   const colors = useColors();
   const details = [item.isDir ? '' : formatSize(item.size), deletedLabel(item.deleted)].filter(Boolean).join(' · ');
   return (
@@ -220,5 +284,12 @@ function TrashRow({ item, drive, busy, onPress }: { item: TrashItem; drive: Driv
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    minHeight: 64,
+  },
 });

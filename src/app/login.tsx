@@ -103,9 +103,17 @@ export default function LoginScreen() {
         </View>
 
         <Button title="Sign in" onPress={() => submitAddress(server)} loading={busy} style={{ marginTop: 24 }} />
-        {busy ? <Button kind="text" title="Cancel" onPress={cancel} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
+        {busy ? (
+          <Button kind="text" title="Cancel" onPress={cancel} style={{ alignSelf: 'center', marginTop: 8 }} />
+        ) : null}
         <View style={{ flex: 1 }} />
-        <Button kind="text" title="Try it with demo data" onPress={() => submitAddress(DEMO_SERVER)} disabled={busy} style={{ alignSelf: 'center', marginTop: 32 }} />
+        <Button
+          kind="text"
+          title="Try it with demo data"
+          onPress={() => submitAddress(DEMO_SERVER)}
+          disabled={busy}
+          style={{ alignSelf: 'center', marginTop: 32 }}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

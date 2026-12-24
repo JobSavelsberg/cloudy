@@ -45,7 +45,12 @@ export function FolderPicker({
     <View style={{ flex: 1 }}>
       <View style={styles.location}>
         {drive ? (
-          <Pressable onPress={() => onNavigate(parentLocation(location))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Up one level">
+          <Pressable
+            onPress={() => onNavigate(parentLocation(location))}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Up one level"
+          >
             <Icon name="arrow-up" color={colors.primary} />
           </Pressable>
         ) : null}
@@ -67,7 +72,12 @@ export function FolderPicker({
             data={drives.data}
             keyExtractor={(d) => d.id}
             renderItem={({ item }) => (
-              <Pressable onPress={() => onNavigate({ drive: item, path: '/' })} unstable_pressDelay={LIST_PRESS_DELAY_MS} android_ripple={{ color: colors.outlineVariant }} style={styles.driveRow}>
+              <Pressable
+                onPress={() => onNavigate({ drive: item, path: '/' })}
+                unstable_pressDelay={LIST_PRESS_DELAY_MS}
+                android_ripple={{ color: colors.outlineVariant }}
+                style={styles.driveRow}
+              >
                 <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
                   <Icon name={driveIcon(item.type)} color={colors.onSecondaryContainer} />
                 </View>
@@ -78,7 +88,12 @@ export function FolderPicker({
             )}
           />
         ) : drives.error ? (
-          <EmptyState icon="cloud-off-outline" title="Couldn't load your spaces" body={drives.error} action={{ title: 'Try again', onPress: drives.refresh }} />
+          <EmptyState
+            icon="cloud-off-outline"
+            title="Couldn't load your spaces"
+            body={drives.error}
+            action={{ title: 'Try again', onPress: drives.refresh }}
+          />
         ) : (
           <Spinner />
         )}
@@ -87,24 +102,51 @@ export function FolderPicker({
   );
 }
 
-function FolderList({ drive, path, exclude, onOpen }: { drive: Drive; path: string; exclude?: string[]; onOpen: (path: string) => void }) {
+function FolderList({
+  drive,
+  path,
+  exclude,
+  onOpen,
+}: {
+  drive: Drive;
+  path: string;
+  exclude?: string[];
+  onOpen: (path: string) => void;
+}) {
   const client = useClient();
   const { data, error, loading, refresh } = useListing(client, drive, path);
   const folders = (data ?? []).filter((e) => e.isDir && !exclude?.includes(e.path));
   if (loading) return <Spinner />;
-  if (error && !data) return <EmptyState icon="cloud-off-outline" title="Couldn't open this folder" body={error} action={{ title: 'Try again', onPress: refresh }} />;
+  if (error && !data)
+    return (
+      <EmptyState
+        icon="cloud-off-outline"
+        title="Couldn't open this folder"
+        body={error}
+        action={{ title: 'Try again', onPress: refresh }}
+      />
+    );
   return (
     <FlatList
       data={folders}
       keyExtractor={(e) => e.path}
       renderItem={({ item }) => <FileRow entry={item} thumb={null} onPress={(e) => onOpen(e.path)} />}
-      ListEmptyComponent={<EmptyState icon="folder-outline" title="No folders here" body="You can still choose this folder." />}
+      ListEmptyComponent={
+        <EmptyState icon="folder-outline" title="No folders here" body="You can still choose this folder." />
+      }
     />
   );
 }
 
 const styles = StyleSheet.create({
-  location: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 8 },
+  location: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 8,
+  },
   driveRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, minHeight: 64 },
   driveIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

@@ -24,7 +24,12 @@ type Session = {
   expiresAt: number;
 };
 
-const KEYS = { server: 'session.server', access: 'session.access', refresh: 'session.refresh', expires: 'session.expires' };
+const KEYS = {
+  server: 'session.server',
+  access: 'session.access',
+  refresh: 'session.refresh',
+  expires: 'session.expires',
+};
 
 async function loadSession(): Promise<Session | null> {
   const [server, accessToken, refreshToken, expires] = await Promise.all([
@@ -224,7 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         throw new Error(signInErrorMessage(e, server));
       }
-      if (result.type === 'error') throw new Error(result.error?.description || result.error?.message || 'Sign-in failed');
+      if (result.type === 'error')
+        throw new Error(result.error?.description || result.error?.message || 'Sign-in failed');
       // On Android "dismiss" means Cloudy came back to the front without a login code: the
       // browser was closed, or the code went to another app that also handles the redirect
       // (the official OpenCloud app uses the same one, see #75).

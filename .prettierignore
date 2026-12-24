@@ -1,0 +1,9 @@
+# Written by tools
+package-lock.json
+eslint-suppressions.json
+android/
+.expo/
+dist/
+
+# Prose, wrapped by hand
+*.md

@@ -38,16 +38,32 @@ export function ItemMenu({
     <Sheet visible={!!entry} onClose={onClose}>
       {entry ? (
         <>
-          <SheetHeader leading={<Icon name={fileIcon(entry.name, entry.mime, entry.isDir)} color={colors.onSurfaceVariant} />} title={entry.name} />
+          <SheetHeader
+            leading={<Icon name={fileIcon(entry.name, entry.mime, entry.isDir)} color={colors.onSurfaceVariant} />}
+            title={entry.name}
+          />
           <Details
             rows={[
               ['Modified', formatDateTime(entry.modified)],
-              ['Size', entry.isDir || entry.size < 1000 ? (entry.size ? formatSize(entry.size) : '') : `${formatSize(entry.size)} (${entry.size.toLocaleString('en')} bytes)`],
+              [
+                'Size',
+                entry.isDir || entry.size < 1000
+                  ? entry.size
+                    ? formatSize(entry.size)
+                    : ''
+                  : `${formatSize(entry.size)} (${entry.size.toLocaleString('en')} bytes)`,
+              ],
               ['Location', [drive.name, ...parentPath(entry.path).split('/').filter(Boolean)].join(' › ')],
             ]}
           />
-          <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={handleAction('open')} />
-          {!entry.isDir ? <SheetItem icon="share-variant-outline" label="Share file" onPress={handleAction('share')} /> : null}
+          <SheetItem
+            icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'}
+            label="Open"
+            onPress={handleAction('open')}
+          />
+          {!entry.isDir ? (
+            <SheetItem icon="share-variant-outline" label="Share file" onPress={handleAction('share')} />
+          ) : null}
           {/* Two ways to have a file on the phone, kept apart so they aren't mixed up:
               a one-off copy for other apps, or one kept inside Cloudy and up to date */}
           {!entry.isDir ? (
@@ -105,7 +121,13 @@ function Details({ rows }: { rows: [string, string][] }) {
 }
 
 const styles = StyleSheet.create({
-  details: { paddingHorizontal: 24, paddingBottom: 12, marginBottom: 4, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  details: {
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+    marginBottom: 4,
+    gap: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   row: { flexDirection: 'row', gap: 16 },
   label: { width: 112 },
 });
