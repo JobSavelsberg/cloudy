@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { File } from 'expo-file-system';
 
-import { clearOffline, dropOffline, keepOffline, offlineCopyUri, syncAllOffline, syncOffline } from './offline';
+import {
+  clearOffline,
+  dropOffline,
+  getFolderProgress,
+  keepOffline,
+  offlineCopyUri,
+  syncAllOffline,
+  syncOffline,
+} from './offline';
 import { clearCaches } from '@/store/data';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -104,6 +112,38 @@ describe('keeping a folder', () => {
     assert.deepEqual(server.downloaded, ['/A/1.txt', '/A/B/2.txt']);
     assert.equal(contentOf(server.client, one), '/A/1.txt@v1');
     assert.equal(contentOf(server.client, two), null);
+  });
+});
+
+describe('a first download that lost its connection', () => {
+  const tree = () => [{ ...dir('/A'), size: 20 }, item('/A/1.txt'), item('/A/2.txt')];
+
+  test('goes on when the next listing loads, even if everything was synced before', async () => {
+    const server = fakeServer(tree());
+    await syncAllOffline(server.client); // as at the start of the app
+    server.broken.add('/A/2.txt');
+    await assert.rejects(keepOffline(server.client, drive, server.items[0]));
+    await settle();
+    assert.equal(contentOf(server.client, server.items[2]), null);
+    server.broken.clear();
+    server.downloaded = [];
+    await syncAllOffline(server.client);
+    assert.deepEqual(server.downloaded, ['/A/2.txt']);
+    assert.equal(contentOf(server.client, server.items[2]), '/A/2.txt@v1');
+  });
+
+  test('shows its progress when it goes on, and stops when it is done', async () => {
+    const server = fakeServer(tree());
+    server.broken.add('/A/2.txt');
+    await assert.rejects(keepOffline(server.client, drive, server.items[0]));
+    await settle();
+    assert.deepEqual(getFolderProgress(), {});
+    server.broken.clear();
+    let during: number[] = [];
+    server.onDownload = () => (during = Object.values(getFolderProgress()));
+    await syncAllOffline(server.client);
+    assert.deepEqual(during, [0.5]);
+    assert.deepEqual(getFolderProgress(), {});
   });
 });
 

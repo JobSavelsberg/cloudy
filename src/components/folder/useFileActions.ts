@@ -6,6 +6,7 @@ import { chooseSaveFolder, pickedFolderName, openEntry, saveEntry, shareEntry } 
 import { errorMessage } from '@/store/data';
 import { dropOffline, keepOffline } from '@/offline/offline';
 import { getPrefs } from '@/files/prefs';
+import { isNetworkError } from '@/shared/network';
 import { isViewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -55,7 +56,17 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
       try {
         await keepOffline(client, drive, entry, p);
       } catch (e) {
-        Alert.alert(`Couldn't keep ${entry.name} on this phone`, errorMessage(e));
+        if (!isNetworkError(e)) Alert.alert(`Couldn't keep ${entry.name} on this phone`, errorMessage(e));
+        else if (entry.isDir)
+          ToastAndroid.show(
+            `No connection. ${entry.name} downloads further once you're back online.`,
+            ToastAndroid.LONG,
+          );
+        else
+          Alert.alert(
+            `Couldn't keep ${entry.name} on this phone`,
+            "The connection was lost. Try again once you're back online.",
+          );
       }
     });
   };

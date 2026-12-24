@@ -28,6 +28,8 @@ export type OfflineFolder = {
   fileId: string;
   path: string;
   name: string;
+  /** Bytes in it when it was turned on, to show how far the first download is. */
+  size?: number;
   /** Etags of the folder and the subfolders in it as last synced; an unchanged one needs no new look. */
   etags: Record<string, string>;
   /** When everything in it was last on the phone; unset until the first download has finished. */

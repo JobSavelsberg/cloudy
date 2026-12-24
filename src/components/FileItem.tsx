@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
@@ -92,6 +92,10 @@ export function FileThumbnail({
       ? (fileColor(entry.name, entry.mime) ?? colors.onSurfaceVariant)
       : colors.onSurfaceVariant;
   const large = size >= 80;
+  const imageKey = thumb ? (thumb.cacheKey ?? thumb.uri) : undefined;
+  // The icon makes way for the image: it would show through a transparent one
+  const [loadedKey, setLoadedKey] = useState<string>();
+  const imageShows = !!imageKey && loadedKey === imageKey;
   const badge = large ? 24 : 16;
   return (
     <View style={{ width: size, height: size }}>
@@ -106,14 +110,17 @@ export function FileThumbnail({
           backgroundColor: folder && !onSelected ? colors.secondaryContainer : colors.surfaceContainerHighest,
         }}
       >
-        <Icon
-          name={fileIcon(entry.name, entry.mime, entry.isDir)}
-          size={size >= 80 ? 40 : size <= 32 ? 20 : 24}
-          color={iconColor}
-        />
+        {imageShows ? null : (
+          <Icon
+            name={fileIcon(entry.name, entry.mime, entry.isDir)}
+            size={size >= 80 ? 40 : size <= 32 ? 20 : 24}
+            color={iconColor}
+          />
+        )}
         {thumb ? (
           <RemoteImage
-            key={thumb.cacheKey ?? thumb.uri}
+            key={imageKey}
+            onLoad={() => setLoadedKey(imageKey)}
             source={thumb}
             style={StyleSheet.absoluteFill}
             contentFit="cover"

@@ -1,7 +1,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { saveListing } from '@/store/data';
+import { isDisconnected, saveListing } from '@/store/data';
+import { isNetworkError } from '@/shared/network';
 import { withoutTrailingSlash } from '@/shared/paths';
 import {
   applyChanges,
@@ -70,15 +71,31 @@ function deleteCopy(key: string) {
   } catch {}
 }
 
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 /** Everything kept offline, re-rendering when it changes. */
 export function useOffline(): OfflineIndex {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => index,
-  );
+  return useSyncExternalStore(subscribe, () => index);
+}
+
+let folderProgress: Readonly<Record<string, number>> = {};
+
+/** Sets how far a folder's first download is, 0..1, or null once it ended. At most a redraw per percent. */
+function showFolderProgress(key: string, value: number | null) {
+  const { [key]: shown = null, ...others } = folderProgress;
+  if (value === shown || (value !== null && shown !== null && Math.abs(value - shown) < 0.01)) return;
+  folderProgress = value === null ? others : { ...others, [key]: value };
+  listeners.forEach((l) => l());
+}
+
+/** How far the first download of each offline folder is, by offlineKey, also when it resumed by itself. */
+export const getFolderProgress = () => folderProgress;
+
+export function useFolderProgress() {
+  return useSyncExternalStore(subscribe, getFolderProgress);
 }
 
 export type OfflineState = {
@@ -196,10 +213,25 @@ export async function keepOffline(client: Client, drive: Drive, entry: Entry, on
     ...index,
     folders: {
       ...index.folders,
-      [key]: { server: client.server, drive, fileId: entry.fileId, path: entry.path, name: entry.name, etags: {} },
+      [key]: {
+        server: client.server,
+        drive,
+        fileId: entry.fileId,
+        path: entry.path,
+        name: entry.name,
+        size: entry.size,
+        etags: {},
+      },
     },
   });
-  await syncFolder(client, key, entry.size, onProgress);
+  try {
+    await syncFolder(client, key, onProgress);
+  } catch (e) {
+    // It stays turned on: the next listing that loads (or this, if the connection is back already) goes on
+    syncedFor = null;
+    if (!isDisconnected()) void syncAllOffline(client);
+    throw e;
+  }
 }
 
 /** Turns offline off for an item: deletes the copies only it kept. The server stays as it is. */
@@ -232,9 +264,9 @@ type FolderSync = {
 /**
  * Brings an offline folder up to date: downloads new and changed files, drops copies of files that
  * are gone. Subfolders whose etag hasn't changed since the last sync aren't looked into again.
- * `total` (bytes, if known) turns per-file progress into progress for the whole folder.
+ * Until everything in it was on the phone once, it shows its progress.
  */
-async function syncFolder(client: Client, folderKey: string, total = 0, onProgress?: Progress): Promise<void> {
+async function syncFolder(client: Client, folderKey: string, onProgress?: Progress): Promise<void> {
   const folder = index.folders[folderKey];
   if (!folder) return;
   const sync: FolderSync = {
@@ -245,9 +277,17 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
     etags: {},
     seenKeys: new Set(),
     doneBytes: 0,
-    reportProgress: () => onProgress?.(total ? Math.min(1, sync.doneBytes / total) : 0),
+    reportProgress: () => {
+      const progress = folder.size ? Math.min(1, sync.doneBytes / folder.size) : 0;
+      onProgress?.(progress);
+      if (!folder.syncedAt) showFolderProgress(folderKey, progress);
+    },
   };
-  await syncTree(sync, folder.path);
+  try {
+    await syncTree(sync, folder.path);
+  } finally {
+    showFolderProgress(folderKey, null);
+  }
 
   const current = index.folders[folderKey];
   if (!current) return; // turned off meanwhile
@@ -315,7 +355,9 @@ export function syncOffline(client: Client, drive: Drive, path: string, entries:
   for (const entry of toDownload) {
     const own = !!index.copies[offlineKey(client.server, drive.id, entry)]?.own;
     for (const folder of holdingFolders.length ? holdingFolders : [null])
-      keepFile(client, drive, entry, own, folder).catch(() => {});
+      keepFile(client, drive, entry, own, folder).catch((e) => {
+        if (isNetworkError(e)) syncedFor = null; // so the next listing tries again
+      });
   }
 }
 
@@ -376,6 +418,7 @@ export function clearOffline() {
     if (root.exists) root.delete();
   } catch {}
   index = EMPTY_INDEX;
+  folderProgress = {};
   syncedFor = null;
   listeners.forEach((l) => l());
 }

@@ -30,7 +30,15 @@ import { arrange, type TypeFilter } from '@/files/arrange';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { hasSavedListing, notifyChanged, useListing, useIsDisconnected } from '@/store/data';
-import { hasOfflineInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/offline/offline';
+import {
+  hasOfflineInside,
+  offlineState,
+  syncAllOffline,
+  syncOffline,
+  useFolderProgress,
+  useOffline,
+} from '@/offline/offline';
+import { offlineKey } from '@/offline/offlineIndex';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/shared/paths';
 import { usePrefs } from '@/files/prefs';
 import { useSearch } from '@/files/search';
@@ -76,6 +84,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
   const disconnected = useIsDisconnected();
   const offline = useOffline();
+  const folderProgress = useFolderProgress();
   // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {
     if (!entries) return;
@@ -256,7 +265,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
-      progress: actions.progress[item.path],
+      progress: actions.progress[item.path] ?? folderProgress[offlineKey(client.server, drive.id, item)],
       offline: state.isComplete,
       unavailable,
       onPress: unavailable && !selecting ? onUnavailable : onPress,
