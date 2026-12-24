@@ -26,7 +26,7 @@ export function SelectionBar({ selected, onAction }: { selected: Entry[]; onActi
 /** An icon with a label under it. */
 function BarAction({ icon, label, onPress, disabled, color }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; color?: ColorValue }) {
   const colors = useColors();
-  const fg = color ?? colors.onSurface;
+  const foregroundColor = color ?? colors.onSurface;
   return (
     <Pressable
       onPress={onPress}
@@ -37,8 +37,8 @@ function BarAction({ icon, label, onPress, disabled, color }: { icon: IconName; 
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
     >
-      <Icon name={icon} color={fg} />
-      <Text variant="labelMedium" color={fg}>
+      <Icon name={icon} color={foregroundColor} />
+      <Text variant="labelMedium" color={foregroundColor}>
         {label}
       </Text>
     </Pressable>

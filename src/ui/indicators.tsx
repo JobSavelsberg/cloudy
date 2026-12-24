@@ -1,6 +1,6 @@
 import { ActivityIndicator, type ColorValue, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { type IconName, initials } from '@/shared/format';
+import type { IconName } from '@/shared/format';
 
 import { Button } from './buttons';
 import { Icon, Text } from './Text';
@@ -84,26 +84,6 @@ export function EmptyState({
         </Text>
       ) : null}
       {action ? <Button kind="tonal" title={action.title} onPress={action.onPress} style={{ marginTop: 20 }} /> : null}
-    </View>
-  );
-}
-
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
-  const colors = useColors();
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: colors.tertiaryContainer,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text variant={size > 40 ? 'titleMedium' : 'labelLarge'} color={colors.onTertiaryContainer}>
-        {initials(name)}
-      </Text>
     </View>
   );
 }

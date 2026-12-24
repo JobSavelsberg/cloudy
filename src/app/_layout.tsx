@@ -7,9 +7,9 @@ import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSendEdits } from '@/files/editing';
-import { sharedFiles } from '@/files/incoming';
+import { filesFromShareIntent } from '@/files/incoming';
 import { AuthProvider, useAuth } from '@/session/auth';
-import { setPendingShare } from '@/files/share';
+import { setPendingShare } from '@/files/pendingShare';
 import { UploadsProvider } from '@/files/uploads';
 import { DataProvider } from '@/store/data';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
@@ -86,7 +86,7 @@ function IncomingShares() {
 
   useEffect(() => {
     if (!hasShareIntent) return;
-    const files = sharedFiles(shareIntent);
+    const files = filesFromShareIntent(shareIntent);
     resetShareIntent();
     if (!files.length) return;
     setPendingShare(files);

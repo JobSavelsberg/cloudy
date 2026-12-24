@@ -18,26 +18,26 @@ export function SegmentedButtons<K extends string>({
   const colors = useColors();
   return (
     <View style={[styles.group, { borderColor: colors.outline }]} accessibilityRole="radiogroup">
-      {options.map((o, i) => {
-        const selected = o.key === value;
-        const fg = selected ? colors.onSecondaryContainer : colors.onSurface;
+      {options.map((option, index) => {
+        const selected = option.key === value;
+        const foregroundColor = selected ? colors.onSecondaryContainer : colors.onSurface;
         return (
           <Pressable
-            key={o.key}
-            onPress={() => onChange(o.key)}
+            key={option.key}
+            onPress={() => onChange(option.key)}
             android_ripple={{ color: colors.outlineVariant }}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             style={[
               styles.segment,
-              i > 0 && { borderLeftWidth: 1, borderColor: colors.outline },
+              index > 0 && { borderLeftWidth: 1, borderColor: colors.outline },
               selected && { backgroundColor: colors.secondaryContainer },
             ]}
           >
             {/* The check stands in for the icon, as in Material 3 */}
-            <Icon name={selected ? 'check' : o.icon} size={18} color={fg} />
-            <Text variant="labelLarge" color={fg} numberOfLines={1}>
-              {o.label}
+            <Icon name={selected ? 'check' : option.icon} size={18} color={foregroundColor} />
+            <Text variant="labelLarge" color={foregroundColor} numberOfLines={1}>
+              {option.label}
             </Text>
           </Pressable>
         );

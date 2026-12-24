@@ -1,5 +1,5 @@
 /** A file name for a saved listing's key: FNV-1a hashes, since keys hold URLs and paths of any length. */
-export function savedName(key: string): string {
+export function savedFileName(key: string): string {
   let a = 0x811c9dc5;
   let b = 0x01000193;
   for (let i = 0; i < key.length; i++) {

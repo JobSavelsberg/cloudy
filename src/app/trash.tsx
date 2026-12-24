@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Thumb } from '@/components/FileItem';
+import { FileThumbnail } from '@/components/FileItem';
 import { useClient } from '@/session/auth';
 import { cachedDrives, errorMessage, notifyChanged, useDrives, useTrash } from '@/store/data';
 import { formatDate, formatSize } from '@/shared/format';
@@ -12,13 +12,13 @@ import { restoreItem } from '@/files/trash';
 import type { Drive, Entry, TrashItem } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { IconButton } from '@/ui/buttons';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 /** A drive's trash bin: restore or permanently delete what was deleted. */
-export default function Trash() {
+export default function TrashScreen() {
   const { driveId } = useLocalSearchParams<{ driveId: string }>();
   const client = useClient();
   const drives = useDrives(client);
@@ -52,7 +52,7 @@ function TrashBin({ drive }: { drive: Drive }) {
   const [working, setWorking] = useState<Set<string>>(new Set());
   const [emptying, setEmptying] = useState(false);
 
-  const track = (key: string, on: boolean) =>
+  const setItemWorking = (key: string, on: boolean) =>
     setWorking((s) => {
       const next = new Set(s);
       if (on) next.add(key);
@@ -62,7 +62,7 @@ function TrashBin({ drive }: { drive: Drive }) {
 
   const restore = async (item: TrashItem) => {
     setMenu(null);
-    track(item.key, true);
+    setItemWorking(item.key, true);
     try {
       const dest = await restoreItem(client, drive, item);
       // Refresh the folder it went back to, and any folders that had to be recreated above it.
@@ -74,7 +74,7 @@ function TrashBin({ drive }: { drive: Drive }) {
     } catch (e) {
       Alert.alert(`Couldn't restore ${item.name}`, errorMessage(e));
     } finally {
-      track(item.key, false);
+      setItemWorking(item.key, false);
     }
   };
 
@@ -86,14 +86,14 @@ function TrashBin({ drive }: { drive: Drive }) {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          track(item.key, true);
+          setItemWorking(item.key, true);
           try {
             await client.purge(drive, item);
             reload();
           } catch (e) {
             Alert.alert(`Couldn't delete ${item.name}`, errorMessage(e));
           } finally {
-            track(item.key, false);
+            setItemWorking(item.key, false);
           }
         },
       },
@@ -161,7 +161,7 @@ function TrashBin({ drive }: { drive: Drive }) {
         {menu ? (
           <>
             <SheetHeader
-              leading={<Thumb entry={asEntry(menu)} thumb={null} size={40} radius={10} colorized />}
+              leading={<FileThumbnail entry={asEntry(menu)} thumb={null} size={40} radius={10} colorized />}
               title={menu.name}
               subtitle={`From ${locationOf(drive, menu)}`}
             />
@@ -200,7 +200,7 @@ function TrashRow({ item, drive, busy, onPress }: { item: TrashItem; drive: Driv
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
-      <Thumb entry={asEntry(item)} thumb={null} size={36} radius={item.isDir ? 10 : 8} colorized />
+      <FileThumbnail entry={asEntry(item)} thumb={null} size={36} radius={item.isDir ? 10 : 8} colorized />
       <View style={{ flex: 1 }}>
         <Text variant="bodyLarge" numberOfLines={1}>
           {item.name}

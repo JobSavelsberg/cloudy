@@ -7,9 +7,9 @@ import { DEMO_SERVER } from '@/shared/config';
 import { errorMessage } from '@/store/data';
 import { Button } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
-import { type, useColors } from '@/ui/theme';
+import { typography, useColors } from '@/ui/theme';
 
-export default function Login() {
+export default function LoginScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
@@ -20,7 +20,7 @@ export default function Login() {
   // Which try is current: after Cancel, a late answer from the earlier try is ignored
   const attempt = useRef(0);
 
-  const go = async (address: string) => {
+  const submitAddress = async (address: string) => {
     if (!address.trim()) return setError('Enter your server address');
     const mine = ++attempt.current;
     setBusy(true);
@@ -76,7 +76,7 @@ export default function Login() {
             }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            onSubmitEditing={() => go(server)}
+            onSubmitEditing={() => submitAddress(server)}
             placeholder="https://…"
             placeholderTextColor={colors.outline as string}
             autoCapitalize="none"
@@ -88,7 +88,7 @@ export default function Login() {
             cursorColor={colors.primary}
             selectionHandleColor={colors.primary}
             style={[
-              type.bodyLarge,
+              typography.bodyLarge,
               styles.input,
               {
                 color: colors.onSurface,
@@ -102,10 +102,10 @@ export default function Login() {
           </Text>
         </View>
 
-        <Button title="Sign in" onPress={() => go(server)} loading={busy} style={{ marginTop: 24 }} />
+        <Button title="Sign in" onPress={() => submitAddress(server)} loading={busy} style={{ marginTop: 24 }} />
         {busy ? <Button kind="text" title="Cancel" onPress={cancel} style={{ alignSelf: 'center', marginTop: 8 }} /> : null}
         <View style={{ flex: 1 }} />
-        <Button kind="text" title="Try it with demo data" onPress={() => go(DEMO_SERVER)} disabled={busy} style={{ alignSelf: 'center', marginTop: 32 }} />
+        <Button kind="text" title="Try it with demo data" onPress={() => submitAddress(DEMO_SERVER)} disabled={busy} style={{ alignSelf: 'center', marginTop: 32 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

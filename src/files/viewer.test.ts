@@ -2,17 +2,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { imagesIn, viewable } from './viewer';
+import { imagesIn, isViewable } from './viewer';
 import type { Entry } from '@/api/types';
 
 const entry = (name: string, mime: string, isDir = false, size = 1) => ({ name, path: `/${name}`, mime, isDir, size }) as Entry;
 
 test('photos open in the viewer; folders, PDFs and videos do not', () => {
-  assert.equal(viewable(entry('a.jpg', 'image/jpeg')), true);
-  assert.equal(viewable(entry('b.heic', 'image/heic')), true);
-  assert.equal(viewable(entry('c.pdf', 'application/pdf')), false);
-  assert.equal(viewable(entry('d.mp4', 'video/mp4')), false);
-  assert.equal(viewable(entry('Photos', 'httpd/unix-directory', true)), false);
+  assert.equal(isViewable(entry('a.jpg', 'image/jpeg')), true);
+  assert.equal(isViewable(entry('b.heic', 'image/heic')), true);
+  assert.equal(isViewable(entry('c.pdf', 'application/pdf')), false);
+  assert.equal(isViewable(entry('d.mp4', 'video/mp4')), false);
+  assert.equal(isViewable(entry('Photos', 'httpd/unix-directory', true)), false);
 });
 
 test("a folder's photos come in the folder's order, without the other files", () => {

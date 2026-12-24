@@ -3,7 +3,7 @@ import { createElement, type ReactNode, useCallback, useState, useSyncExternalSt
 import { AppState } from 'react-native';
 
 import { createConnection } from './connection';
-import { hasData, loadData, saveData } from './saved';
+import { hasSaved, readSaved, writeSaved } from './saved';
 import { isNetworkError } from '@/shared/network';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -48,7 +48,7 @@ const connection = createConnection(probe);
 // Back online: reload what is on screen, apart from what just answered. (Not TanStack's
 // onlineManager: it reloads nothing with networkMode 'always', and waits behind stuck loads.)
 connection.subscribe(() => {
-  if (!connection.offline) restart({ type: 'active', stale: true });
+  if (!connection.disconnected) restart({ type: 'active', stale: true });
 });
 // Back to the app: reload what is on screen (and so find out whether the server answers)
 focusManager.setEventListener((handleFocus) => {
@@ -61,21 +61,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
 }
 
 /** No connection to the server: screens show what was saved on the phone. */
-export function useNoConnection(): boolean {
-  return useSyncExternalStore(connection.subscribe, noConnection);
+export function useIsDisconnected(): boolean {
+  return useSyncExternalStore(connection.subscribe, isDisconnected);
 }
 
-export const noConnection = () => connection.offline;
+export const isDisconnected = () => connection.disconnected;
 
 type Key = readonly string[];
 const drivesKey = (client: Client): Key => ['drives', client.server];
 const trashKey = (client: Client, driveId: string): Key => ['trash', client.server, driveId];
-const listKey = (client: Client, driveId: string, path: string): Key => ['list', client.server, driveId, path];
+const listingKey = (client: Client, driveId: string, path: string): Key => ['list', client.server, driveId, path];
 /** The name a key is saved under on the phone (the same as before TanStack Query). */
 const savedKey = (key: Key) => key.join('|');
 
 /** Runs a load, telling the connection state how it went. */
-async function tracked<T>(load: () => Promise<T>): Promise<T> {
+async function trackConnection<T>(load: () => Promise<T>): Promise<T> {
   const n = connection.begin();
   try {
     const data = await load();
@@ -89,7 +89,7 @@ async function tracked<T>(load: () => Promise<T>): Promise<T> {
 
 /** Reload a folder on any screen that shows it (after upload, rename, delete, ...). */
 export function notifyChanged(client: Client, drive: Drive, path: string) {
-  queryClient.invalidateQueries({ queryKey: listKey(client, drive.id, path), exact: true });
+  queryClient.invalidateQueries({ queryKey: listingKey(client, drive.id, path), exact: true });
 }
 
 /** Reloads everything on screen. */
@@ -98,16 +98,16 @@ export function reloadAll() {
 }
 
 /** Saves a listing fetched outside a screen (syncing an offline folder), so it can be browsed offline. */
-export function rememberListing(client: Client, drive: Drive, path: string, entries: Entry[]) {
-  const key = listKey(client, drive.id, path);
-  saveData(savedKey(key), entries);
+export function saveListing(client: Client, drive: Drive, path: string, entries: Entry[]) {
+  const key = listingKey(client, drive.id, path);
+  writeSaved(savedKey(key), entries);
   if (queryClient.getQueryData(key) !== undefined) queryClient.setQueryData(key, entries);
 }
 
 /** Whether this folder can be shown without a connection. */
 export function hasSavedListing(client: Client, drive: Drive, path: string): boolean {
-  const key = listKey(client, drive.id, path);
-  return queryClient.getQueryData(key) !== undefined || hasData(savedKey(key));
+  const key = listingKey(client, drive.id, path);
+  return queryClient.getQueryData(key) !== undefined || hasSaved(savedKey(key));
 }
 
 export function cachedDrives(client: Client): Drive[] | undefined {
@@ -122,7 +122,7 @@ export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export type Loadable<T> = {
+export type ScreenState<T> = {
   data: T | undefined;
   error: string | null;
   /** True while there is nothing to show yet (first load). */
@@ -135,28 +135,28 @@ export type Loadable<T> = {
 };
 
 /** The query behind a screen's data. `persist`: saved on the phone, and shown from there at first. */
-function loadable<T>(key: Key | null, load: () => Promise<T>, persist = false) {
+function serverQuery<T>(key: Key | null, fetchFromServer: () => Promise<T>, saveOnPhone = false) {
   return {
     queryKey: key ?? ['none'],
     enabled: key !== null,
     queryFn: async () => {
-      const data = await tracked(load);
-      if (persist && key) saveData(savedKey(key), data);
+      const data = await trackConnection(fetchFromServer);
+      if (saveOnPhone && key) writeSaved(savedKey(key), data);
       return data;
     },
     // First visit since the app started: show what was saved while the server answers
-    initialData: persist && key ? () => loadData<T>(savedKey(key)) : undefined,
+    initialData: saveOnPhone && key ? () => readSaved<T>(savedKey(key)) : undefined,
     initialDataUpdatedAt: 0,
   };
 }
 
-export const drivesQuery = (client: Client) => loadable(drivesKey(client), () => client.drives(), true);
+export const drivesQuery = (client: Client) => serverQuery(drivesKey(client), () => client.drives(), true);
 export const listingQuery = (client: Client, drive: Drive | undefined, path: string) =>
-  loadable(drive ? listKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
-export const trashQuery = (client: Client, drive: Drive) => loadable(trashKey(client, drive.id), () => client.trash(drive));
+  serverQuery(drive ? listingKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
+export const trashQuery = (client: Client, drive: Drive) => serverQuery(trashKey(client, drive.id), () => client.trash(drive));
 
 /** What a screen shows for a query's data and error. */
-export function shown<T>(data: T | undefined, error: Error | null): Pick<Loadable<T>, 'data' | 'error' | 'loading'> {
+export function toScreenState<T>(data: T | undefined, error: Error | null): Pick<ScreenState<T>, 'data' | 'error' | 'loading'> {
   const network = error !== null && isNetworkError(error);
   return {
     data,
@@ -166,7 +166,7 @@ export function shown<T>(data: T | undefined, error: Error | null): Pick<Loadabl
   };
 }
 
-function useLoadable<T>(options: ReturnType<typeof loadable<T>>): Loadable<T> {
+function useServerQuery<T>(options: ReturnType<typeof serverQuery<T>>): ScreenState<T> {
   const query = useQuery(options);
   const { refetch } = query;
   const [pulled, setPulled] = useState(false);
@@ -180,13 +180,13 @@ function useLoadable<T>(options: ReturnType<typeof loadable<T>>): Loadable<T> {
   }, [refetch]);
 
   return {
-    ...shown(query.data, query.error),
+    ...toScreenState(query.data, query.error),
     refreshing: pulled,
     refresh,
     reload,
   };
 }
 
-export const useDrives = (client: Client) => useLoadable(drivesQuery(client));
-export const useListing = (client: Client, drive: Drive | undefined, path: string) => useLoadable(listingQuery(client, drive, path));
-export const useTrash = (client: Client, drive: Drive) => useLoadable(trashQuery(client, drive));
+export const useDrives = (client: Client) => useServerQuery(drivesQuery(client));
+export const useListing = (client: Client, drive: Drive | undefined, path: string) => useServerQuery(listingQuery(client, drive, path));
+export const useTrash = (client: Client, drive: Drive) => useServerQuery(trashQuery(client, drive));

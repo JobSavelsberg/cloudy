@@ -4,7 +4,7 @@ import { fileIcon, formatDateTime, formatSize } from '@/shared/format';
 import { parentPath } from '@/shared/paths';
 import type { OfflineState } from '@/offline/offline';
 import type { Drive, Entry } from '@/api/types';
-import { folderLabel } from '@/files/actions';
+import { pickedFolderName } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { Sheet, SheetDivider, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -29,7 +29,7 @@ export function ItemMenu({
 }) {
   const colors = useColors();
   const { saveFolder } = usePrefs();
-  const act = (action: ItemAction) => () => {
+  const handleAction = (action: ItemAction) => () => {
     if (!entry) return;
     onClose();
     onAction(action, entry);
@@ -46,16 +46,16 @@ export function ItemMenu({
               ['Location', [drive.name, ...parentPath(entry.path).split('/').filter(Boolean)].join(' › ')],
             ]}
           />
-          <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={act('open')} />
-          {!entry.isDir ? <SheetItem icon="share-variant-outline" label="Share file" onPress={act('share')} /> : null}
+          <SheetItem icon={entry.isDir ? 'folder-open-outline' : 'open-in-new'} label="Open" onPress={handleAction('open')} />
+          {!entry.isDir ? <SheetItem icon="share-variant-outline" label="Share file" onPress={handleAction('share')} /> : null}
           {/* Two ways to have a file on the phone, kept apart so they aren't mixed up:
               a one-off copy for other apps, or one kept inside Cloudy and up to date */}
           {!entry.isDir ? (
             <SheetItem
               icon="download-outline"
               label="Download a copy"
-              description={`To ${saveFolder ? folderLabel(saveFolder) : 'a folder you pick'} · won't update`}
-              onPress={act('save')}
+              description={`To ${saveFolder ? pickedFolderName(saveFolder) : 'a folder you pick'} · won't update`}
+              onPress={handleAction('save')}
             />
           ) : null}
           <SheetDivider />
@@ -63,20 +63,20 @@ export function ItemMenu({
             icon="download-circle-outline"
             label="Keep on this phone"
             description={
-              offline?.via && !offline.own
-                ? `Kept with the folder “${offline.via}”`
+              offline?.keptByFolder && !offline.isKeptDirectly
+                ? `Kept with the folder “${offline.keptByFolder}”`
                 : entry.isDir
                   ? 'Everything in it opens without internet · stays up to date'
                   : 'Opens without internet · stays up to date'
             }
-            value={!!offline?.on}
-            onPress={act('offline')}
+            value={!!offline?.isKept}
+            onPress={handleAction('offline')}
           />
           <SheetDivider />
-          <SheetItem icon="pencil-outline" label="Rename" onPress={act('rename')} />
-          <SheetItem icon="folder-move-outline" label="Move to" onPress={act('move')} />
-          <SheetItem icon="content-copy" label="Copy to" onPress={act('copy')} />
-          <SheetItem icon="delete-outline" label="Delete" color={colors.error} onPress={act('delete')} />
+          <SheetItem icon="pencil-outline" label="Rename" onPress={handleAction('rename')} />
+          <SheetItem icon="folder-move-outline" label="Move to" onPress={handleAction('move')} />
+          <SheetItem icon="content-copy" label="Copy to" onPress={handleAction('copy')} />
+          <SheetItem icon="delete-outline" label="Delete" color={colors.error} onPress={handleAction('delete')} />
         </>
       ) : null}
     </Sheet>

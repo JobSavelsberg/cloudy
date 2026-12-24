@@ -11,13 +11,13 @@ import { useZoomGestureV3 } from 'react-native-zoom-reanimated';
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { imagesIn, VIEWER_SIZE } from '@/files/viewer';
-import { offlineCopy } from '@/offline/offline';
+import { offlineCopyUri } from '@/offline/offline';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { parentPath } from '@/shared/paths';
 import { cachedDrives, useDrives, useListing } from '@/store/data';
 import { Button, IconButton } from '@/ui/buttons';
-import { Spinner } from '@/ui/misc';
+import { Spinner } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -30,7 +30,7 @@ type Size = { width: number; height: number };
 const GAP = 16;
 
 /** A folder's photos, full screen: swipe between them, pinch or double tap to zoom. */
-export default function Viewer() {
+export default function ViewerScreen() {
   const params = useLocalSearchParams<{ driveId: string; path: string }>();
   const client = useClient();
   const drives = useDrives(client);
@@ -63,12 +63,12 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
   const [chrome, setChrome] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const shown = photos[index];
-  if (!shown) return <Problem text="This photo isn't in the folder any more." />;
+  const currentPhoto = photos[index];
+  if (!currentPhoto) return <Problem text="This photo isn't in the folder any more." />;
 
-  const run = (action: (entry: Entry) => Promise<unknown>) => {
+  const runOnPhoto = (action: (entry: Entry) => Promise<unknown>) => {
     setBusy(true);
-    action(shown).finally(() => setBusy(false));
+    action(currentPhoto).finally(() => setBusy(false));
   };
 
   return (
@@ -107,7 +107,7 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
           <IconButton icon="arrow-left" label="Back" onPress={() => router.back()} color={WHITE} />
           <View style={styles.title}>
             <Text variant="titleMedium" color={WHITE} numberOfLines={1}>
-              {shown.name}
+              {currentPhoto.name}
             </Text>
             {photos.length > 1 && (
               <Text variant="bodySmall" color={DIM}>
@@ -119,8 +119,8 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
             <ActivityIndicator color={WHITE} style={styles.busy} />
           ) : (
             <>
-              <IconButton icon="share-variant" label="Share" onPress={() => run((e) => shareEntry(client, drive, e))} color={WHITE} />
-              <IconButton icon="open-in-new" label="Open in another app" onPress={() => run((e) => openEntry(client, drive, e))} color={WHITE} />
+              <IconButton icon="share-variant" label="Share" onPress={() => runOnPhoto((e) => shareEntry(client, drive, e))} color={WHITE} />
+              <IconButton icon="open-in-new" label="Open in another app" onPress={() => runOnPhoto((e) => openEntry(client, drive, e))} color={WHITE} />
             </>
           )}
         </View>
@@ -163,7 +163,7 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
   const [ratio, setRatio] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   // The copy kept on the phone if there is one (full size, and there offline), else the server's preview
-  const kept = offlineCopy(client, drive, entry);
+  const kept = offlineCopyUri(client, drive, entry);
   const source = kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE);
 
   if (failed || !source) {

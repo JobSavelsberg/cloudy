@@ -18,8 +18,8 @@ import { pickFiles } from '@/files/actions';
 import { arrange, type TypeFilter } from '@/files/arrange';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
-import { hasSavedListing, notifyChanged, useListing, useNoConnection } from '@/store/data';
-import { keptInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/offline/offline';
+import { hasSavedListing, notifyChanged, useListing, useIsDisconnected } from '@/store/data';
+import { hasOfflineInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/offline/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/shared/paths';
 import { usePrefs } from '@/files/prefs';
 import { useSearch } from '@/files/search';
@@ -28,7 +28,7 @@ import type { Drive, Entry, SearchResult } from '@/api/types';
 import { useUploads } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
 import { Fab, IconButton } from '@/ui/buttons';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { PromptDialog } from '@/ui/PromptDialog';
 import { Sheet, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -63,7 +63,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const canGoUp = pathStack.length > 1;
 
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
-  const noConnection = useNoConnection();
+  const disconnected = useIsDisconnected();
   const offline = useOffline();
   // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {
@@ -77,8 +77,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
   const [filter, setFilter] = useState<TypeFilter>('all');
   // Height of the search bar and the view options button beside it
-  const bar = prefs.compact ? 40 : 48;
-  const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
+  const searchBarHeight = prefs.compact ? 40 : 48;
+  const visibleEntries = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [menu, setMenu] = useState<Entry | null>(null);
   const [addMenu, setAddMenu] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
@@ -104,14 +104,14 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const scroll = useScrollRestore(path, screenHeight, grid ? columns : 1);
   const { leave } = scroll;
-  const enter = useCallback(
+  const enterFolder = useCallback(
     (target: string) => {
       leave(target);
       setPathStack((p) => [...p, target]);
     },
     [leave],
   );
-  const selection = useSelection(path, entries, shown);
+  const selection = useSelection(path, entries, visibleEntries);
   const { selected, selecting, toggle: toggleSelect, clear: clearSelection } = selection;
   const actions = useFileActions(client, drive, reload);
   const { open } = actions; // stable, unlike `actions` itself, which changes as progress ticks
@@ -156,10 +156,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const onPress = useCallback(
     (entry: Entry) => {
       if (selecting) toggleSelect(entry);
-      else if (entry.isDir) enter(entry.path);
+      else if (entry.isDir) enterFolder(entry.path);
       else open(entry);
     },
-    [open, enter, selecting, toggleSelect],
+    [open, enterFolder, selecting, toggleSelect],
   );
 
   // Greyed-out items, without a connection: there is nothing on the phone to show for them
@@ -171,7 +171,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   function onSearchResultPress(result: SearchResult) {
     if (result.isDir) {
       closeSearch();
-      enter(result.path);
+      enterFolder(result.path);
     } else {
       open(result);
     }
@@ -195,9 +195,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     else if (action === 'save') actions.save(entry);
     else if (action === 'offline') {
       const state = offlineState(offline, client, drive, entry);
-      if (state.own) actions.setOffline(entry, false);
+      if (state.isKeptDirectly) actions.setOffline(entry, false);
       // Kept by a folder above it: turning it off here would come back with that folder's next sync
-      else if (state.via) ToastAndroid.show(`Kept on this phone with the folder “${state.via}”`, ToastAndroid.SHORT);
+      else if (state.keptByFolder) ToastAndroid.show(`Kept on this phone with the folder “${state.keptByFolder}”`, ToastAndroid.SHORT);
       else actions.setOffline(entry, true);
     }
     else if (action === 'rename') setDialog({ kind: 'rename', entry });
@@ -228,12 +228,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     const state = offlineState(offline, client, drive, item);
     // Offline, a folder only looks open if there's something in it to open; a file, if it's kept
     const unavailable =
-      noConnection && (item.isDir ? !((state.on || keptInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.ready);
+      disconnected && (item.isDir ? !((state.isKept || hasOfflineInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.isComplete);
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
-      offline: state.ready,
+      offline: state.isComplete,
       unavailable,
       onPress: unavailable && !selecting ? onUnavailable : onPress,
       onMenu: setMenu,
@@ -352,7 +352,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 clearSelection();
                 setSearchOpen(true);
               }}
-              style={[styles.searchPill, { height: bar, borderRadius: bar / 2, backgroundColor: colors.surfaceContainerHigh }]}
+              style={[styles.searchPill, { height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: colors.surfaceContainerHigh }]}
               accessibilityRole="search"
               accessibilityLabel="Search"
             >
@@ -366,8 +366,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Pressable
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
-              style={[styles.searchSide, { width: bar, height: bar, borderRadius: bar / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
-              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: bar / 2 }}
+              style={[styles.searchSide, { width: searchBarHeight, height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: searchBarHeight / 2 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
             >
@@ -375,7 +375,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             </Pressable>
           </View>
 
-          {noConnection ? (
+          {disconnected ? (
             <View style={[styles.offlineBanner, { backgroundColor: colors.surfaceContainerHigh }]} accessibilityRole="alert">
               <Icon name="cloud-off-outline" size={18} color={colors.onSurfaceVariant} />
               <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1 }}>
@@ -391,7 +391,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           ) : (
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
-              data={shown}
+              data={visibleEntries}
               {...scroll.listProps}
               keyExtractor={(e) => e.path}
               renderItem={renderItem}

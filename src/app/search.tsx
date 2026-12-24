@@ -10,10 +10,10 @@ import { cachedDrives, useDrives } from '@/store/data';
 import { THUMB_SIZE } from '@/shared/config';
 import { parentPath } from '@/shared/paths';
 import { useSearch } from '@/files/search';
-import { viewable } from '@/files/viewer';
+import { isViewable } from '@/files/viewer';
 import type { Drive, SearchResult } from '@/api/types';
 import { IconButton } from '@/ui/buttons';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { useColors } from '@/ui/theme';
 
 function matchDrive(drives: Drive[], driveId: string): Drive | undefined {
@@ -38,7 +38,7 @@ export default function SearchScreen() {
     if (!drive) return;
     if (result.isDir) {
       router.push({ pathname: '/browse', params: { driveId: drive.id, path: result.path } });
-    } else if (viewable(result)) {
+    } else if (isViewable(result)) {
       router.push({ pathname: '/viewer', params: { driveId: drive.id, path: result.path } });
     } else {
       openEntry(client, drive, result);

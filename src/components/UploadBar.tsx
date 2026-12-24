@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useUploads } from '@/files/uploads';
 import { Button } from '@/ui/buttons';
-import { ProgressBar } from '@/ui/misc';
+import { ProgressBar } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 

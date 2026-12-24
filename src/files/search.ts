@@ -4,7 +4,7 @@ import { errorMessage } from '@/store/data';
 import type { Client, Drive, SearchResult } from '@/api/types';
 
 export const DEBOUNCE_MS = 400;
-export const MIN_QUERY = 2;
+export const MIN_QUERY_LENGTH = 2;
 
 type Answer = { results: SearchResult[]; error: string | null };
 type Outcome = Answer & { key: string };
@@ -21,7 +21,7 @@ export type Search = {
 /** What identifies a search: null while the query is too short. */
 export function searchKey(query: string, drive?: Drive, path?: string): string | null {
   const q = query.trim();
-  return q.length >= MIN_QUERY ? `${q}\n${drive?.id ?? ''}\n${path ?? ''}` : null;
+  return q.length >= MIN_QUERY_LENGTH ? `${q}\n${drive?.id ?? ''}\n${path ?? ''}` : null;
 }
 
 /**

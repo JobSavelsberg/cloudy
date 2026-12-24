@@ -114,9 +114,9 @@ function kqlEscape(s: string): string {
   return s.replace(/[\\"]/g, '\\$&');
 }
 
-export function searchBody(query: string): string {
+export function searchRequestBody(query: string): string {
   // KQL first (the pattern is KQL), then XML (it sits in an XML document)
-  const q = xmlEscape(kqlEscape(query));
+  const escapedQuery = xmlEscape(kqlEscape(query));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <oc:search-files xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
   <d:prop>
@@ -127,7 +127,7 @@ export function searchBody(query: string): string {
     <oc:highlights/>
   </d:prop>
   <oc:search>
-    <oc:pattern>(name:"*${q}*" OR content:"${q}")</oc:pattern>
+    <oc:pattern>(name:"*${escapedQuery}*" OR content:"${escapedQuery}")</oc:pattern>
     <oc:limit>50</oc:limit>
   </oc:search>
 </oc:search-files>`;
@@ -206,7 +206,7 @@ function decodeEntities(s: string): string {
 }
 
 /** Splits a highlights snippet into plain and matched parts, dropping any other markup. */
-export function highlightParts(snippet: string): { text: string; match: boolean }[] {
+export function matchPartsFromHighlights(snippet: string): { text: string; match: boolean }[] {
   const parts: { text: string; match: boolean }[] = [];
   const clean = (t: string) => decodeEntities(t.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ');
   const re = /<mark>([\s\S]*?)<\/mark>/g;
@@ -221,7 +221,7 @@ export function highlightParts(snippet: string): { text: string; match: boolean 
 }
 
 /** Splits a name into plain and matched parts for each word of the query, case-insensitively. */
-export function nameParts(name: string, query: string): { text: string; match: boolean }[] {
+export function matchPartsFromName(name: string, query: string): { text: string; match: boolean }[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const lower = name.toLowerCase();
   const hit = new Array<boolean>(name.length).fill(false);

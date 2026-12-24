@@ -22,19 +22,19 @@ function startOfDay(d: Date): number {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export function formatDate(d: Date | null, now = new Date()): string {
-  if (!d) return '';
-  const diff = (now.getTime() - d.getTime()) / 1000;
+export function formatDate(date: Date | null, now = new Date()): string {
+  if (!date) return '';
+  const diff = (now.getTime() - date.getTime()) / 1000;
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
   const today = startOfDay(now);
-  const day = startOfDay(d);
+  const day = startOfDay(date);
   if (day === today) {
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
   if (day === startOfDay(new Date(today - 1))) return 'Yesterday';
-  const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-  return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
+  const base = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear() ? base : `${base} ${date.getFullYear()}`;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
+import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, releaseCopies, copyFolderName } from './offlineIndex';
 import type { Drive, Entry } from '@/api/types';
 
 const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'https://x/dav/spaces/d' } as Drive;
@@ -24,12 +24,12 @@ describe('offlineKey', () => {
   });
 });
 
-describe('storageName', () => {
+describe('copyFolderName', () => {
   test('is different for files whose keys only differ at the end', () => {
     // Real keys: a server address, then a long space id, then the file id
     const space = 'https://cloud.example.com|22feeafa-9669-43c4-afe6-2cdf33f88926$f0f46f59-4778-44fb-a77a-e8d73bbee86c';
-    const a = storageName(`${space}|${space.slice(26)}!bb2b55e1-eba1-4dcd-9f66-808778710b9d`);
-    const b = storageName(`${space}|${space.slice(26)}!53785cf6-2443-4521-9514-9367ba530edc`);
+    const a = copyFolderName(`${space}|${space.slice(26)}!bb2b55e1-eba1-4dcd-9f66-808778710b9d`);
+    const b = copyFolderName(`${space}|${space.slice(26)}!53785cf6-2443-4521-9514-9367ba530edc`);
     assert.notEqual(a, b);
     assert.match(a, /^[0-9a-f]{16}$/);
   });
@@ -58,19 +58,19 @@ describe('offlineChanges', () => {
     const index = { copies: { [key(a)]: copy(a) }, folders: {} };
     const newer = file('/a.txt', '2');
     const changes = offlineChanges(index, 's', 'd', '/', [newer, file('/b.txt')]);
-    assert.deepEqual(changes.fetch, [newer]);
+    assert.deepEqual(changes.toDownload, [newer]);
     assert.deepEqual(changes.gone, []);
   });
   test('in an offline folder, files without a copy are fetched', () => {
     const b = file('/Docs/b.txt');
-    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/Docs/sub', [b]).fetch, [b]);
+    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/Docs/sub', [b]).toDownload, [b]);
   });
   test('the same file under a new name is a move, not a new version', () => {
     const a = file('/a.txt');
     const renamed = file('/b.txt', '1', a.fileId);
     const changes = offlineChanges({ copies: { [key(a)]: copy(a) }, folders: {} }, 's', 'd', '/', [renamed]);
     assert.deepEqual(changes.moved, [{ key: key(a), entry: renamed }]);
-    assert.deepEqual(changes.fetch, []);
+    assert.deepEqual(changes.toDownload, []);
   });
   test('a copy whose file is no longer in its folder is gone', () => {
     const a = file('/a.txt');
@@ -84,17 +84,17 @@ describe('offlineChanges', () => {
   });
 });
 
-describe('release', () => {
+describe('releaseCopies', () => {
   const a = file('/Docs/a.txt');
   test('a copy stays while the file itself or another folder still keeps it', () => {
     const index = { copies: { [key(a)]: copy(a, { own: true, folders: ['f'] }) }, folders: {} };
-    const r = release(index, 'f', [key(a)]);
+    const r = releaseCopies(index, 'f', [key(a)]);
     assert.deepEqual(r.orphans, []);
     assert.deepEqual(r.index.copies[key(a)].folders, []);
   });
   test('a copy nobody keeps any more is an orphan', () => {
     const index = { copies: { [key(a)]: copy(a, { own: false, folders: ['f'] }) }, folders: {} };
-    const r = release(index, 'f', [key(a)]);
+    const r = releaseCopies(index, 'f', [key(a)]);
     assert.equal(r.orphans.length, 1);
     assert.equal(r.index.copies[key(a)], undefined);
   });

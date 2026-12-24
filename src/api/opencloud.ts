@@ -14,7 +14,7 @@ import {
   type User,
 } from './types';
 import { withTimeout } from '@/shared/network';
-import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
+import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchRequestBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {
   /** Returns a valid access token, refreshing it first if needed (or if `force`). */
@@ -44,7 +44,7 @@ function hasPreview(mime: string): boolean {
  * Android keeps the network and requests just wait. Changes (copy, move, delete) have no limit:
  * the server may really take a while for a big folder.
  */
-const READ_TIMEOUT = 12_000;
+const READ_TIMEOUT_MS = 12_000;
 
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
@@ -81,7 +81,7 @@ export class OpenCloudClient implements Client {
    * connection (a TypeError), so saved listings show with the "Offline" banner. Covers a token
    * refresh on the way too, which can hang the same way.
    */
-  private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT): Promise<string> {
+  private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT_MS): Promise<string> {
     return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => res.text()), timeout);
   }
 
@@ -142,7 +142,7 @@ export class OpenCloudClient implements Client {
     };
   }
 
-  spaceImage(drive: Drive, size: number): ImageSource | null {
+  driveImage(drive: Drive, size: number): ImageSource | null {
     if (!drive.imageUrl) return null;
     return {
       uri: `${drive.imageUrl}?preview=1&x=${size}&y=${size}&a=1`,
@@ -296,7 +296,7 @@ export class OpenCloudClient implements Client {
     // Full-text search can take a while on the server: a longer limit than other reads
     const xml = await this.readText(
       url,
-      { method: 'REPORT', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: searchBody(query) },
+      { method: 'REPORT', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: searchRequestBody(query) },
       30_000,
     );
     let results = parseSearchResults(xml);

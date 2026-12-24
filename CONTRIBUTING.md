@@ -30,6 +30,9 @@ modules over third-party libraries.
 See [docs/architecture.md](docs/architecture.md): the folders are layers, and lint keeps
 imports going one way only.
 
+Naming follows the [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html).
+In this code, *offline* means kept on the phone and *disconnected* means no connection.
+
 ## Making a change
 
 - Planned work lives in [issues](../../issues), labelled `feat`, `fix` or `chore`, plus

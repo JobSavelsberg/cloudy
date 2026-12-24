@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { reviveDates, savedName } from './savedFormat';
+import { reviveDates, savedFileName } from './savedFormat';
 
-describe('savedName', () => {
+describe('savedFileName', () => {
   test('is a stable file name, different for different keys', () => {
     const key = 'list|https://cloud.example|drive-1|/Documents/Work';
-    assert.equal(savedName(key), savedName(key));
-    assert.match(savedName(key), /^[0-9a-f]{16}\.json$/);
-    assert.notEqual(savedName(key), savedName(key + '/2026'));
+    assert.equal(savedFileName(key), savedFileName(key));
+    assert.match(savedFileName(key), /^[0-9a-f]{16}\.json$/);
+    assert.notEqual(savedFileName(key), savedFileName(key + '/2026'));
   });
 });
 

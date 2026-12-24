@@ -6,15 +6,15 @@ import { useDrives, useListing } from '@/store/data';
 import { driveIcon } from '@/shared/format';
 import { parentPath } from '@/shared/paths';
 import type { Drive } from '@/api/types';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
-import { LIST_PRESS_DELAY } from '@/ui/press';
+import { LIST_PRESS_DELAY_MS } from '@/ui/press';
 
 /** A drive and folder; `drive: null` means the list of spaces. */
 export type Location = { drive: Drive | null; path: string };
 
-export function upFrom({ drive, path }: Location): Location {
+export function parentLocation({ drive, path }: Location): Location {
   return path === '/' ? { drive: null, path: '/' } : { drive, path: parentPath(path) };
 }
 
@@ -45,7 +45,7 @@ export function FolderPicker({
     <View style={{ flex: 1 }}>
       <View style={styles.location}>
         {drive ? (
-          <Pressable onPress={() => onNavigate(upFrom(location))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Up one level">
+          <Pressable onPress={() => onNavigate(parentLocation(location))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Up one level">
             <Icon name="arrow-up" color={colors.primary} />
           </Pressable>
         ) : null}
@@ -67,7 +67,7 @@ export function FolderPicker({
             data={drives.data}
             keyExtractor={(d) => d.id}
             renderItem={({ item }) => (
-              <Pressable onPress={() => onNavigate({ drive: item, path: '/' })} unstable_pressDelay={LIST_PRESS_DELAY} android_ripple={{ color: colors.outlineVariant }} style={styles.driveRow}>
+              <Pressable onPress={() => onNavigate({ drive: item, path: '/' })} unstable_pressDelay={LIST_PRESS_DELAY_MS} android_ripple={{ color: colors.outlineVariant }} style={styles.driveRow}>
                 <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
                   <Icon name={driveIcon(item.type)} color={colors.onSecondaryContainer} />
                 </View>

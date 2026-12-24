@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from '@/files/actions';
+import { chooseSaveFolder, pickedFolderName, openEntry, saveEntry, shareEntry } from '@/files/actions';
 import { errorMessage } from '@/store/data';
 import { dropOffline, keepOffline } from '@/offline/offline';
 import { getPrefs } from '@/files/prefs';
-import { viewable } from '@/files/viewer';
+import { isViewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
 
 /**
@@ -18,10 +18,10 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const [progress, setProgress] = useState<Record<string, number>>({});
 
   // Paths with a download in flight; a ref so callers stay stable while progress ticks.
-  const busy = useRef(new Set<string>());
+  const busyPaths = useRef(new Set<string>());
   const withProgress = useCallback(async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
-    if (busy.current.has(entry.path)) return;
-    busy.current.add(entry.path);
+    if (busyPaths.current.has(entry.path)) return;
+    busyPaths.current.add(entry.path);
     setProgress((p) => ({ ...p, [entry.path]: 0 }));
     let lastTick = 0;
     try {
@@ -32,7 +32,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         setProgress((p) => (entry.path in p ? { ...p, [entry.path]: value } : p));
       });
     } finally {
-      busy.current.delete(entry.path);
+      busyPaths.current.delete(entry.path);
       setProgress(({ [entry.path]: _, ...rest }) => rest);
     }
   }, []);
@@ -40,7 +40,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   /** Photos open in Cloudy's viewer, everything else in another app. */
   const open = useCallback(
     (entry: Entry) => {
-      if (viewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
+      if (isViewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
       else withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
     [client, drive, withProgress],
@@ -70,7 +70,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         if (await saveEntry(client, drive, file, p, true)) saved++;
       });
     }
-    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${folderLabel(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
+    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${pickedFolderName(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
   };
 
   /** Asks first, then moves the items to the drive's trash bin. `onConfirm` runs as soon as the user agrees. */

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 
 import type { Arrangement } from './arrange';
-import { getItem, setItem } from '@/shared/storage';
+import { getSecureItem, setSecureItem } from '@/shared/secureStorage';
 
 /** The user's preferences, saved on the device so they survive a restart. */
 export type Prefs = Arrangement & {
@@ -28,7 +28,7 @@ const emit = () => listeners.forEach((l) => l());
 const applyTheme = () => Appearance.setColorScheme(prefs.theme === 'system' ? 'auto' : prefs.theme);
 
 // Loads once at startup; until then the defaults show, which is what most people keep anyway
-void getItem(KEY).then((saved) => {
+void getSecureItem(KEY).then((saved) => {
   if (!saved) return;
   try {
     prefs = { ...DEFAULTS, ...(JSON.parse(saved) as Partial<Prefs>) };
@@ -58,5 +58,5 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
   prefs = { ...prefs, [key]: value };
   if (key === 'theme') applyTheme();
   emit();
-  void setItem(KEY, JSON.stringify(prefs));
+  void setSecureItem(KEY, JSON.stringify(prefs));
 }

@@ -9,23 +9,23 @@ import { sortEntries } from './webdav';
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
 
 /** Settings → "Pretend to be offline": the demo server acts unreachable, to try offline browsing. */
-let pretendOffline = false;
-const offlineListeners = new Set<() => void>();
-export function setDemoOffline(value: boolean) {
-  pretendOffline = value;
-  offlineListeners.forEach((l) => l());
+let pretendDisconnected = false;
+const disconnectedListeners = new Set<() => void>();
+export function setDemoDisconnected(value: boolean) {
+  pretendDisconnected = value;
+  disconnectedListeners.forEach((l) => l());
 }
-export function useDemoOffline(): boolean {
+export function useDemoDisconnected(): boolean {
   return useSyncExternalStore(
     (l) => {
-      offlineListeners.add(l);
-      return () => offlineListeners.delete(l);
+      disconnectedListeners.add(l);
+      return () => disconnectedListeners.delete(l);
     },
-    () => pretendOffline,
+    () => pretendDisconnected,
   );
 }
 function unreachable() {
-  if (pretendOffline) throw new TypeError('Network request failed');
+  if (pretendDisconnected) throw new TypeError('Network request failed');
 }
 
 const day = 86_400_000;
@@ -194,7 +194,7 @@ export class DemoClient implements Client {
     return { uri: fakePhoto(entry.name) };
   }
 
-  spaceImage(drive: Drive): ImageSource | null {
+  driveImage(drive: Drive): ImageSource | null {
     return drive.type === 'project' ? { uri: fakePhoto(drive.name) } : null;
   }
 
@@ -206,7 +206,7 @@ export class DemoClient implements Client {
       onProgress?.(i / 20);
     }
     Alert.alert('Demo mode', `“${entry.name}” would open in another app now.`);
-    throw new DemoNoop();
+    throw new DemoOpenSkipped();
   }
 
   /** Pretends: there is no file to fetch, so the copy is never there and opening it still shows the demo message. */
@@ -309,10 +309,10 @@ export class DemoClient implements Client {
   }
 }
 
-function collectMatches(driveId: string, dir: string, children: Record<string, Node>, q: string, out: SearchResult[]) {
+function collectMatches(driveId: string, dir: string, children: Record<string, Node>, query: string, out: SearchResult[]) {
   for (const [name, node] of Object.entries(children)) {
     const path = dir === '/' ? '/' + name : dir + '/' + name;
-    if (name.toLowerCase().includes(q)) {
+    if (name.toLowerCase().includes(query)) {
       out.push({
         name,
         path,
@@ -326,9 +326,9 @@ function collectMatches(driveId: string, dir: string, children: Record<string, N
         driveId,
       });
     }
-    if (node.children) collectMatches(driveId, path, node.children, q, out);
+    if (node.children) collectMatches(driveId, path, node.children, query, out);
   }
 }
 
 /** Thrown by the demo client where a real client would hand a file to another app. */
-export class DemoNoop extends Error {}
+export class DemoOpenSkipped extends Error {}

@@ -8,10 +8,10 @@ import { clearOffline } from '@/offline/offline';
 import { clearSaved } from '@/store/saved';
 import { DemoClient } from '@/api/demo';
 import { OpenCloudClient, type TokenSource } from '@/api/opencloud';
-import { normalizeServer } from './server';
-import { NotOpenCloudError, SIGN_IN_NOT_FINISHED, signInError } from './signInError';
+import { normalizeServerUrl } from './server';
+import { NotOpenCloudError, SIGN_IN_NOT_FINISHED, signInErrorMessage } from './signInError';
 import { withTimeout } from '@/shared/network';
-import { getItem, setItem } from '@/shared/storage';
+import { getSecureItem, setSecureItem } from '@/shared/secureStorage';
 import type { Client, User } from '@/api/types';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -28,10 +28,10 @@ const KEYS = { server: 'session.server', access: 'session.access', refresh: 'ses
 
 async function loadSession(): Promise<Session | null> {
   const [server, accessToken, refreshToken, expires] = await Promise.all([
-    getItem(KEYS.server),
-    getItem(KEYS.access),
-    getItem(KEYS.refresh),
-    getItem(KEYS.expires),
+    getSecureItem(KEYS.server),
+    getSecureItem(KEYS.access),
+    getSecureItem(KEYS.refresh),
+    getSecureItem(KEYS.expires),
   ]);
   if (!server) return null;
   if (server === DEMO_SERVER) return { server, accessToken: '', expiresAt: Infinity };
@@ -41,10 +41,10 @@ async function loadSession(): Promise<Session | null> {
 
 async function saveSession(s: Session | null): Promise<void> {
   await Promise.all([
-    setItem(KEYS.server, s?.server),
-    setItem(KEYS.access, s?.accessToken || null),
-    setItem(KEYS.refresh, s?.refreshToken),
-    setItem(KEYS.expires, s && Number.isFinite(s.expiresAt) ? String(s.expiresAt) : null),
+    setSecureItem(KEYS.server, s?.server),
+    setSecureItem(KEYS.access, s?.accessToken || null),
+    setSecureItem(KEYS.refresh, s?.refreshToken),
+    setSecureItem(KEYS.expires, s && Number.isFinite(s.expiresAt) ? String(s.expiresAt) : null),
   ]);
 }
 
@@ -59,7 +59,7 @@ function fromTokenResponse(server: string, t: AuthSession.TokenResponse, previou
 }
 
 /** Like reads from the server (see opencloud.ts): a dead connection can otherwise hang for ever. */
-const SIGN_IN_TIMEOUT = 12_000;
+const SIGN_IN_TIMEOUT_MS = 12_000;
 
 const discoveries = new Map<string, Promise<AuthSession.DiscoveryDocument>>();
 /**
@@ -69,7 +69,7 @@ const discoveries = new Map<string, Promise<AuthSession.DiscoveryDocument>>();
 function discover(server: string) {
   let d = discoveries.get(server);
   if (!d) {
-    d = withTimeout(() => AuthSession.fetchDiscoveryAsync(server), SIGN_IN_TIMEOUT).then((doc) => {
+    d = withTimeout(() => AuthSession.fetchDiscoveryAsync(server), SIGN_IN_TIMEOUT_MS).then((doc) => {
       if (!doc.authorizationEndpoint || !doc.tokenEndpoint) throw new NotOpenCloudError();
       return doc;
     });
@@ -135,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await endSession();
   }, [endSession]);
 
-  const start = useCallback(
+  const startSession = useCallback(
     (session: Session) => {
       if (session.server === DEMO_SERVER) {
         const demo = new DemoClient();
@@ -145,23 +145,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      let current = session;
+      let currentSession = session;
       let refreshing: Promise<string> | null = null;
 
       const refresh = async (): Promise<string> => {
-        if (!current.refreshToken) {
+        if (!currentSession.refreshToken) {
           await endSession();
           throw new Error('Session expired, please sign in again');
         }
-        const discovery = await discover(current.server);
+        const discovery = await discover(currentSession.server);
         try {
           const t = await AuthSession.refreshAsync(
-            { clientId: OIDC.clientId, refreshToken: current.refreshToken, scopes: [...OIDC.scopes] },
+            { clientId: OIDC.clientId, refreshToken: currentSession.refreshToken, scopes: [...OIDC.scopes] },
             discovery,
           );
-          current = fromTokenResponse(current.server, t, current.refreshToken);
-          await saveSession(current);
-          return current.accessToken;
+          currentSession = fromTokenResponse(currentSession.server, t, currentSession.refreshToken);
+          await saveSession(currentSession);
+          return currentSession.accessToken;
         } catch (e) {
           const code = (e as { code?: string })?.code;
           if (code === 'invalid_grant' || code === 'invalid_client') {
@@ -173,9 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
       const tokens: TokenSource = {
-        currentToken: () => current.accessToken,
+        currentToken: () => currentSession.accessToken,
         getToken: async (force = false) => {
-          if (!force && Date.now() < current.expiresAt - 60_000) return current.accessToken;
+          if (!force && Date.now() < currentSession.expiresAt - 60_000) return currentSession.accessToken;
           refreshing ??= refresh().finally(() => {
             refreshing = null;
           });
@@ -183,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       };
 
-      const c = new OpenCloudClient(current.server, tokens);
+      const c = new OpenCloudClient(currentSession.server, tokens);
       setClient(c);
       setStatus('signedIn');
       c.me().then(setUser, () => {});
@@ -192,16 +192,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    loadSession().then((s) => (s ? start(s) : setStatus('signedOut')));
-  }, [start]);
+    loadSession().then((s) => (s ? startSession(s) : setStatus('signedOut')));
+  }, [startSession]);
 
   const signIn = useCallback(
     async (input: string) => {
-      const server = normalizeServer(input);
+      const server = normalizeServerUrl(input);
       if (server === DEMO_SERVER) {
         const s: Session = { server, accessToken: '', expiresAt: Infinity };
         await saveSession(s);
-        start(s);
+        startSession(s);
         return;
       }
 
@@ -209,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         discovery = await discover(server);
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
 
       const request = new AuthSession.AuthRequest({
@@ -222,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         result = await request.promptAsync(discovery);
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
       if (result.type === 'error') throw new Error(result.error?.description || result.error?.message || 'Sign-in failed');
       // On Android "dismiss" means Cloudy came back to the front without a login code: the
@@ -231,9 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.type === 'dismiss') throw new Error(SIGN_IN_NOT_FINISHED);
       if (result.type !== 'success') throw new Error("Couldn't open the browser to sign in.");
 
-      let t: AuthSession.TokenResponse;
+      let response: AuthSession.TokenResponse;
       try {
-        t = await withTimeout(
+        response = await withTimeout(
           () =>
             AuthSession.exchangeCodeAsync(
               {
@@ -244,16 +244,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               },
               discovery,
             ),
-          SIGN_IN_TIMEOUT,
+          SIGN_IN_TIMEOUT_MS,
         );
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
-      const session = fromTokenResponse(server, t);
+      const session = fromTokenResponse(server, response);
       await saveSession(session);
-      start(session);
+      startSession(session);
     },
-    [start],
+    [startSession],
   );
 
   const value = useMemo(() => ({ status, client, user, signIn, signOut }), [status, client, user, signIn, signOut]);

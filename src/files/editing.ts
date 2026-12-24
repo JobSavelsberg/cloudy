@@ -4,11 +4,11 @@ import * as Sharing from 'expo-sharing';
 import { useEffect } from 'react';
 import { Alert, AppState, ToastAndroid } from 'react-native';
 
-import { storageName } from '@/offline/offlineIndex';
+import { copyFolderName } from '@/offline/offlineIndex';
 import { errorMessage, notifyChanged } from '@/store/data';
 import { isNetworkError } from '@/shared/network';
 import { parentPath } from '@/shared/paths';
-import { type Opened, openedKey, type Seen, sendEdit, stillWatched, wasEdited } from './edits';
+import { type OpenedFile, openedFileKey, type FileStat, sendEdit, stillWatched, wasEdited } from './edits';
 import type { Client, Drive, Entry } from '@/api/types';
 
 /**
@@ -20,18 +20,18 @@ import type { Client, Drive, Entry } from '@/api/types';
 const root = new Directory(Paths.document, 'edits');
 const indexFile = new File(root, 'index.json');
 
-let opened: Opened[] = load();
+let opened: OpenedFile[] = load();
 
-function load(): Opened[] {
+function load(): OpenedFile[] {
   try {
-    const list = indexFile.exists ? (JSON.parse(indexFile.textSync()) as Opened[]) : [];
+    const list = indexFile.exists ? (JSON.parse(indexFile.textSync()) as OpenedFile[]) : [];
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
 }
 
-function save(next: Opened[]) {
+function save(next: OpenedFile[]) {
   opened = next;
   try {
     root.create({ intermediates: true, idempotent: true });
@@ -39,7 +39,7 @@ function save(next: Opened[]) {
   } catch {}
 }
 
-function seen(uri: string): Seen {
+function statOf(uri: string): FileStat {
   try {
     const info = new File(uri).info();
     return { exists: info.exists, size: info.size ?? undefined, modified: info.modificationTime ?? undefined };
@@ -53,33 +53,33 @@ const folderOf = (uri: string) => new File(uri).parentDirectory;
 
 // At start: stop watching old files, and delete copies no record points to
 try {
-  save(stillWatched(opened, Date.now(), (o) => wasEdited(o, seen(o.uri))));
+  save(stillWatched(opened, Date.now(), (o) => wasEdited(o, statOf(o.uri))));
   const owned = new Set(opened.map((o) => folderOf(o.uri).uri.replace(/\/+$/, '')));
   if (root.exists) for (const item of root.list()) if (item instanceof Directory && !owned.has(item.uri.replace(/\/+$/, ''))) item.delete();
 } catch {}
 
 /** Images, video and music open read-only as before: copying a long video for each look is too slow. */
-export const editable = (mime: string) => !/^(image|video|audio)\//.test(mime);
+export const isEditable = (mime: string) => !/^(image|video|audio)\//.test(mime);
 
 /**
  * Opens `source` (a local copy of `entry`) in another app that may change it. Returns false if no
  * app can, so the caller falls back to the share sheet.
  */
 export async function openForEditing(client: Client, drive: Drive, entry: Entry, source: () => Promise<string>): Promise<boolean> {
-  const key = openedKey({ server: client.server, drive, path: entry.path });
-  const before = opened.find((o) => openedKey(o) === key);
-  let record: Opened;
+  const key = openedFileKey({ server: client.server, drive, path: entry.path });
+  const before = opened.find((o) => openedFileKey(o) === key);
+  let record: OpenedFile;
   // Reuse the copy the other app had: it is this version, or it holds an edit not sent yet
-  if (before && (before.etag === entry.etag || wasEdited(before, seen(before.uri))) && seen(before.uri).exists) {
+  if (before && (before.etag === entry.etag || wasEdited(before, statOf(before.uri))) && statOf(before.uri).exists) {
     record = { ...before, openedAt: Date.now() };
   } else {
     const uri = await source();
     if (before) deleteCopy(before.uri);
-    const folder = new Directory(root, storageName(`${key}|${Date.now()}`));
+    const folder = new Directory(root, copyFolderName(`${key}|${Date.now()}`));
     folder.create({ intermediates: true, idempotent: true });
     const copy = new File(folder, entry.name);
     new File(uri).copy(copy);
-    const now = seen(copy.uri);
+    const now = statOf(copy.uri);
     record = {
       server: client.server,
       drive,
@@ -93,7 +93,7 @@ export async function openForEditing(client: Client, drive: Drive, entry: Entry,
       openedAt: Date.now(),
     };
   }
-  save([...opened.filter((o) => openedKey(o) !== key), record]);
+  save([...opened.filter((o) => openedFileKey(o) !== key), record]);
 
   try {
     await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
@@ -121,7 +121,7 @@ export function sendEdits(client: Client): Promise<void> {
 
 async function sendAll(client: Client) {
   for (const record of opened.filter((o) => o.server === client.server)) {
-    const now = seen(record.uri);
+    const now = statOf(record.uri);
     if (!wasEdited(record, now)) continue;
     try {
       await sendOne(client, record, now);
@@ -136,7 +136,7 @@ async function sendAll(client: Client) {
   }
 }
 
-async function sendOne(client: Client, record: Opened, now: Seen) {
+async function sendOne(client: Client, record: OpenedFile, now: FileStat) {
   const { next, savedAs: name } = await sendEdit(client, record, now);
   notifyChanged(client, record.drive, parentPath(record.path));
   forget(record);
@@ -152,9 +152,9 @@ function deleteCopy(uri: string) {
   } catch {}
 }
 
-function forget(record: Opened) {
-  const key = openedKey(record);
-  save(opened.filter((o) => openedKey(o) !== key));
+function forget(record: OpenedFile) {
+  const key = openedFileKey(record);
+  save(opened.filter((o) => openedFileKey(o) !== key));
 }
 
 /** Sends edits whenever Cloudy comes back to the front, and once when signed in. */
