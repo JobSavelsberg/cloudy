@@ -2,7 +2,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
 import { saveListing } from '@/store/data';
+import { withoutTrailingSlash } from '@/shared/paths';
 import {
+  applyChanges,
   EMPTY_INDEX,
   foldersHolding,
   offlineChanges,
@@ -47,7 +49,7 @@ function safe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
 
-/** The folder holdingFolders one file's copy; each version goes in its own subfolder. */
+/** The folder holding one file's copy; each version goes in its own subfolder. */
 const folderFor = (key: string) => new Directory(root, copyFolderName(key));
 
 // Folders in storage that no kept file owns (left behind by an older version, or a crash): deleted at start
@@ -55,7 +57,7 @@ try {
   const owned = new Set(Object.keys(index.copies).map(copyFolderName));
   if (root.exists)
     for (const item of root.list())
-      if (item instanceof Directory && !owned.has(item.name.replace(/\/+$/, ''))) item.delete();
+      if (item instanceof Directory && !owned.has(withoutTrailingSlash(item.name))) item.delete();
 } catch {}
 
 /** Whether a copy's file is in storage. The demo never writes real files, so there it always counts as there. */
@@ -139,7 +141,9 @@ function keepFile(
   const key = offlineKey(client.server, drive.id, entry);
   const owners = () => {
     const copy = index.copies[key];
-    return { own: own || !!copy?.own, folders: [...new Set([...(copy?.folders ?? []), ...(folder ? [folder] : [])])] };
+    const folders = new Set(copy?.folders);
+    if (folder && index.folders[folder]) folders.add(folder); // not if it was turned off meanwhile
+    return { own: own || !!copy?.own, folders: [...folders] };
   };
   const existing = index.copies[key];
   if (existing && existing.etag === entry.etag && isStored(client, existing.uri)) {
@@ -157,6 +161,8 @@ function keepFile(
     const version = new Directory(dir, safe(entry.etag));
     version.create({ intermediates: true, idempotent: true });
     const uri = await client.downloadTo(drive, entry, version.uri, onProgress);
+    const keptBy = owners();
+    if (!keptBy.own && !keptBy.folders.length) return deleteCopy(key); // turned off while it downloaded
     for (const old of dir.list()) if (old.uri !== version.uri) old.delete();
     save({
       ...index,
@@ -173,7 +179,7 @@ function keepFile(
           size: entry.size,
           uri,
           savedAt: Date.now(),
-          ...owners(),
+          ...keptBy,
         },
       },
     });
@@ -209,6 +215,20 @@ export function dropOffline(client: Client, drive: Drive, entry: Entry) {
   save(result.index);
 }
 
+/** One run of syncFolder. */
+type FolderSync = {
+  client: Client;
+  drive: Drive;
+  folderKey: string;
+  /** Etags of the subfolders, as of the last sync and as found by this one. */
+  previousEtags: Record<string, string>;
+  etags: Record<string, string>;
+  /** Copies this folder still needs; the others it held are let go of at the end. */
+  seenKeys: Set<string>;
+  doneBytes: number;
+  reportProgress: () => void;
+};
+
 /**
  * Brings an offline folder up to date: downloads new and changed files, drops copies of files that
  * are gone. Subfolders whose etag hasn't changed since the last sync aren't looked into again.
@@ -217,53 +237,66 @@ export function dropOffline(client: Client, drive: Drive, entry: Entry) {
 async function syncFolder(client: Client, folderKey: string, total = 0, onProgress?: Progress): Promise<void> {
   const folder = index.folders[folderKey];
   if (!folder) return;
-  const { drive } = folder;
-  const etags: Record<string, string> = {};
-  const seenKeys = new Set<string>();
-  let doneBytes = 0;
-  const reportProgress = () => onProgress?.(total ? Math.min(1, doneBytes / total) : 0);
-
-  const syncTree = async (path: string) => {
-    const entries = await client.list(drive, path);
-    saveListing(client, drive, path, entries); // so the folder can be browsed offline
-    for (const entry of entries) {
-      if (!index.folders[folderKey]) return; // turned off meanwhile
-      if (entry.isDir) {
-        etags[entry.path] = entry.etag;
-        if (folder.etags[entry.path] === entry.etag) {
-          // Unchanged since the last sync: everything kept under it stays as it is
-          const under = (p: string) => p.startsWith(entry.path + '/');
-          for (const [k, c] of Object.entries(index.copies))
-            if (c.folders.includes(folderKey) && under(c.path)) seenKeys.add(k);
-          for (const [p, e] of Object.entries(folder.etags)) if (under(p)) etags[p] = e;
-          doneBytes += entry.size;
-          reportProgress();
-        } else await syncTree(entry.path);
-      } else {
-        seenKeys.add(offlineKey(client.server, drive.id, entry));
-        const before = doneBytes;
-        await keepFile(client, drive, entry, false, folderKey, (p) => {
-          doneBytes = before + p * entry.size;
-          reportProgress();
-        });
-        doneBytes = before + entry.size;
-      }
-    }
+  const sync: FolderSync = {
+    client,
+    drive: folder.drive,
+    folderKey,
+    previousEtags: folder.etags,
+    etags: {},
+    seenKeys: new Set(),
+    doneBytes: 0,
+    reportProgress: () => onProgress?.(total ? Math.min(1, sync.doneBytes / total) : 0),
   };
-  await syncTree(folder.path);
+  await syncTree(sync, folder.path);
 
   const current = index.folders[folderKey];
-  if (!current) return;
+  if (!current) return; // turned off meanwhile
   const stale = Object.keys(index.copies).filter(
-    (k) => index.copies[k].folders.includes(folderKey) && !seenKeys.has(k),
+    (key) => index.copies[key].folders.includes(folderKey) && !sync.seenKeys.has(key),
   );
-  const result = releaseCopies(
-    { ...index, folders: { ...index.folders, [folderKey]: { ...current, etags, syncedAt: Date.now() } } },
-    folderKey,
-    stale,
-  );
+  const folders = { ...index.folders, [folderKey]: { ...current, etags: sync.etags, syncedAt: Date.now() } };
+  const result = releaseCopies({ ...index, folders }, folderKey, stale);
   for (const copy of result.orphans) deleteCopy(offlineKey(copy.server, copy.driveId, copy));
   save(result.index);
+}
+
+/** Syncs one folder in the offline folder, and the changed ones in it. */
+async function syncTree(sync: FolderSync, path: string): Promise<void> {
+  const entries = await sync.client.list(sync.drive, path);
+  saveListing(sync.client, sync.drive, path, entries); // so the folder can be browsed offline
+  for (const entry of entries) {
+    if (!index.folders[sync.folderKey]) return; // turned off meanwhile
+    if (!entry.isDir) {
+      await syncFile(sync, entry);
+      continue;
+    }
+    sync.etags[entry.path] = entry.etag;
+    if (sync.previousEtags[entry.path] === entry.etag) keepAsIs(sync, entry);
+    else await syncTree(sync, entry.path);
+  }
+}
+
+async function syncFile(sync: FolderSync, entry: Entry): Promise<void> {
+  sync.seenKeys.add(offlineKey(sync.client.server, sync.drive.id, entry));
+  const before = sync.doneBytes;
+  await keepFile(sync.client, sync.drive, entry, false, sync.folderKey, (progress) => {
+    sync.doneBytes = before + progress * entry.size;
+    sync.reportProgress();
+  });
+  sync.doneBytes = before + entry.size;
+}
+
+/** A subfolder that hasn't changed since the last sync: everything kept under it stays as it is. */
+function keepAsIs(sync: FolderSync, subfolder: Entry) {
+  const isUnder = (path: string) => path.startsWith(subfolder.path + '/');
+  for (const [key, copy] of Object.entries(index.copies)) {
+    if (copy.folders.includes(sync.folderKey) && isUnder(copy.path)) sync.seenKeys.add(key);
+  }
+  for (const [path, etag] of Object.entries(sync.previousEtags)) {
+    if (isUnder(path)) sync.etags[path] = etag;
+  }
+  sync.doneBytes += subfolder.size;
+  sync.reportProgress();
 }
 
 /**
@@ -272,37 +305,25 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
  * folder lose their copy. Download failures are left for the next listing to retry.
  */
 export function syncOffline(client: Client, drive: Drive, path: string, entries: Entry[]) {
-  const { toDownload, moved, gone, movedFolders } = offlineChanges(index, client.server, drive.id, path, entries);
-  if (moved.length || gone.length || movedFolders.length) {
-    const next: OfflineIndex = { copies: { ...index.copies }, folders: { ...index.folders } };
-    for (const { key, entry } of moved) next.copies[key] = { ...next.copies[key], path: entry.path, name: entry.name };
-    for (const { key, entry } of movedFolders) {
-      const old = next.folders[key].path;
-      // Everything inside moved along; the next sync looks at all of it again
-      next.folders[key] = { ...next.folders[key], path: entry.path, name: entry.name, etags: {} };
-      for (const [k, c] of Object.entries(next.copies)) {
-        if (c.server === client.server && c.driveId === drive.id && c.path.startsWith(old + '/'))
-          next.copies[k] = { ...c, path: entry.path + c.path.slice(old.length) };
-      }
-    }
-    for (const key of gone) {
-      delete next.copies[key];
-      deleteCopy(key);
-    }
-    save(next);
-  }
-  // Same version, but the copy is gone from storage: fetch it again
-  for (const entry of entries) {
-    const copy = entry.isDir ? undefined : index.copies[offlineKey(client.server, drive.id, entry)];
-    if (copy && copy.etag === entry.etag && !isStored(client, copy.uri) && !toDownload.includes(entry))
-      toDownload.push(entry);
+  const changes = offlineChanges(index, client.server, drive.id, path, entries);
+  if (changes.moved.length || changes.gone.length || changes.movedFolders.length) {
+    changes.gone.forEach(deleteCopy);
+    save(applyChanges(index, changes));
   }
   const holdingFolders = foldersHolding(index, client.server, drive.id, path);
+  const toDownload = new Set([...changes.toDownload, ...entries.filter((e) => isCopyMissing(client, drive, e))]);
   for (const entry of toDownload) {
     const own = !!index.copies[offlineKey(client.server, drive.id, entry)]?.own;
     for (const folder of holdingFolders.length ? holdingFolders : [null])
       keepFile(client, drive, entry, own, folder).catch(() => {});
   }
+}
+
+/** Whether this version of a file should be on the phone, but its copy is gone from storage. */
+function isCopyMissing(client: Client, drive: Drive, entry: Entry): boolean {
+  if (entry.isDir) return false;
+  const copy = index.copies[offlineKey(client.server, drive.id, entry)];
+  return !!copy && copy.etag === entry.etag && !isStored(client, copy.uri);
 }
 
 let syncedFor: Client | null = null;

@@ -121,6 +121,35 @@ export function offlineChanges(
   return { toDownload, moved, movedFolders, gone };
 }
 
+/** The index after the renames, moves and removals in `changes`. */
+export function applyChanges(
+  index: OfflineIndex,
+  { moved, movedFolders, gone }: Pick<ReturnType<typeof offlineChanges>, 'moved' | 'movedFolders' | 'gone'>,
+): OfflineIndex {
+  const next: OfflineIndex = { copies: { ...index.copies }, folders: { ...index.folders } };
+  for (const { key, entry } of moved) next.copies[key] = { ...next.copies[key], path: entry.path, name: entry.name };
+  for (const { key, entry } of movedFolders) {
+    const folder = next.folders[key];
+    // Everything inside moved along; the next sync looks at all of it again
+    next.folders[key] = { ...folder, path: entry.path, name: entry.name, etags: {} };
+    next.copies = moveCopies(next.copies, folder, entry.path);
+  }
+  for (const key of gone) delete next.copies[key];
+  return next;
+}
+
+/** The copies, with those inside `folder` moved along to its new path. */
+function moveCopies(copies: OfflineIndex['copies'], folder: OfflineFolder, newPath: string): OfflineIndex['copies'] {
+  const isInside = (copy: OfflineCopy) =>
+    copy.server === folder.server && copy.driveId === folder.drive.id && copy.path.startsWith(folder.path + '/');
+  return Object.fromEntries(
+    Object.entries(copies).map(([key, copy]) => [
+      key,
+      isInside(copy) ? { ...copy, path: newPath + copy.path.slice(folder.path.length) } : copy,
+    ]),
+  );
+}
+
 function parentOf(path: string): string {
   return path.slice(0, path.lastIndexOf('/')) || '/';
 }

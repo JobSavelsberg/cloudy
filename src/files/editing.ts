@@ -7,7 +7,7 @@ import { Alert, AppState, ToastAndroid } from 'react-native';
 import { copyFolderName } from '@/offline/offlineIndex';
 import { errorMessage, notifyChanged } from '@/store/data';
 import { isNetworkError } from '@/shared/network';
-import { parentPath } from '@/shared/paths';
+import { parentPath, withoutTrailingSlash } from '@/shared/paths';
 import { type OpenedFile, openedFileKey, type FileStat, sendEdit, stillWatched, wasEdited } from './edits';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -63,10 +63,10 @@ const folderOf = (uri: string) => new File(uri).parentDirectory;
 // At start: stop watching old files, and delete copies no record points to
 try {
   save(stillWatched(opened, Date.now(), (o) => wasEdited(o, statOf(o.uri))));
-  const owned = new Set(opened.map((o) => folderOf(o.uri).uri.replace(/\/+$/, '')));
+  const owned = new Set(opened.map((o) => withoutTrailingSlash(folderOf(o.uri).uri)));
   if (root.exists)
     for (const item of root.list())
-      if (item instanceof Directory && !owned.has(item.uri.replace(/\/+$/, ''))) item.delete();
+      if (item instanceof Directory && !owned.has(withoutTrailingSlash(item.uri))) item.delete();
 } catch {}
 
 /** Images, video and music open read-only as before: copying a long video for each look is too slow. */
@@ -124,7 +124,7 @@ export async function openForEditing(
     return false; // No app for this type
   }
   // Resolves when the user comes back to Cloudy
-  sendEdits(client);
+  void sendEdits(client);
   return true;
 }
 
@@ -191,9 +191,9 @@ function forget(record: OpenedFile) {
 export function useSendEdits(client: Client | null) {
   useEffect(() => {
     if (!client) return;
-    sendEdits(client);
+    void sendEdits(client);
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') sendEdits(client);
+      if (state === 'active') void sendEdits(client);
     });
     return () => sub.remove();
   }, [client]);

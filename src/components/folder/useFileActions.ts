@@ -41,7 +41,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const open = useCallback(
     (entry: Entry) => {
       if (isViewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
-      else withProgress(entry, (p) => openEntry(client, drive, entry, p));
+      else void withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
     [client, drive, withProgress],
   );
@@ -51,7 +51,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   /** Turns "Keep on this phone" on (downloading, with a ring; for a folder, everything in it) or off (deleting the phone's copies). */
   const setOffline = (entry: Entry, on: boolean) => {
     if (!on) return dropOffline(client, drive, entry);
-    withProgress(entry, async (p) => {
+    void withProgress(entry, async (p) => {
       try {
         await keepOffline(client, drive, entry, p);
       } catch (e) {

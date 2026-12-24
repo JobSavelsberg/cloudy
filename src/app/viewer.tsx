@@ -68,7 +68,7 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
 
   const runOnPhoto = (action: (entry: Entry) => Promise<unknown>) => {
     setBusy(true);
-    action(currentPhoto).finally(() => setBusy(false));
+    void action(currentPhoto).finally(() => setBusy(false));
   };
 
   return (

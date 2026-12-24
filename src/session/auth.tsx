@@ -146,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const demo = new DemoClient();
         setClient(demo);
         setStatus('signedIn');
-        demo.me().then(setUser);
+        void demo.me().then(setUser);
         return;
       }
 
@@ -197,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    loadSession().then((s) => (s ? startSession(s) : setStatus('signedOut')));
+    void loadSession().then((s) => (s ? startSession(s) : setStatus('signedOut')));
   }, [startSession]);
 
   const signIn = useCallback(

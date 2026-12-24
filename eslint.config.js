@@ -47,6 +47,11 @@ module.exports = defineConfig([
       'sonarjs/prefer-read-only-props': 'off',
       'sonarjs/no-unused-vars': 'off', // typescript-eslint already checks this
       'sonarjs/void-use': 'off', // marks promises left to run on purpose
+      // Await a promise, or mark it with `void` if nothing needs to wait for it
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { allowForKnownSafeCalls: [{ from: 'package', name: ['test', 'describe'], package: 'node:test' }] },
+      ],
     },
   },
   {

@@ -38,7 +38,7 @@ export default function SearchScreen() {
     } else if (isViewable(result)) {
       router.push({ pathname: '/viewer', params: { driveId: drive.id, path: result.path } });
     } else {
-      openEntry(client, drive, result);
+      void openEntry(client, drive, result);
     }
   }
 

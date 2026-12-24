@@ -208,8 +208,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const onItemAction = (action: ItemAction, entry: Entry) => {
     if (action === 'open') onPress(entry);
-    else if (action === 'share') actions.share(entry);
-    else if (action === 'save') actions.save(entry);
+    else if (action === 'share') void actions.share(entry);
+    else if (action === 'save') void actions.save(entry);
     else if (action === 'offline') {
       const state = offlineState(offline, client, drive, entry);
       if (state.isKeptDirectly) actions.setOffline(entry, false);
@@ -226,7 +226,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     const items = selected;
     if (action === 'delete') return actions.confirmDelete(items, clearSelection);
     clearSelection();
-    if (action === 'save') actions.saveMany(items);
+    if (action === 'save') void actions.saveMany(items);
     else if (action === 'rename') setDialog({ kind: 'rename', entry: items[0] });
     else setTransfer({ mode: action, drive, entries: items });
   };

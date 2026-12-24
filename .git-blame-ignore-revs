@@ -1,0 +1,5 @@
+# Formatting only: skipped by GitHub's blame view, and locally after
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Prettier (#110)
+1347f7f59a44999bb75804d1dc614605909f5a68

@@ -1,5 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 
+import { withoutTrailingSlash } from '@/shared/paths';
 import type { Entry, SearchResult, TrashItem } from './types';
 
 export const PROPFIND_BODY = `<?xml version="1.0" encoding="UTF-8"?>
@@ -41,7 +42,7 @@ function safeDecode(s: string): string {
 function decodedPath(hrefOrUrl: string): string {
   const path = hrefOrUrl.replace(/^[a-z]+:\/\/[^/]+/i, '');
   const decoded = path.split('/').map(safeDecode).join('/');
-  return decoded.length > 1 ? decoded.replace(/\/+$/, '') : decoded;
+  return decoded.length > 1 ? withoutTrailingSlash(decoded) : decoded;
 }
 
 const MONTHS: Record<string, number> = {
@@ -73,7 +74,7 @@ function responses(xml: string): Props[] {
 /** Normalises a drive-relative path: leading slash, no trailing slash (except for the root). */
 function cleanPath(path: string): string {
   const p = path.startsWith('/') ? path : '/' + path;
-  return p.length > 1 ? p.replace(/\/+$/, '') : p;
+  return p.length > 1 ? withoutTrailingSlash(p) : p;
 }
 
 /** The properties the server could answer (status 200). */
