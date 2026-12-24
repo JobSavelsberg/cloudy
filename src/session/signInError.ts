@@ -2,11 +2,18 @@
  * What to tell someone whose sign-in failed, from the error it failed with. Android's messages
  * for "no internet" and "no such server" are the same (the name can't be looked up), so those
  * two share one message.
+ *
+ * `firstContact`: nothing came back from this server yet. A VPN limited to selected apps leaves out
+ * an app that was just installed until the VPN reconnects (#69). Android doesn't tell the app, and
+ * its requests just get no answer: only then the message says what to try.
  */
-export function signInErrorMessage(e: unknown, server: string): string {
+export function signInErrorMessage(e: unknown, server: string, firstContact = false): string {
   const host = server.replace(/^https?:\/\//, '');
   const message = e instanceof Error ? e.message : String(e);
-  if (/timed? ?out/i.test(message)) return `${host} isn't answering. Check your internet connection, or your VPN if you use one.`;
+  if (/timed? ?out/i.test(message)) {
+    const vpn = firstContact ? ' If you use a VPN like Tailscale to reach it and just installed Cloudy, turn the VPN off and on again.' : '';
+    return `${host} isn't answering. Check your internet connection.${vpn}`;
+  }
   if (/unable to resolve host|unknownhost|no address associated/i.test(message)) {
     return `Can't find ${host}. Check the address and your internet connection.`;
   }

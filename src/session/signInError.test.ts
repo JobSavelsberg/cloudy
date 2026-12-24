@@ -10,6 +10,15 @@ test('a request that hangs: the server is not answering', () => {
   assert.match(signInErrorMessage(new TypeError('Network request timed out'), server), /^cloud\.example\.com isn't answering/);
 });
 
+test('the VPN hint only shows when the server never answered', () => {
+  const timeout = new TypeError('Network request timed out');
+  assert.match(signInErrorMessage(timeout, server, true), /If you use a VPN/);
+  assert.doesNotMatch(signInErrorMessage(timeout, server), /VPN/);
+  for (const e of [new Error('Unable to resolve host'), new Error('SSLHandshakeException'), new NotOpenCloudError(), new Error('Something odd')]) {
+    assert.doesNotMatch(signInErrorMessage(e, server, true), /VPN/);
+  }
+});
+
 test('a name that cannot be looked up: wrong address or no internet', () => {
   const e = new Error('fetch failed: java.net.UnknownHostException: Unable to resolve host "cloud.example.com": No address associated with hostname');
   assert.equal(signInErrorMessage(e, server), "Can't find cloud.example.com. Check the address and your internet connection.");

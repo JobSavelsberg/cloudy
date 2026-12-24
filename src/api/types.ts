@@ -77,6 +77,8 @@ export interface Client {
   /** The whole picture, fitted inside size×size (lists crop it to a square themselves). */
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
   driveImage(drive: Drive, size: number): ImageSource | null;
+  /** The same image with a valid token. `rejected`: the server refused the token it had (401). */
+  renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource>;
   /** Downloads a file into the app cache and returns its local URI. */
   download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */

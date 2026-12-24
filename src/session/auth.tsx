@@ -209,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         discovery = await discover(server);
       } catch (e) {
-        throw new Error(signInErrorMessage(e, server));
+        throw new Error(signInErrorMessage(e, server, true));
       }
 
       const request = new AuthSession.AuthRequest({

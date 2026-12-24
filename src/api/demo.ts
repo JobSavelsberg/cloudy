@@ -194,6 +194,10 @@ export class DemoClient implements Client {
     return { uri: fakePhoto(entry.name) };
   }
 
+  async renewImage(source: ImageSource): Promise<ImageSource> {
+    return source;
+  }
+
   driveImage(drive: Drive): ImageSource | null {
     return drive.type === 'project' ? { uri: fakePhoto(drive.name) } : null;
   }

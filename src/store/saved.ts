@@ -13,7 +13,7 @@ const fileFor = (key: string) => new File(root, savedFileName(key));
 export function writeSaved(key: string, data: unknown) {
   try {
     root.create({ intermediates: true, idempotent: true });
-    fileFor(key).write(JSON.stringify({ key, data }));
+    fileFor(key).writeSync(JSON.stringify({ key, data }));
   } catch {}
 }
 

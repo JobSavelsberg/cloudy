@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
 import type { Entry, ImageSource } from '@/api/types';
+import { RemoteImage } from './RemoteImage';
 import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
@@ -61,9 +61,7 @@ export function FileThumbnail({
   onSelected?: boolean;
 }) {
   const colors = useColors();
-  const [failed, setFailed] = useState(false);
   const folder = entry.isDir;
-  const showImage = thumb && !failed;
   const iconColor = folder
     ? colors.onSecondaryContainer
     : colorized
@@ -89,15 +87,8 @@ export function FileThumbnail({
           size={size >= 80 ? 40 : size <= 32 ? 20 : 24}
           color={iconColor}
         />
-        {showImage ? (
-          <Image
-            source={thumb}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-            recyclingKey={entry.path}
-            onError={() => setFailed(true)}
-          />
+        {thumb ? (
+          <RemoteImage key={thumb.cacheKey ?? thumb.uri} source={thumb} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         ) : null}
         {progress !== undefined ? (
           // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes

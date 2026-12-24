@@ -30,7 +30,7 @@ function save(next: OfflineIndex) {
   listeners.forEach((l) => l());
   try {
     root.create({ intermediates: true, idempotent: true });
-    indexFile.write(JSON.stringify(index));
+    indexFile.writeSync(JSON.stringify(index));
   } catch {}
 }
 
