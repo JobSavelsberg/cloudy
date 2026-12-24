@@ -18,7 +18,7 @@ export type Prefs = Arrangement & {
 };
 
 const KEY = 'prefs';
-const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, compact: true, theme: 'system', saveFolder: '', sort: 'name', reverse: false, foldersFirst: true };
+const DEFAULTS: Prefs = { colorIcons: true, showSize: true, showModified: true, compact: false, theme: 'system', saveFolder: '', sort: 'name', reverse: false, foldersFirst: true };
 
 let prefs = DEFAULTS;
 const listeners = new Set<() => void>();
