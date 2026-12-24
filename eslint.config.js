@@ -1,6 +1,7 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
+const sonarjs = require('eslint-plugin-sonarjs');
 
 /**
  * Layers, lowest first: each may only import from the layers before it (see AGENTS.md).
@@ -34,6 +35,23 @@ module.exports = defineConfig([
       'import/no-restricted-paths': ['error', { zones }],
       'import/no-cycle': ['error', { ignoreExternal: true }],
     },
+  },
+  {
+    // SonarSource's rules for readability and likely bugs, such as a cognitive complexity of at most 15.
+    // What was there before is listed in eslint-suppressions.json; see CONTRIBUTING.md.
+    ...sonarjs.configs.recommended,
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: __dirname } },
+    rules: {
+      ...sonarjs.configs.recommended.rules,
+      'sonarjs/prefer-read-only-props': 'off',
+      'sonarjs/no-unused-vars': 'off', // typescript-eslint already checks this
+      'sonarjs/void-use': 'off', // marks promises left to run on purpose
+    },
+  },
+  {
+    files: ['src/**/*.test.ts'],
+    rules: { 'sonarjs/no-clear-text-protocols': 'off' },
   },
   {
     ignores: ['dist/*'],
