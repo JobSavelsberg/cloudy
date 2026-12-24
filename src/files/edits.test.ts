@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { conflictName, type Opened, openedKey, sendEdit, stillWatched, WATCH_FOR, wasEdited } from './edits';
+import { conflictName, type OpenedFile, openedFileKey, sendEdit, stillWatched, WATCH_DURATION_MS, wasEdited } from './edits';
 import { type Client, type Drive, type Entry, HttpError, type LocalFile } from '@/api/types';
 
-const opened: Opened = {
+const opened: OpenedFile = {
   server: 'https://cloud.example.com',
   drive: { id: 'd1', name: 'Personal', type: 'personal', webDavUrl: 'https://cloud.example.com/dav/spaces/d1' },
   path: '/Test/Notes.docx',
@@ -48,13 +48,13 @@ describe('conflictName', () => {
 
 test('files opened over a week ago are no longer watched, unless an edit is still unsent', () => {
   const old = { ...opened, openedAt: 0 };
-  const recent = { ...opened, path: '/Test/B.txt', openedAt: WATCH_FOR };
+  const recent = { ...opened, path: '/Test/B.txt', openedAt: WATCH_DURATION_MS };
   const oldEdited = { ...opened, path: '/Test/C.txt', openedAt: 0 };
-  assert.deepEqual(stillWatched([old, recent, oldEdited], WATCH_FOR + 1, (o) => o === oldEdited), [recent, oldEdited]);
+  assert.deepEqual(stillWatched([old, recent, oldEdited], WATCH_DURATION_MS + 1, (o) => o === oldEdited), [recent, oldEdited]);
 });
 
 test('one key per file on a server', () => {
-  assert.equal(openedKey(opened), 'https://cloud.example.com|d1|/Test/Notes.docx');
+  assert.equal(openedFileKey(opened), 'https://cloud.example.com|d1|/Test/Notes.docx');
 });
 
 /** A folder on a fake server that answers If-Match / If-None-Match like OpenCloud. */

@@ -8,10 +8,10 @@ import { clearOffline } from '@/offline/offline';
 import { clearSaved } from '@/store/saved';
 import { DemoClient } from '@/api/demo';
 import { OpenCloudClient, type TokenSource } from '@/api/opencloud';
-import { normalizeServer } from './server';
-import { NotOpenCloudError, SIGN_IN_NOT_FINISHED, signInError } from './signInError';
+import { normalizeServerUrl } from './server';
+import { NotOpenCloudError, SIGN_IN_NOT_FINISHED, signInErrorMessage } from './signInError';
 import { withTimeout } from '@/shared/network';
-import { getItem, setItem } from '@/shared/storage';
+import { getSecureItem, setSecureItem } from '@/shared/secureStorage';
 import type { Client, User } from '@/api/types';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -28,10 +28,10 @@ const KEYS = { server: 'session.server', access: 'session.access', refresh: 'ses
 
 async function loadSession(): Promise<Session | null> {
   const [server, accessToken, refreshToken, expires] = await Promise.all([
-    getItem(KEYS.server),
-    getItem(KEYS.access),
-    getItem(KEYS.refresh),
-    getItem(KEYS.expires),
+    getSecureItem(KEYS.server),
+    getSecureItem(KEYS.access),
+    getSecureItem(KEYS.refresh),
+    getSecureItem(KEYS.expires),
   ]);
   if (!server) return null;
   if (server === DEMO_SERVER) return { server, accessToken: '', expiresAt: Infinity };
@@ -41,10 +41,10 @@ async function loadSession(): Promise<Session | null> {
 
 async function saveSession(s: Session | null): Promise<void> {
   await Promise.all([
-    setItem(KEYS.server, s?.server),
-    setItem(KEYS.access, s?.accessToken || null),
-    setItem(KEYS.refresh, s?.refreshToken),
-    setItem(KEYS.expires, s && Number.isFinite(s.expiresAt) ? String(s.expiresAt) : null),
+    setSecureItem(KEYS.server, s?.server),
+    setSecureItem(KEYS.access, s?.accessToken || null),
+    setSecureItem(KEYS.refresh, s?.refreshToken),
+    setSecureItem(KEYS.expires, s && Number.isFinite(s.expiresAt) ? String(s.expiresAt) : null),
   ]);
 }
 
@@ -197,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (input: string) => {
-      const server = normalizeServer(input);
+      const server = normalizeServerUrl(input);
       if (server === DEMO_SERVER) {
         const s: Session = { server, accessToken: '', expiresAt: Infinity };
         await saveSession(s);
@@ -209,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         discovery = await discover(server);
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
 
       const request = new AuthSession.AuthRequest({
@@ -222,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         result = await request.promptAsync(discovery);
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
       if (result.type === 'error') throw new Error(result.error?.description || result.error?.message || 'Sign-in failed');
       // On Android "dismiss" means Cloudy came back to the front without a login code: the
@@ -247,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           SIGN_IN_TIMEOUT,
         );
       } catch (e) {
-        throw new Error(signInError(e, server));
+        throw new Error(signInErrorMessage(e, server));
       }
       const session = fromTokenResponse(server, t);
       await saveSession(session);

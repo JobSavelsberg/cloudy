@@ -4,7 +4,7 @@ import { fileIcon, formatDateTime, formatSize } from '@/shared/format';
 import { parentPath } from '@/shared/paths';
 import type { OfflineState } from '@/offline/offline';
 import type { Drive, Entry } from '@/api/types';
-import { folderLabel } from '@/files/actions';
+import { pickedFolderName } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { Sheet, SheetDivider, SheetHeader, SheetItem, SheetToggle } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -54,7 +54,7 @@ export function ItemMenu({
             <SheetItem
               icon="download-outline"
               label="Download a copy"
-              description={`To ${saveFolder ? folderLabel(saveFolder) : 'a folder you pick'} · won't update`}
+              description={`To ${saveFolder ? pickedFolderName(saveFolder) : 'a folder you pick'} · won't update`}
               onPress={act('save')}
             />
           ) : null}
@@ -63,13 +63,13 @@ export function ItemMenu({
             icon="download-circle-outline"
             label="Keep on this phone"
             description={
-              offline?.via && !offline.own
-                ? `Kept with the folder “${offline.via}”`
+              offline?.keptByFolder && !offline.isKeptDirectly
+                ? `Kept with the folder “${offline.keptByFolder}”`
                 : entry.isDir
                   ? 'Everything in it opens without internet · stays up to date'
                   : 'Opens without internet · stays up to date'
             }
-            value={!!offline?.on}
+            value={!!offline?.isKept}
             onPress={act('offline')}
           />
           <SheetDivider />

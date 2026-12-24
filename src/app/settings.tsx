@@ -2,10 +2,10 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { chooseSaveFolder, folderLabel } from '@/files/actions';
+import { chooseSaveFolder, pickedFolderName } from '@/files/actions';
 import { useClient } from '@/session/auth';
 import { reloadAll } from '@/store/data';
-import { setDemoOffline, useDemoOffline } from '@/api/demo';
+import { setDemoDisconnected, useDemoDisconnected } from '@/api/demo';
 import { type Prefs, setPref, usePrefs } from '@/files/prefs';
 import { type IconName, versionLabel } from '@/shared/format';
 import { AppBar } from '@/ui/AppBar';
@@ -26,10 +26,10 @@ const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
 ];
 
 /** Preferences that apply everywhere and are kept on the device. */
-export default function Settings() {
+export default function SettingsScreen() {
   const prefs = usePrefs();
   const client = useClient();
-  const demoOffline = useDemoOffline();
+  const demoDisconnected = useDemoDisconnected();
   const colors = useColors();
   return (
     <View style={{ flex: 1 }}>
@@ -48,7 +48,7 @@ export default function Settings() {
         <SheetItem
           icon="folder-download-outline"
           label="Download copies to"
-          detail={prefs.saveFolder ? folderLabel(prefs.saveFolder) : 'Ask the first time'}
+          detail={prefs.saveFolder ? pickedFolderName(prefs.saveFolder) : 'Ask the first time'}
           onPress={() => void chooseSaveFolder()}
         />
         {client.isDemo ? (
@@ -57,9 +57,9 @@ export default function Settings() {
             <SheetToggle
               icon="cloud-off-outline"
               label="Pretend to be offline"
-              value={demoOffline}
+              value={demoDisconnected}
               onPress={() => {
-                setDemoOffline(!demoOffline);
+                setDemoDisconnected(!demoDisconnected);
                 reloadAll();
               }}
             />

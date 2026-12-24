@@ -7,9 +7,9 @@ import { DEMO_SERVER } from '@/shared/config';
 import { errorMessage } from '@/store/data';
 import { Button } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
-import { type, useColors } from '@/ui/theme';
+import { typography, useColors } from '@/ui/theme';
 
-export default function Login() {
+export default function LoginScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
@@ -88,7 +88,7 @@ export default function Login() {
             cursorColor={colors.primary}
             selectionHandleColor={colors.primary}
             style={[
-              type.bodyLarge,
+              typography.bodyLarge,
               styles.input,
               {
                 color: colors.onSurface,

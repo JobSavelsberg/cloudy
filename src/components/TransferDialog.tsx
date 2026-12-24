@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
+import { canWriteTo, FolderPicker, type Location, parentLocation } from '@/components/FolderPicker';
 import { useClient } from '@/session/auth';
 import { errorMessage, notifyChanged, useListing } from '@/store/data';
 import { baseName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/shared/paths';
@@ -30,7 +30,7 @@ export function TransferDialog({ transfer, onClose }: { transfer: Transfer | nul
 
   // Back goes up a folder, and closes from the list of spaces.
   const back = () => {
-    if (location?.drive) navigate(upFrom(location));
+    if (location?.drive) navigate(parentLocation(location));
     else onClose();
   };
 

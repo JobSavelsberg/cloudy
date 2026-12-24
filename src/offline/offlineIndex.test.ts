@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, release, storageName } from './offlineIndex';
+import { foldersHolding, offlineChanges, type OfflineCopy, type OfflineIndex, offlineKey, parseIndex, releaseCopies, copyFolderName } from './offlineIndex';
 import type { Drive, Entry } from '@/api/types';
 
 const drive = { id: 'd', name: 'Personal', type: 'personal', webDavUrl: 'https://x/dav/spaces/d' } as Drive;
@@ -24,12 +24,12 @@ describe('offlineKey', () => {
   });
 });
 
-describe('storageName', () => {
+describe('copyFolderName', () => {
   test('is different for files whose keys only differ at the end', () => {
     // Real keys: a server address, then a long space id, then the file id
     const space = 'https://cloud.example.com|22feeafa-9669-43c4-afe6-2cdf33f88926$f0f46f59-4778-44fb-a77a-e8d73bbee86c';
-    const a = storageName(`${space}|${space.slice(26)}!bb2b55e1-eba1-4dcd-9f66-808778710b9d`);
-    const b = storageName(`${space}|${space.slice(26)}!53785cf6-2443-4521-9514-9367ba530edc`);
+    const a = copyFolderName(`${space}|${space.slice(26)}!bb2b55e1-eba1-4dcd-9f66-808778710b9d`);
+    const b = copyFolderName(`${space}|${space.slice(26)}!53785cf6-2443-4521-9514-9367ba530edc`);
     assert.notEqual(a, b);
     assert.match(a, /^[0-9a-f]{16}$/);
   });
@@ -84,17 +84,17 @@ describe('offlineChanges', () => {
   });
 });
 
-describe('release', () => {
+describe('releaseCopies', () => {
   const a = file('/Docs/a.txt');
   test('a copy stays while the file itself or another folder still keeps it', () => {
     const index = { copies: { [key(a)]: copy(a, { own: true, folders: ['f'] }) }, folders: {} };
-    const r = release(index, 'f', [key(a)]);
+    const r = releaseCopies(index, 'f', [key(a)]);
     assert.deepEqual(r.orphans, []);
     assert.deepEqual(r.index.copies[key(a)].folders, []);
   });
   test('a copy nobody keeps any more is an orphan', () => {
     const index = { copies: { [key(a)]: copy(a, { own: false, folders: ['f'] }) }, folders: {} };
-    const r = release(index, 'f', [key(a)]);
+    const r = releaseCopies(index, 'f', [key(a)]);
     assert.equal(r.orphans.length, 1);
     assert.equal(r.index.copies[key(a)], undefined);
   });

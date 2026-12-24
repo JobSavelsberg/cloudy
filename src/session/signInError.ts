@@ -3,7 +3,7 @@
  * for "no internet" and "no such server" are the same (the name can't be looked up), so those
  * two share one message.
  */
-export function signInError(e: unknown, server: string): string {
+export function signInErrorMessage(e: unknown, server: string): string {
   const host = server.replace(/^https?:\/\//, '');
   const message = e instanceof Error ? e.message : String(e);
   if (/timed? ?out/i.test(message)) return `${host} isn't answering. Check your internet connection, or your VPN if you use one.`;

@@ -5,10 +5,10 @@ import { Folder } from '@/components/Folder';
 import { useClient } from '@/session/auth';
 import { cachedDrives, useDrives } from '@/store/data';
 import { AppBar } from '@/ui/AppBar';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 
 /** A drive opened at a given path, e.g. from search or after saving a shared file. */
-export default function Browse() {
+export default function BrowseScreen() {
   const params = useLocalSearchParams<{ driveId: string; path?: string }>();
   const client = useClient();
   const drives = useDrives(client);

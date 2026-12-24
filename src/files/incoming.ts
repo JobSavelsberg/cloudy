@@ -12,7 +12,7 @@ function stamp(d = new Date()) {
  * Turns a share intent into files to upload. Shared text or links (with no files)
  * become a small .txt file, so "Share → Cloudy" works from a browser too.
  */
-export function sharedFiles(intent: ShareIntent): LocalFile[] {
+export function filesFromShareIntent(intent: ShareIntent): LocalFile[] {
   if (intent.files?.length) {
     return intent.files.map((f) => ({
       uri: f.path.startsWith('/') ? `file://${f.path}` : f.path,

@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 
 import type { Entry } from './types';
 import { file, folder, multistatus, ROOT } from './webdav.fixtures';
-import { highlightParts, nameParts, parseHttpDate, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries } from './webdav';
+import { matchPartsFromHighlights, matchPartsFromName, parseHttpDate, parseListing, parseSearchResults, parseTrash, searchRequestBody, sortEntries } from './webdav';
 
 describe('parseHttpDate', () => {
   test('parses RFC 1123 dates as UTC', () => {
@@ -93,15 +93,15 @@ describe('parseSearchResults', () => {
   });
 });
 
-describe('searchBody', () => {
+describe('searchRequestBody', () => {
   test('escapes XML in the query', () => {
-    const body = searchBody('a<b & c');
+    const body = searchRequestBody('a<b & c');
     assert.match(body, /name:"\*a&lt;b &amp; c\*"/);
     assert.doesNotMatch(body, /a<b/);
   });
 
   test('escapes quotes and backslashes so they stay inside the KQL phrase', () => {
-    const body = searchBody('my "draft" \\ v2');
+    const body = searchRequestBody('my "draft" \\ v2');
     // XML-decoded this is: name:"*my \"draft\" \\ v2*"
     assert.match(body, /name:"\*my \\&quot;draft\\&quot; \\\\ v2\*"/);
     assert.match(body, /content:"my \\&quot;draft\\&quot; \\\\ v2"/);
@@ -182,31 +182,31 @@ describe('parseTrash', () => {
   });
 });
 
-describe('highlightParts', () => {
+describe('matchPartsFromHighlights', () => {
   test('splits marked matches from the rest', () => {
-    assert.deepEqual(highlightParts('the <mark>invoice</mark> for March'), [
+    assert.deepEqual(matchPartsFromHighlights('the <mark>invoice</mark> for March'), [
       { text: 'the ', match: false },
       { text: 'invoice', match: true },
       { text: ' for March', match: false },
     ]);
   });
   test('decodes entities left over from double escaping', () => {
-    assert.deepEqual(highlightParts('Netherlands&#xA;Tel&#10;&amp; <mark>Invoice</mark>'), [
+    assert.deepEqual(matchPartsFromHighlights('Netherlands&#xA;Tel&#10;&amp; <mark>Invoice</mark>'), [
       { text: 'Netherlands Tel & ', match: false },
       { text: 'Invoice', match: true },
     ]);
   });
   test('collapses whitespace and drops other tags', () => {
-    assert.deepEqual(highlightParts('a\n\n <b>b</b> <mark>c</mark>'), [
+    assert.deepEqual(matchPartsFromHighlights('a\n\n <b>b</b> <mark>c</mark>'), [
       { text: 'a b ', match: false },
       { text: 'c', match: true },
     ]);
   });
 });
 
-describe('nameParts', () => {
+describe('matchPartsFromName', () => {
   test('marks each query word, case-insensitively', () => {
-    assert.deepEqual(nameParts('Maxin Invoice 2025.pdf', 'invoice max'), [
+    assert.deepEqual(matchPartsFromName('Maxin Invoice 2025.pdf', 'invoice max'), [
       { text: 'Max', match: true },
       { text: 'in ', match: false },
       { text: 'Invoice', match: true },
@@ -214,7 +214,7 @@ describe('nameParts', () => {
     ]);
   });
   test('returns the whole name when nothing matches', () => {
-    assert.deepEqual(nameParts('notes.txt', 'tax'), [{ text: 'notes.txt', match: false }]);
+    assert.deepEqual(matchPartsFromName('notes.txt', 'tax'), [{ text: 'notes.txt', match: false }]);
   });
 });
 

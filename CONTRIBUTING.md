@@ -30,6 +30,24 @@ modules over third-party libraries.
 See [docs/architecture.md](docs/architecture.md): the folders are layers, and lint keeps
 imports going one way only.
 
+### Naming
+
+A name should make sense where it's used, without opening the file it comes from.
+
+- Functions start with a verb (`saveListing`, `readSaved`); ones that answer yes or no start
+  with `is`, `has` or `can` (`isEditable`, `hasSaved`, `canWriteTo`), and so do boolean fields
+  (`isKept`). Hooks start with `use`.
+- One word per idea, everywhere: **saved** is what's stored on the phone so it shows at once
+  (`store/saved.ts`); **offline** is the feature that keeps files on the phone (`offline/`);
+  **disconnected** is having no connection (`isDisconnected`). A space is a `Drive` in code, as in
+  the Graph API; files and folders are `Entry`s.
+- Constants in UPPER_CASE, with the unit when there is one (`WATCH_DURATION_MS`).
+- Types are nouns for what they hold (`OpenedFile`, `FileStat`), not verbs or participles.
+- Screens (default exports in `src/app/`) end in `Screen`.
+- A file is named after what it holds: one main component in a PascalCase file
+  (`Avatar.tsx`); otherwise a lowercase name for the subject (`indicators.tsx`,
+  `pendingShare.ts`), never `misc` or `utils`.
+
 ## Making a change
 
 - Planned work lives in [issues](../../issues), labelled `feat`, `fix` or `chore`, plus

@@ -59,7 +59,7 @@ export function parseIndex(text: string): OfflineIndex {
  * The folder name in app storage for one kept file: a hash of its key (FNV-1a, two 32-bit halves).
  * Keys hold the server address and long ids, so a shortened key would be the same for every file in a space.
  */
-export function storageName(key: string): string {
+export function copyFolderName(key: string): string {
   let a = 0x811c9dc5;
   let b = 0x01000193;
   for (let i = 0; i < key.length; i++) {
@@ -115,7 +115,7 @@ function parentOf(path: string): string {
 }
 
 /** The index with `folderKey` let go of the given copies; copies nobody keeps any more are listed in `orphans`. */
-export function release(index: OfflineIndex, folderKey: string | null, keys: string[]): { index: OfflineIndex; orphans: OfflineCopy[] } {
+export function releaseCopies(index: OfflineIndex, folderKey: string | null, keys: string[]): { index: OfflineIndex; orphans: OfflineCopy[] } {
   const copies = { ...index.copies };
   const orphans: OfflineCopy[] = [];
   for (const key of keys) {

@@ -1,14 +1,14 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Thumb } from '@/components/FileItem';
+import { FileThumbnail } from '@/components/FileItem';
 import { formatDate, formatSize, guessMime } from '@/shared/format';
 import type { ImageSource, SearchResult } from '@/api/types';
-import { highlightParts, nameParts } from '@/api/webdav';
+import { matchPartsFromHighlights, matchPartsFromName } from '@/api/webdav';
 import { IconButton } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
-import { LIST_PRESS_DELAY } from '@/ui/press';
+import { LIST_PRESS_DELAY_MS } from '@/ui/press';
 
 type Part = { text: string; match: boolean };
 
@@ -42,10 +42,10 @@ export const SearchResultRow = memo(function SearchResultRow({
   onFolder: (r: SearchResult) => void;
 }) {
   const colors = useColors();
-  const name = nameParts(result.name, query);
+  const name = matchPartsFromName(result.name, query);
   const nameMatched = name.some((p) => p.match);
   const label = matchLabel(result, nameMatched);
-  const snippet = result.highlights ? highlightParts(result.highlights) : [];
+  const snippet = result.highlights ? matchPartsFromHighlights(result.highlights) : [];
   const details = [location, result.isDir ? '' : formatSize(result.size), formatDate(result.modified)].filter(Boolean).join(' · ');
 
   const marked = (parts: Part[], variant: 'bodyLarge' | 'bodySmall') =>
@@ -63,13 +63,13 @@ export const SearchResultRow = memo(function SearchResultRow({
     <View style={styles.row}>
       <Pressable
         onPress={() => onPress(result)}
-        unstable_pressDelay={LIST_PRESS_DELAY}
+        unstable_pressDelay={LIST_PRESS_DELAY_MS}
         android_ripple={{ color: colors.outlineVariant }}
         style={styles.pressable}
         accessibilityRole="button"
         accessibilityLabel={result.name}
       >
-        <Thumb entry={result} thumb={thumb} size={40} radius={result.isDir ? 10 : 8} colorized={colorized} />
+        <FileThumbnail entry={result} thumb={thumb} size={40} radius={result.isDir ? 10 : 8} colorized={colorized} />
         <View style={{ flex: 1 }}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {marked(name, 'bodyLarge')}

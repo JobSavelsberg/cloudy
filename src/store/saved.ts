@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { reviveDates, savedName } from './savedFormat';
+import { reviveDates, savedFileName } from './savedFormat';
 
 /**
  * Drive lists and folder listings saved on the phone, so they show at once on the next start and
@@ -8,16 +8,16 @@ import { reviveDates, savedName } from './savedFormat';
  */
 
 const root = new Directory(Paths.document, 'listings');
-const fileFor = (key: string) => new File(root, savedName(key));
+const fileFor = (key: string) => new File(root, savedFileName(key));
 
-export function saveData(key: string, data: unknown) {
+export function writeSaved(key: string, data: unknown) {
   try {
     root.create({ intermediates: true, idempotent: true });
     fileFor(key).write(JSON.stringify({ key, data }));
   } catch {}
 }
 
-export function loadData<T>(key: string): T | undefined {
+export function readSaved<T>(key: string): T | undefined {
   try {
     const file = fileFor(key);
     if (!file.exists) return undefined;
@@ -28,7 +28,7 @@ export function loadData<T>(key: string): T | undefined {
   }
 }
 
-export function hasData(key: string): boolean {
+export function hasSaved(key: string): boolean {
   try {
     return fileFor(key).exists;
   } catch {

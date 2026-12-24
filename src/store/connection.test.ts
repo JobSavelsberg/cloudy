@@ -17,7 +17,7 @@ afterEach(() => mock.timers.reset());
 
 test('starts online and does not probe', () => {
   const { connection, probes } = setup();
-  assert.equal(connection.offline, false);
+  assert.equal(connection.disconnected, false);
   mock.timers.tick(60_000);
   assert.equal(probes(), 0);
 });
@@ -26,7 +26,7 @@ test('one failed load puts the whole app offline, once', () => {
   const { connection, changes } = setup();
   connection.failed(connection.begin());
   connection.failed(connection.begin());
-  assert.equal(connection.offline, true);
+  assert.equal(connection.disconnected, true);
   assert.equal(changes(), 1);
 });
 
@@ -36,7 +36,7 @@ test('a load replaced by a newer one still counts when it fails', () => {
   const first = connection.begin();
   connection.begin();
   connection.failed(first);
-  assert.equal(connection.offline, true);
+  assert.equal(connection.disconnected, true);
 });
 
 test('probes every 5 seconds while offline', () => {
@@ -54,7 +54,7 @@ test('an answer puts the app back online and stops probing', () => {
   const { connection, probes, changes } = setup();
   connection.failed(connection.begin());
   connection.answered(connection.begin());
-  assert.equal(connection.offline, false);
+  assert.equal(connection.disconnected, false);
   assert.equal(changes(), 2);
   mock.timers.tick(60_000);
   assert.equal(probes(), 0);
@@ -66,7 +66,7 @@ test('a load stuck on the dead connection failing later does not put the app off
   const stuck = connection.begin();
   connection.answered(connection.begin());
   connection.failed(stuck);
-  assert.equal(connection.offline, false);
+  assert.equal(connection.disconnected, false);
 });
 
 test('a load started after the last answer can put the app offline again', () => {
@@ -74,7 +74,7 @@ test('a load started after the last answer can put the app offline again', () =>
   connection.failed(connection.begin());
   connection.answered(connection.begin());
   connection.failed(connection.begin());
-  assert.equal(connection.offline, true);
+  assert.equal(connection.disconnected, true);
   mock.timers.tick(5_000);
   assert.equal(probes(), 1);
 });

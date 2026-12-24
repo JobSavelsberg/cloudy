@@ -18,8 +18,8 @@ import { pickFiles } from '@/files/actions';
 import { arrange, type TypeFilter } from '@/files/arrange';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
-import { hasSavedListing, notifyChanged, useListing, useNoConnection } from '@/store/data';
-import { keptInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/offline/offline';
+import { hasSavedListing, notifyChanged, useListing, useIsDisconnected } from '@/store/data';
+import { hasOfflineInside, offlineState, syncAllOffline, syncOffline, useOffline } from '@/offline/offline';
 import { baseName, invalidNameReason, joinPath, parentPath } from '@/shared/paths';
 import { usePrefs } from '@/files/prefs';
 import { useSearch } from '@/files/search';
@@ -28,7 +28,7 @@ import type { Drive, Entry, SearchResult } from '@/api/types';
 import { useUploads } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
 import { Fab, IconButton } from '@/ui/buttons';
-import { EmptyState, Spinner } from '@/ui/misc';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { PromptDialog } from '@/ui/PromptDialog';
 import { Sheet, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
@@ -63,7 +63,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const canGoUp = pathStack.length > 1;
 
   const { data: entries, error, loading, refreshing, refresh, reload } = useListing(client, drive, path);
-  const noConnection = useNoConnection();
+  const disconnected = useIsDisconnected();
   const offline = useOffline();
   // Each listing brings the copies kept in it up to date; once per sign-in (until it succeeds), all of them
   useEffect(() => {
@@ -195,9 +195,9 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     else if (action === 'save') actions.save(entry);
     else if (action === 'offline') {
       const state = offlineState(offline, client, drive, entry);
-      if (state.own) actions.setOffline(entry, false);
+      if (state.isKeptDirectly) actions.setOffline(entry, false);
       // Kept by a folder above it: turning it off here would come back with that folder's next sync
-      else if (state.via) ToastAndroid.show(`Kept on this phone with the folder “${state.via}”`, ToastAndroid.SHORT);
+      else if (state.keptByFolder) ToastAndroid.show(`Kept on this phone with the folder “${state.keptByFolder}”`, ToastAndroid.SHORT);
       else actions.setOffline(entry, true);
     }
     else if (action === 'rename') setDialog({ kind: 'rename', entry });
@@ -228,12 +228,12 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
     const state = offlineState(offline, client, drive, item);
     // Offline, a folder only looks open if there's something in it to open; a file, if it's kept
     const unavailable =
-      noConnection && (item.isDir ? !((state.on || keptInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.ready);
+      disconnected && (item.isDir ? !((state.isKept || hasOfflineInside(offline, client, drive, item.path)) && hasSavedListing(client, drive, item.path)) : !state.isComplete);
     const props = {
       entry: item,
       thumb: thumbs.get(item.path) ?? null,
       progress: actions.progress[item.path],
-      offline: state.ready,
+      offline: state.isComplete,
       unavailable,
       onPress: unavailable && !selecting ? onUnavailable : onPress,
       onMenu: setMenu,
@@ -375,7 +375,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             </Pressable>
           </View>
 
-          {noConnection ? (
+          {disconnected ? (
             <View style={[styles.offlineBanner, { backgroundColor: colors.surfaceContainerHigh }]} accessibilityRole="alert">
               <Icon name="cloud-off-outline" size={18} color={colors.onSurfaceVariant} />
               <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1 }}>

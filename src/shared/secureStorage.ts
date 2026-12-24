@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 const memory = new Map<string, string>();
 const native = Platform.OS !== 'web';
 
-export async function getItem(key: string): Promise<string | null> {
+export async function getSecureItem(key: string): Promise<string | null> {
   if (!native) return memory.get(key) ?? null;
   try {
     return await SecureStore.getItemAsync(key);
@@ -17,7 +17,7 @@ export async function getItem(key: string): Promise<string | null> {
   }
 }
 
-export async function setItem(key: string, value: string | null | undefined): Promise<void> {
+export async function setSecureItem(key: string, value: string | null | undefined): Promise<void> {
   if (!native) {
     if (value == null) memory.delete(key);
     else memory.set(key, value);

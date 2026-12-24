@@ -7,10 +7,11 @@ import { Folder } from '@/components/Folder';
 import { useAuth, useClient } from '@/session/auth';
 import { useDrives } from '@/store/data';
 import { driveIcon, formatSize } from '@/shared/format';
-import { usePendingShare } from '@/files/share';
+import { usePendingShare } from '@/files/pendingShare';
 import type { Drive } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
-import { Avatar, EmptyState, Spinner } from '@/ui/misc';
+import { Avatar } from '@/ui/Avatar';
+import { EmptyState, Spinner } from '@/ui/indicators';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
@@ -28,7 +29,7 @@ function driveSubtitle(drive: Drive): string | undefined {
 }
 
 /** Opens straight into Personal; other spaces and the account live behind the avatar. */
-export default function Home() {
+export default function HomeScreen() {
   const client = useClient();
   const { user, signOut } = useAuth();
   const { data: drives, error, refresh } = useDrives(client);
@@ -130,7 +131,7 @@ export default function Home() {
 function DriveItem({ drive, selected, onPress }: { drive: Drive; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   const client = useClient();
-  const image = client.spaceImage(drive, 96);
+  const image = client.driveImage(drive, 96);
   const [imageFailed, setImageFailed] = useState(false);
   const subtitle = driveSubtitle(drive);
   return (

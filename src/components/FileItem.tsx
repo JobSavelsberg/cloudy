@@ -5,10 +5,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
 import type { Entry, ImageSource } from '@/api/types';
 import { IconButton } from '@/ui/buttons';
-import { ProgressRing } from '@/ui/misc';
+import { ProgressRing } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
-import { LIST_PRESS_DELAY, LONG_PRESS } from '@/ui/press';
+import { LIST_PRESS_DELAY_MS, LONG_PRESS_MS } from '@/ui/press';
 
 type Props = {
   entry: Entry;
@@ -38,7 +38,7 @@ const SIZES = {
   comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48, menuIcon: 20 },
 };
 
-export function Thumb({
+export function FileThumbnail({
   entry,
   thumb,
   size,
@@ -138,15 +138,15 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, 
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
-        delayLongPress={LONG_PRESS}
-        unstable_pressDelay={LIST_PRESS_DELAY}
+        delayLongPress={LONG_PRESS_MS}
+        unstable_pressDelay={LIST_PRESS_DELAY_MS}
         android_ripple={{ color: colors.outlineVariant }}
         style={styles.rowPressable}
         accessibilityRole="button"
         accessibilityLabel={entry.name}
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
-        <Thumb entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
+        <FileThumbnail entry={entry} thumb={thumb} size={s.thumb} radius={entry.isDir ? s.folderRadius : s.fileRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -188,8 +188,8 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, offline
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
-        delayLongPress={LONG_PRESS}
-        unstable_pressDelay={LIST_PRESS_DELAY}
+        delayLongPress={LONG_PRESS_MS}
+        unstable_pressDelay={LIST_PRESS_DELAY_MS}
         android_ripple={{ color: colors.outlineVariant }}
         accessibilityRole="button"
         accessibilityLabel={entry.name}
@@ -201,7 +201,7 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, offline
           </Text>
         </View>
         <View style={{ paddingHorizontal: s.pad, paddingBottom: s.pad }}>
-          <Thumb entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
+          <FileThumbnail entry={entry} thumb={thumb} size={width - 2 * s.pad} radius={s.thumbRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
         </View>
       </Pressable>
       {selected !== undefined ? (

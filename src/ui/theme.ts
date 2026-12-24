@@ -174,7 +174,7 @@ export function useIsDark(): boolean {
 }
 
 /** Material 3 type scale (Roboto is the Android system font). */
-export const type = {
+export const typography = {
   displaySmall: { fontSize: 36, lineHeight: 44 },
   headlineMedium: { fontSize: 28, lineHeight: 36 },
   headlineSmall: { fontSize: 24, lineHeight: 32 },
@@ -188,4 +188,4 @@ export const type = {
   labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: '500' as const, letterSpacing: 0.5 },
 };
 
-export type TypeVariant = keyof typeof type;
+export type TypeVariant = keyof typeof typography;

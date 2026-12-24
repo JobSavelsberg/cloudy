@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { canWriteTo, FolderPicker, type Location, upFrom } from '@/components/FolderPicker';
+import { canWriteTo, FolderPicker, type Location, parentLocation } from '@/components/FolderPicker';
 import { useClient } from '@/session/auth';
 import { useDrives } from '@/store/data';
 import { fileIcon, formatSize } from '@/shared/format';
 import { baseName } from '@/shared/paths';
-import { setPendingShare, usePendingShare } from '@/files/share';
+import { setPendingShare, usePendingShare } from '@/files/pendingShare';
 import { useUploads } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
 import { Button } from '@/ui/buttons';
@@ -16,7 +16,7 @@ import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 
 /** "Save to" screen for files shared into the app: pick a folder, then upload. */
-export default function Save() {
+export default function SaveScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const client = useClient();
@@ -37,7 +37,7 @@ export default function Save() {
   // Hardware back moves up a folder, and discards the share at the top level.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (drive) setPicked(upFrom(location));
+      if (drive) setPicked(parentLocation(location));
       else close();
       return true;
     });

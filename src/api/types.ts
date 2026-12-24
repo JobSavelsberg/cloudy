@@ -76,7 +76,7 @@ export interface Client {
   search(query: string, drive?: Drive, path?: string): Promise<SearchResult[]>;
   /** The whole picture, fitted inside size×size (lists crop it to a square themselves). */
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
-  spaceImage(drive: Drive, size: number): ImageSource | null;
+  driveImage(drive: Drive, size: number): ImageSource | null;
   /** Downloads a file into the app cache and returns its local URI. */
   download(drive: Drive, entry: Entry, onProgress?: Progress): Promise<string>;
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */

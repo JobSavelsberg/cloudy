@@ -11,13 +11,13 @@ import { useZoomGestureV3 } from 'react-native-zoom-reanimated';
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { imagesIn, VIEWER_SIZE } from '@/files/viewer';
-import { offlineCopy } from '@/offline/offline';
+import { offlineCopyUri } from '@/offline/offline';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { parentPath } from '@/shared/paths';
 import { cachedDrives, useDrives, useListing } from '@/store/data';
 import { Button, IconButton } from '@/ui/buttons';
-import { Spinner } from '@/ui/misc';
+import { Spinner } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import type { Client, Drive, Entry } from '@/api/types';
 
@@ -30,7 +30,7 @@ type Size = { width: number; height: number };
 const GAP = 16;
 
 /** A folder's photos, full screen: swipe between them, pinch or double tap to zoom. */
-export default function Viewer() {
+export default function ViewerScreen() {
   const params = useLocalSearchParams<{ driveId: string; path: string }>();
   const client = useClient();
   const drives = useDrives(client);
@@ -163,7 +163,7 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
   const [ratio, setRatio] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   // The copy kept on the phone if there is one (full size, and there offline), else the server's preview
-  const kept = offlineCopy(client, drive, entry);
+  const kept = offlineCopyUri(client, drive, entry);
   const source = kept ? { uri: kept } : client.thumbnail(drive, entry, VIEWER_SIZE);
 
   if (failed || !source) {

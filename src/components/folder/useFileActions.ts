@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { chooseSaveFolder, folderLabel, openEntry, saveEntry, shareEntry } from '@/files/actions';
+import { chooseSaveFolder, pickedFolderName, openEntry, saveEntry, shareEntry } from '@/files/actions';
 import { errorMessage } from '@/store/data';
 import { dropOffline, keepOffline } from '@/offline/offline';
 import { getPrefs } from '@/files/prefs';
-import { viewable } from '@/files/viewer';
+import { isViewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
 
 /**
@@ -40,7 +40,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   /** Photos open in Cloudy's viewer, everything else in another app. */
   const open = useCallback(
     (entry: Entry) => {
-      if (viewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
+      if (isViewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
       else withProgress(entry, (p) => openEntry(client, drive, entry, p));
     },
     [client, drive, withProgress],
@@ -70,7 +70,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         if (await saveEntry(client, drive, file, p, true)) saved++;
       });
     }
-    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${folderLabel(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
+    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${pickedFolderName(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
   };
 
   /** Asks first, then moves the items to the drive's trash bin. `onConfirm` runs as soon as the user agrees. */

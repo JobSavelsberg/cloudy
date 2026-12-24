@@ -14,7 +14,7 @@ import {
   type User,
 } from './types';
 import { withTimeout } from '@/shared/network';
-import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
+import { PROPFIND_BODY, parseListing, parseSearchResults, parseTrash, searchRequestBody, sortEntries, TRASH_PROPFIND_BODY } from './webdav';
 
 export interface TokenSource {
   /** Returns a valid access token, refreshing it first if needed (or if `force`). */
@@ -142,7 +142,7 @@ export class OpenCloudClient implements Client {
     };
   }
 
-  spaceImage(drive: Drive, size: number): ImageSource | null {
+  driveImage(drive: Drive, size: number): ImageSource | null {
     if (!drive.imageUrl) return null;
     return {
       uri: `${drive.imageUrl}?preview=1&x=${size}&y=${size}&a=1`,
@@ -296,7 +296,7 @@ export class OpenCloudClient implements Client {
     // Full-text search can take a while on the server: a longer limit than other reads
     const xml = await this.readText(
       url,
-      { method: 'REPORT', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: searchBody(query) },
+      { method: 'REPORT', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: searchRequestBody(query) },
       30_000,
     );
     let results = parseSearchResults(xml);

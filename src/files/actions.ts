@@ -3,20 +3,20 @@ import { Directory, File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { DemoNoop } from '@/api/demo';
-import { offlineCopy } from '@/offline/offline';
-import { editable, openForEditing } from './editing';
+import { DemoOpenSkipped } from '@/api/demo';
+import { offlineCopyUri } from '@/offline/offline';
+import { isEditable, openForEditing } from './editing';
 import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from '@/api/types';
 
 function reportError(title: string, e: unknown) {
-  if (e instanceof DemoNoop) return;
+  if (e instanceof DemoOpenSkipped) return;
   Alert.alert(title, e instanceof Error ? e.message : String(e));
 }
 
 /** The copy kept offline if it is up to date, else a download into the cache (reused while it lasts). */
 function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Progress): Promise<string> {
-  const local = offlineCopy(client, drive, entry);
+  const local = offlineCopyUri(client, drive, entry);
   return local ? Promise.resolve(local) : client.download(drive, entry, onProgress);
 }
 
@@ -26,7 +26,7 @@ function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Prog
  */
 export async function openEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
   try {
-    if (!client.isDemo && editable(entry.mime) && (await openForEditing(client, drive, entry, () => fetchFile(client, drive, entry, onProgress)))) return;
+    if (!client.isDemo && isEditable(entry.mime) && (await openForEditing(client, drive, entry, () => fetchFile(client, drive, entry, onProgress)))) return;
     const uri = await fetchFile(client, drive, entry, onProgress);
     const file = new File(uri);
     if (await file.canPreview({ mimeType: entry.mime })) {
@@ -50,7 +50,7 @@ export async function shareEntry(client: Client, drive: Drive, entry: Entry, onP
 }
 
 /** A picked folder's name for messages: "Download/Cloudy" from …/tree/primary%3ADownload%2FCloudy/. */
-export function folderLabel(uri: string): string {
+export function pickedFolderName(uri: string): string {
   const last = decodeURIComponent(uri.split('/').filter(Boolean).pop() ?? '');
   return last.split(':').pop() || 'the chosen folder';
 }
@@ -80,7 +80,7 @@ export async function saveEntry(client: Client, drive: Drive, entry: Entry, onPr
     // Streamed, not copy(): copy can't target a file in a picked (SAF) folder.
     const target = folder.createFile(entry.name, entry.mime || null);
     await new File(uri).readableStream().pipeTo(target.writableStream());
-    if (!quiet) ToastAndroid.show(`Saved to ${folderLabel(folder.uri)}`, ToastAndroid.SHORT);
+    if (!quiet) ToastAndroid.show(`Saved to ${pickedFolderName(folder.uri)}`, ToastAndroid.SHORT);
     return true;
   } catch (e) {
     reportError(`Couldn't save ${entry.name}`, e);
