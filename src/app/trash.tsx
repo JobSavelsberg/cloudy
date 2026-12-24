@@ -52,7 +52,7 @@ function TrashBin({ drive }: { drive: Drive }) {
   const [working, setWorking] = useState<Set<string>>(new Set());
   const [emptying, setEmptying] = useState(false);
 
-  const track = (key: string, on: boolean) =>
+  const setItemWorking = (key: string, on: boolean) =>
     setWorking((s) => {
       const next = new Set(s);
       if (on) next.add(key);
@@ -62,7 +62,7 @@ function TrashBin({ drive }: { drive: Drive }) {
 
   const restore = async (item: TrashItem) => {
     setMenu(null);
-    track(item.key, true);
+    setItemWorking(item.key, true);
     try {
       const dest = await restoreItem(client, drive, item);
       // Refresh the folder it went back to, and any folders that had to be recreated above it.
@@ -74,7 +74,7 @@ function TrashBin({ drive }: { drive: Drive }) {
     } catch (e) {
       Alert.alert(`Couldn't restore ${item.name}`, errorMessage(e));
     } finally {
-      track(item.key, false);
+      setItemWorking(item.key, false);
     }
   };
 
@@ -86,14 +86,14 @@ function TrashBin({ drive }: { drive: Drive }) {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          track(item.key, true);
+          setItemWorking(item.key, true);
           try {
             await client.purge(drive, item);
             reload();
           } catch (e) {
             Alert.alert(`Couldn't delete ${item.name}`, errorMessage(e));
           } finally {
-            track(item.key, false);
+            setItemWorking(item.key, false);
           }
         },
       },

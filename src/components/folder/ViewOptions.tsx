@@ -37,21 +37,21 @@ export function ViewOptions({
   return (
     <Sheet visible={visible} onClose={onClose}>
       <SheetLabel>Sort by</SheetLabel>
-      {SORTS.map((s) => {
-        const active = prefs.sort === s.key;
+      {SORTS.map((sort) => {
+        const active = prefs.sort === sort.key;
         return (
           <SheetToggle
-            key={s.key}
-            icon={s.icon}
-            label={s.label}
+            key={sort.key}
+            icon={sort.icon}
+            label={sort.label}
             value={active}
             // Tap the active sort again to flip its direction
-            detail={active ? s.order[prefs.reverse ? 1 : 0] : undefined}
+            detail={active ? sort.order[prefs.reverse ? 1 : 0] : undefined}
             checkIcon={prefs.reverse ? 'arrow-up' : 'arrow-down'}
             onPress={() => {
               if (active) setPref('reverse', !prefs.reverse);
               else {
-                setPref('sort', s.key);
+                setPref('sort', sort.key);
                 setPref('reverse', false);
               }
             }}

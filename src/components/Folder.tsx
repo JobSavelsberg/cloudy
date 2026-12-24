@@ -77,8 +77,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   // Not saved: a filter is for finding something now, and would be confusing in another folder tomorrow
   const [filter, setFilter] = useState<TypeFilter>('all');
   // Height of the search bar and the view options button beside it
-  const bar = prefs.compact ? 40 : 48;
-  const shown = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
+  const searchBarHeight = prefs.compact ? 40 : 48;
+  const visibleEntries = useMemo(() => (entries ? arrange(entries, prefs, filter) : entries), [entries, prefs, filter]);
   const [menu, setMenu] = useState<Entry | null>(null);
   const [addMenu, setAddMenu] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
@@ -104,14 +104,14 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
 
   const scroll = useScrollRestore(path, screenHeight, grid ? columns : 1);
   const { leave } = scroll;
-  const enter = useCallback(
+  const enterFolder = useCallback(
     (target: string) => {
       leave(target);
       setPathStack((p) => [...p, target]);
     },
     [leave],
   );
-  const selection = useSelection(path, entries, shown);
+  const selection = useSelection(path, entries, visibleEntries);
   const { selected, selecting, toggle: toggleSelect, clear: clearSelection } = selection;
   const actions = useFileActions(client, drive, reload);
   const { open } = actions; // stable, unlike `actions` itself, which changes as progress ticks
@@ -156,10 +156,10 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   const onPress = useCallback(
     (entry: Entry) => {
       if (selecting) toggleSelect(entry);
-      else if (entry.isDir) enter(entry.path);
+      else if (entry.isDir) enterFolder(entry.path);
       else open(entry);
     },
-    [open, enter, selecting, toggleSelect],
+    [open, enterFolder, selecting, toggleSelect],
   );
 
   // Greyed-out items, without a connection: there is nothing on the phone to show for them
@@ -171,7 +171,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   function onSearchResultPress(result: SearchResult) {
     if (result.isDir) {
       closeSearch();
-      enter(result.path);
+      enterFolder(result.path);
     } else {
       open(result);
     }
@@ -352,7 +352,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
                 clearSelection();
                 setSearchOpen(true);
               }}
-              style={[styles.searchPill, { height: bar, borderRadius: bar / 2, backgroundColor: colors.surfaceContainerHigh }]}
+              style={[styles.searchPill, { height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: colors.surfaceContainerHigh }]}
               accessibilityRole="search"
               accessibilityLabel="Search"
             >
@@ -366,8 +366,8 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
             <Pressable
               onPress={() => setViewMenu(true)}
               // Tinted while a filter hides files, so an emptier folder doesn't look like lost files
-              style={[styles.searchSide, { width: bar, height: bar, borderRadius: bar / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
-              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: bar / 2 }}
+              style={[styles.searchSide, { width: searchBarHeight, height: searchBarHeight, borderRadius: searchBarHeight / 2, backgroundColor: filter === 'all' ? colors.surfaceContainerHigh : colors.secondaryContainer }]}
+              android_ripple={{ color: colors.onSurfaceVariant, borderless: true, radius: searchBarHeight / 2 }}
               accessibilityRole="button"
               accessibilityLabel="View options"
             >
@@ -391,7 +391,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
           ) : (
             <FlatList
               key={`${path}|${grid ? columns : 'list'}`}
-              data={shown}
+              data={visibleEntries}
               {...scroll.listProps}
               keyExtractor={(e) => e.path}
               renderItem={renderItem}

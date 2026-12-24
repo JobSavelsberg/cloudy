@@ -36,27 +36,27 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const queue = useRef<Job[]>([]);
   const running = useRef(false);
-  const current = useRef<Job | null>(null);
+  const currentJob = useRef<Job | null>(null);
 
-  const update = useCallback((id: number, patch: Partial<UploadItem>) => {
+  const updateItem = useCallback((id: number, patch: Partial<UploadItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   }, []);
 
-  const pump = useCallback(async () => {
+  const runQueue = useCallback(async () => {
     if (running.current) return;
     running.current = true;
     try {
       let job: Job | undefined;
       while ((job = queue.current.shift())) {
-        current.current = job;
+        currentJob.current = job;
         const { item, client, drive, dir, file } = job;
-        update(item.id, { status: 'uploading', progress: 0 });
+        updateItem(item.id, { status: 'uploading', progress: 0 });
         let lastTick = 0;
         const onProgress = (p: number) => {
           const now = Date.now();
           if (now - lastTick > 150 || p === 1) {
             lastTick = now;
-            update(item.id, { progress: p });
+            updateItem(item.id, { progress: p });
           }
         };
         try {
@@ -70,40 +70,40 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
               if (!(e instanceof HttpError && e.status === 412) || attempt >= 3) throw e;
               const taken = (await client.list(drive, dir)).map((entry) => entry.name);
               target = { ...target, name: uniqueName(target.name, taken) };
-              update(item.id, { name: target.name, progress: 0 });
+              updateItem(item.id, { name: target.name, progress: 0 });
             }
           }
-          update(item.id, { status: 'done', progress: 1 });
+          updateItem(item.id, { status: 'done', progress: 1 });
         } catch (e) {
-          update(item.id, { status: 'error', error: errorMessage(e) });
+          updateItem(item.id, { status: 'error', error: errorMessage(e) });
         }
         if (!queue.current.some((j) => j.drive.id === drive.id && j.dir === dir)) {
           notifyChanged(client, drive, dir);
         }
       }
     } finally {
-      current.current = null;
+      currentJob.current = null;
       running.current = false;
     }
-  }, [update]);
+  }, [updateItem]);
 
   const enqueue = useCallback(
     (client: Client, drive: Drive, dir: string, files: LocalFile[]) => {
       if (!files.length) return;
       (async () => {
         // Taken before listing: anything still pending now is either in this set or on the server by then.
-        const taken = new Set<string>();
-        for (const j of [current.current, ...queue.current]) {
-          if (j && j.drive.id === drive.id && j.dir === dir) taken.add(j.file.name);
+        const takenNames = new Set<string>();
+        for (const j of [currentJob.current, ...queue.current]) {
+          if (j && j.drive.id === drive.id && j.dir === dir) takenNames.add(j.file.name);
         }
         try {
-          for (const e of await client.list(drive, dir)) taken.add(e.name);
+          for (const e of await client.list(drive, dir)) takenNames.add(e.name);
         } catch {
           // If listing fails the upload will report the real problem.
         }
         const jobs = files.map<Job>((f) => {
-          const name = uniqueName(f.name, taken);
-          taken.add(name);
+          const name = uniqueName(f.name, takenNames);
+          takenNames.add(name);
           return {
             item: { id: nextId++, name, progress: 0, status: 'queued' },
             client,
@@ -114,10 +114,10 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
         });
         setItems((prev) => [...prev.filter((i) => i.status !== 'done'), ...jobs.map((j) => j.item)]);
         queue.current.push(...jobs);
-        pump();
+        runQueue();
       })();
     },
-    [pump],
+    [runQueue],
   );
 
   const clear = useCallback(() => {

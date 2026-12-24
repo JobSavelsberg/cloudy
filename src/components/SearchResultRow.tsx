@@ -48,7 +48,7 @@ export const SearchResultRow = memo(function SearchResultRow({
   const snippet = result.highlights ? matchPartsFromHighlights(result.highlights) : [];
   const details = [location, result.isDir ? '' : formatSize(result.size), formatDate(result.modified)].filter(Boolean).join(' · ');
 
-  const marked = (parts: Part[], variant: 'bodyLarge' | 'bodySmall') =>
+  const renderHighlighted = (parts: Part[], variant: 'bodyLarge' | 'bodySmall') =>
     parts.map((p, i) =>
       p.match ? (
         <Text key={i} variant={variant} color={colors.primary} style={styles.match}>
@@ -72,7 +72,7 @@ export const SearchResultRow = memo(function SearchResultRow({
         <FileThumbnail entry={result} thumb={thumb} size={40} radius={result.isDir ? 10 : 8} colorized={colorized} />
         <View style={{ flex: 1 }}>
           <Text variant="bodyLarge" numberOfLines={1}>
-            {marked(name, 'bodyLarge')}
+            {renderHighlighted(name, 'bodyLarge')}
           </Text>
           <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1}>
             {details}
@@ -83,7 +83,7 @@ export const SearchResultRow = memo(function SearchResultRow({
                 {label.toUpperCase()}
                 {snippet.length ? '  ' : ''}
               </Text>
-              {snippet.length ? marked(snippet, 'bodySmall') : null}
+              {snippet.length ? renderHighlighted(snippet, 'bodySmall') : null}
             </Text>
           ) : null}
         </View>

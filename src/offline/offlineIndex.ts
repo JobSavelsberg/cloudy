@@ -82,16 +82,16 @@ export function foldersHolding(index: OfflineIndex, server: string, driveId: str
 /** What a fresh listing of `folderPath` says about the offline copies in it. */
 export function offlineChanges(index: OfflineIndex, server: string, driveId: string, folderPath: string, entries: Entry[]) {
   /** New versions of copies, and files in an offline folder that it doesn't keep yet. */
-  const fetch: Entry[] = [];
+  const toDownload: Entry[] = [];
   /** Copies whose file was renamed or moved here. */
   const moved: { key: string; entry: Entry }[] = [];
   /** Offline folders that were renamed or moved here. */
   const movedFolders: { key: string; entry: Entry }[] = [];
-  const holding = foldersHolding(index, server, driveId, folderPath);
-  const seen = new Set<string>();
+  const holdingFolders = foldersHolding(index, server, driveId, folderPath);
+  const seenKeys = new Set<string>();
   for (const entry of entries) {
     const key = offlineKey(server, driveId, entry);
-    seen.add(key);
+    seenKeys.add(key);
     if (entry.isDir) {
       const folder = index.folders[key];
       if (folder && (folder.path !== entry.path || folder.name !== entry.name)) movedFolders.push({ key, entry });
@@ -99,15 +99,15 @@ export function offlineChanges(index: OfflineIndex, server: string, driveId: str
     }
     const copy = index.copies[key];
     if (!copy) {
-      if (holding.length) fetch.push(entry);
-    } else if (copy.etag !== entry.etag || holding.some((f) => !copy.folders.includes(f))) fetch.push(entry);
+      if (holdingFolders.length) toDownload.push(entry);
+    } else if (copy.etag !== entry.etag || holdingFolders.some((f) => !copy.folders.includes(f))) toDownload.push(entry);
     else if (copy.path !== entry.path || copy.name !== entry.name) moved.push({ key, entry });
   }
   /** Copies of files that were in this folder and no longer are: deleted on the server, or moved somewhere this listing can't see. */
   const gone = Object.entries(index.copies)
-    .filter(([key, c]) => c.server === server && c.driveId === driveId && parentOf(c.path) === folderPath && !seen.has(key))
+    .filter(([key, c]) => c.server === server && c.driveId === driveId && parentOf(c.path) === folderPath && !seenKeys.has(key))
     .map(([key]) => key);
-  return { fetch, moved, movedFolders, gone };
+  return { toDownload, moved, movedFolders, gone };
 }
 
 function parentOf(path: string): string {

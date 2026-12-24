@@ -18,10 +18,10 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
   const [progress, setProgress] = useState<Record<string, number>>({});
 
   // Paths with a download in flight; a ref so callers stay stable while progress ticks.
-  const busy = useRef(new Set<string>());
+  const busyPaths = useRef(new Set<string>());
   const withProgress = useCallback(async (entry: Entry, fn: (onProgress: (p: number) => void) => Promise<void>) => {
-    if (busy.current.has(entry.path)) return;
-    busy.current.add(entry.path);
+    if (busyPaths.current.has(entry.path)) return;
+    busyPaths.current.add(entry.path);
     setProgress((p) => ({ ...p, [entry.path]: 0 }));
     let lastTick = 0;
     try {
@@ -32,7 +32,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         setProgress((p) => (entry.path in p ? { ...p, [entry.path]: value } : p));
       });
     } finally {
-      busy.current.delete(entry.path);
+      busyPaths.current.delete(entry.path);
       setProgress(({ [entry.path]: _, ...rest }) => rest);
     }
   }, []);

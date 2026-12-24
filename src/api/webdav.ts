@@ -116,7 +116,7 @@ function kqlEscape(s: string): string {
 
 export function searchRequestBody(query: string): string {
   // KQL first (the pattern is KQL), then XML (it sits in an XML document)
-  const q = xmlEscape(kqlEscape(query));
+  const escapedQuery = xmlEscape(kqlEscape(query));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <oc:search-files xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
   <d:prop>
@@ -127,7 +127,7 @@ export function searchRequestBody(query: string): string {
     <oc:highlights/>
   </d:prop>
   <oc:search>
-    <oc:pattern>(name:"*${q}*" OR content:"${q}")</oc:pattern>
+    <oc:pattern>(name:"*${escapedQuery}*" OR content:"${escapedQuery}")</oc:pattern>
     <oc:limit>50</oc:limit>
   </oc:search>
 </oc:search-files>`;

@@ -309,10 +309,10 @@ export class DemoClient implements Client {
   }
 }
 
-function collectMatches(driveId: string, dir: string, children: Record<string, Node>, q: string, out: SearchResult[]) {
+function collectMatches(driveId: string, dir: string, children: Record<string, Node>, query: string, out: SearchResult[]) {
   for (const [name, node] of Object.entries(children)) {
     const path = dir === '/' ? '/' + name : dir + '/' + name;
-    if (name.toLowerCase().includes(q)) {
+    if (name.toLowerCase().includes(query)) {
       out.push({
         name,
         path,
@@ -326,7 +326,7 @@ function collectMatches(driveId: string, dir: string, children: Record<string, N
         driveId,
       });
     }
-    if (node.children) collectMatches(driveId, path, node.children, q, out);
+    if (node.children) collectMatches(driveId, path, node.children, query, out);
   }
 }
 

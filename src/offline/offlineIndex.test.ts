@@ -58,19 +58,19 @@ describe('offlineChanges', () => {
     const index = { copies: { [key(a)]: copy(a) }, folders: {} };
     const newer = file('/a.txt', '2');
     const changes = offlineChanges(index, 's', 'd', '/', [newer, file('/b.txt')]);
-    assert.deepEqual(changes.fetch, [newer]);
+    assert.deepEqual(changes.toDownload, [newer]);
     assert.deepEqual(changes.gone, []);
   });
   test('in an offline folder, files without a copy are fetched', () => {
     const b = file('/Docs/b.txt');
-    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/Docs/sub', [b]).fetch, [b]);
+    assert.deepEqual(offlineChanges(withFolder, 's', 'd', '/Docs/sub', [b]).toDownload, [b]);
   });
   test('the same file under a new name is a move, not a new version', () => {
     const a = file('/a.txt');
     const renamed = file('/b.txt', '1', a.fileId);
     const changes = offlineChanges({ copies: { [key(a)]: copy(a) }, folders: {} }, 's', 'd', '/', [renamed]);
     assert.deepEqual(changes.moved, [{ key: key(a), entry: renamed }]);
-    assert.deepEqual(changes.fetch, []);
+    assert.deepEqual(changes.toDownload, []);
   });
   test('a copy whose file is no longer in its folder is gone', () => {
     const a = file('/a.txt');

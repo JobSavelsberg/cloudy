@@ -69,15 +69,15 @@ function Body({
   const verb = mode === 'move' ? 'Move' : 'Copy';
   const target = location.drive ? (location.path === '/' ? location.drive.name : baseName(location.path)) : null;
 
-  const run = async () => {
+  const transferEntries = async () => {
     if (!canWriteTo(location)) return;
     const dest = location;
     setBusy(true);
-    let current = entries[0];
+    let currentEntry = entries[0];
     try {
       const taken = (await client.list(dest.drive, dest.path)).map((e) => e.name);
       for (const entry of entries) {
-        current = entry;
+        currentEntry = entry;
         const name = uniqueName(entry.name, taken);
         if (mode === 'move') await client.move(drive, entry, dest.drive, joinPath(dest.path, name));
         else await client.copy(drive, entry, dest.drive, joinPath(dest.path, name));
@@ -86,7 +86,7 @@ function Body({
       onClose();
     } catch (e) {
       setBusy(false);
-      Alert.alert(`Couldn't ${mode} ${current.name}`, errorMessage(e));
+      Alert.alert(`Couldn't ${mode} ${currentEntry.name}`, errorMessage(e));
     } finally {
       // Also after a failure part-way: the items before it did move
       if (mode === 'move') notifyChanged(client, drive, source);
@@ -111,7 +111,7 @@ function Body({
         <Button
           title={target ? `${verb} to ${target}` : 'Choose a folder'}
           icon={mode === 'move' ? 'folder-move-outline' : 'content-copy'}
-          onPress={run}
+          onPress={transferEntries}
           loading={busy}
           disabled={!allowed || busy}
         />

@@ -60,9 +60,9 @@ export function Button({
   color?: ColorValue;
 }) {
   const colors = useColors();
-  const bg =
+  const backgroundColor =
     kind === 'filled' ? colors.primary : kind === 'tonal' ? colors.secondaryContainer : 'transparent';
-  const fg =
+  const foregroundColor =
     color ?? (kind === 'filled' ? colors.onPrimary : kind === 'tonal' ? colors.onSecondaryContainer : colors.primary);
   const off = disabled || loading;
   return (
@@ -72,20 +72,20 @@ export function Button({
         disabled={off}
         accessibilityRole="button"
         accessibilityState={{ disabled: !!off, busy: !!loading }}
-        android_ripple={{ color: fg }}
+        android_ripple={{ color: foregroundColor }}
         style={[
           styles.button,
-          { backgroundColor: bg, paddingHorizontal: kind === 'text' ? 12 : 24 },
+          { backgroundColor, paddingHorizontal: kind === 'text' ? 12 : 24 },
           kind === 'outlined' && { borderWidth: 1, borderColor: colors.outline },
           off && { opacity: 0.5 },
         ]}
       >
         {loading ? (
-          <ActivityIndicator size="small" color={fg as string} />
+          <ActivityIndicator size="small" color={foregroundColor as string} />
         ) : icon ? (
-          <Icon name={icon} size={18} color={fg} />
+          <Icon name={icon} size={18} color={foregroundColor} />
         ) : null}
-        <Text variant="labelLarge" color={fg}>
+        <Text variant="labelLarge" color={foregroundColor}>
           {title}
         </Text>
       </Pressable>

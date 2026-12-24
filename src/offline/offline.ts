@@ -38,7 +38,7 @@ function safe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
 
-/** The folder holding one file's copy; each version goes in its own subfolder. */
+/** The folder holdingFolders one file's copy; each version goes in its own subfolder. */
 const folderFor = (key: string) => new Directory(root, copyFolderName(key));
 
 // Folders in storage that no kept file owns (left behind by an older version, or a crash): deleted at start
@@ -48,7 +48,7 @@ try {
 } catch {}
 
 /** Whether a copy's file is in storage. The demo never writes real files, so there it always counts as there. */
-const stored = (client: Client, uri: string) => client.isDemo || new File(uri).exists;
+const isStored = (client: Client, uri: string) => client.isDemo || new File(uri).exists;
 
 function deleteCopy(key: string) {
   try {
@@ -117,7 +117,7 @@ function keepFile(client: Client, drive: Drive, entry: Entry, own: boolean, fold
     return { own: own || !!copy?.own, folders: [...new Set([...(copy?.folders ?? []), ...(folder ? [folder] : [])])] };
   };
   const existing = index.copies[key];
-  if (existing && existing.etag === entry.etag && stored(client, existing.uri)) {
+  if (existing && existing.etag === entry.etag && isStored(client, existing.uri)) {
     const next = { ...existing, path: entry.path, name: entry.name, ...owners() };
     // Re-syncing a big folder touches every copy in it; only write the index when something changed
     if (JSON.stringify(next) !== JSON.stringify(existing)) save({ ...index, copies: { ...index.copies, [key]: next } });
@@ -176,11 +176,11 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
   if (!folder) return;
   const { drive } = folder;
   const etags: Record<string, string> = {};
-  const seen = new Set<string>();
-  let done = 0;
-  const report = () => onProgress?.(total ? Math.min(1, done / total) : 0);
+  const seenKeys = new Set<string>();
+  let doneBytes = 0;
+  const reportProgress = () => onProgress?.(total ? Math.min(1, doneBytes / total) : 0);
 
-  const walk = async (path: string) => {
+  const syncTree = async (path: string) => {
     const entries = await client.list(drive, path);
     saveListing(client, drive, path, entries); // so the folder can be browsed offline
     for (const entry of entries) {
@@ -190,27 +190,27 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
         if (folder.etags[entry.path] === entry.etag) {
           // Unchanged since the last sync: everything kept under it stays as it is
           const under = (p: string) => p.startsWith(entry.path + '/');
-          for (const [k, c] of Object.entries(index.copies)) if (c.folders.includes(folderKey) && under(c.path)) seen.add(k);
+          for (const [k, c] of Object.entries(index.copies)) if (c.folders.includes(folderKey) && under(c.path)) seenKeys.add(k);
           for (const [p, e] of Object.entries(folder.etags)) if (under(p)) etags[p] = e;
-          done += entry.size;
-          report();
-        } else await walk(entry.path);
+          doneBytes += entry.size;
+          reportProgress();
+        } else await syncTree(entry.path);
       } else {
-        seen.add(offlineKey(client.server, drive.id, entry));
-        const before = done;
+        seenKeys.add(offlineKey(client.server, drive.id, entry));
+        const before = doneBytes;
         await keepFile(client, drive, entry, false, folderKey, (p) => {
-          done = before + p * entry.size;
-          report();
+          doneBytes = before + p * entry.size;
+          reportProgress();
         });
-        done = before + entry.size;
+        doneBytes = before + entry.size;
       }
     }
   };
-  await walk(folder.path);
+  await syncTree(folder.path);
 
   const current = index.folders[folderKey];
   if (!current) return;
-  const stale = Object.keys(index.copies).filter((k) => index.copies[k].folders.includes(folderKey) && !seen.has(k));
+  const stale = Object.keys(index.copies).filter((k) => index.copies[k].folders.includes(folderKey) && !seenKeys.has(k));
   const result = releaseCopies({ ...index, folders: { ...index.folders, [folderKey]: { ...current, etags, syncedAt: Date.now() } } }, folderKey, stale);
   for (const copy of result.orphans) deleteCopy(offlineKey(copy.server, copy.driveId, copy));
   save(result.index);
@@ -222,7 +222,7 @@ async function syncFolder(client: Client, folderKey: string, total = 0, onProgre
  * folder lose their copy. Download failures are left for the next listing to retry.
  */
 export function syncOffline(client: Client, drive: Drive, path: string, entries: Entry[]) {
-  const { fetch, moved, gone, movedFolders } = offlineChanges(index, client.server, drive.id, path, entries);
+  const { toDownload, moved, gone, movedFolders } = offlineChanges(index, client.server, drive.id, path, entries);
   if (moved.length || gone.length || movedFolders.length) {
     const next: OfflineIndex = { copies: { ...index.copies }, folders: { ...index.folders } };
     for (const { key, entry } of moved) next.copies[key] = { ...next.copies[key], path: entry.path, name: entry.name };
@@ -243,12 +243,12 @@ export function syncOffline(client: Client, drive: Drive, path: string, entries:
   // Same version, but the copy is gone from storage: fetch it again
   for (const entry of entries) {
     const copy = entry.isDir ? undefined : index.copies[offlineKey(client.server, drive.id, entry)];
-    if (copy && copy.etag === entry.etag && !stored(client, copy.uri) && !fetch.includes(entry)) fetch.push(entry);
+    if (copy && copy.etag === entry.etag && !isStored(client, copy.uri) && !toDownload.includes(entry)) toDownload.push(entry);
   }
-  const holding = foldersHolding(index, client.server, drive.id, path);
-  for (const entry of fetch) {
+  const holdingFolders = foldersHolding(index, client.server, drive.id, path);
+  for (const entry of toDownload) {
     const own = !!index.copies[offlineKey(client.server, drive.id, entry)]?.own;
-    for (const folder of holding.length ? holding : [null]) keepFile(client, drive, entry, own, folder).catch(() => {});
+    for (const folder of holdingFolders.length ? holdingFolders : [null]) keepFile(client, drive, entry, own, folder).catch(() => {});
   }
 }
 

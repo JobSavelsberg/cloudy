@@ -44,7 +44,7 @@ function hasPreview(mime: string): boolean {
  * Android keeps the network and requests just wait. Changes (copy, move, delete) have no limit:
  * the server may really take a while for a big folder.
  */
-const READ_TIMEOUT = 12_000;
+const READ_TIMEOUT_MS = 12_000;
 
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
@@ -81,7 +81,7 @@ export class OpenCloudClient implements Client {
    * connection (a TypeError), so saved listings show with the "Offline" banner. Covers a token
    * refresh on the way too, which can hang the same way.
    */
-  private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT): Promise<string> {
+  private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT_MS): Promise<string> {
     return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => res.text()), timeout);
   }
 
