@@ -1,0 +1,14 @@
+# Only the actions in .github/workflows, which are pinned and would otherwise never update.
+# Not npm: each Expo SDK fixes the package versions, so those go through `npx expo install --fix`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: chore
+    labels: [chore]

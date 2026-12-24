@@ -10,6 +10,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     name: E2E tests
@@ -21,16 +24,15 @@ jobs:
       MAESTRO_VERSION: 2.12.1 # same as the Nix dev shell
       MAESTRO_CLI_NO_ANALYTICS: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
 
       # The native side (node_modules, the generated android/ project and their build outputs)
       # only changes with dependencies, app config or images. Cached as a whole, so with only
@@ -38,7 +40,7 @@ jobs:
       # The archive keeps file times, so the C++ builds (ninja) see nothing changed either.
       - name: Restore the native build
         id: native
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             node_modules
@@ -49,6 +51,10 @@ jobs:
       - name: Generate native Android project
         if: steps.native.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform android --no-install
+      # After the project is generated: the cache key comes from its Gradle files
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # the open-source one; the default has its own licence
       - name: Build release APK for the emulator
         working-directory: android
         # Release builds bundle the JS, so the app runs without a dev server.
@@ -68,7 +74,7 @@ jobs:
       # A booted emulator snapshot, so later runs start in seconds instead of a cold boot
       - name: Restore the emulator snapshot
         id: avd
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.android/avd/*
@@ -76,7 +82,7 @@ jobs:
           key: avd-35-x86_64-google_apis-4096M
       - name: Create the emulator snapshot
         if: steps.avd.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -88,7 +94,7 @@ jobs:
           script: echo "Snapshot saved"
 
       - name: Run UI tests
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -102,7 +108,7 @@ jobs:
 
       - name: Keep screenshots and logs of failed flows
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maestro-output
           path: |

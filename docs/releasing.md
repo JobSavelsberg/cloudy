@@ -20,4 +20,5 @@ base64 -w0 release.jks   # paste as the KEYSTORE_BASE64 secret
 ```
 
 and add the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`
-and `KEY_PASSWORD`. Keep `release.jks` safe and out of git.
+and `KEY_PASSWORD`. Keep `release.jks` safe and out of git. Only the job that signs the APK gets
+them, on a machine where no npm package or Gradle plugin has run.
