@@ -147,6 +147,17 @@ describe('OpenCloudClient', () => {
     assert.match(String(client.thumbnail(personal, photo, 512)?.uri), /[?&]processor=fit(&|$)/);
   });
 
+  test('an image gets a valid token again, with one refresh however many were refused', async () => {
+    const source = tokens();
+    const client = new OpenCloudClient(SERVER, source);
+    const old = { uri: `${SERVER}/a.jpg`, cacheKey: 'a', headers: { Authorization: 'Bearer token-1' } };
+    assert.deepEqual(await client.renewImage(old, false), old);
+    assert.equal(source.forced, 0);
+    assert.deepEqual(await client.renewImage(old, true), { ...old, headers: { Authorization: 'Bearer token-2' } });
+    await client.renewImage(old, true);
+    assert.equal(source.forced, 1);
+  });
+
   test("the trash bin is the space's trash-bin URL", async () => {
     const calls = serve(new Response(multistatus(), { status: 207 }), new Response(null, { status: 204 }));
     const client = new OpenCloudClient(SERVER, tokens());

@@ -26,6 +26,15 @@ describe('wasEdited', () => {
     assert.equal(wasEdited(opened, { exists: true, size: 1300, modified: 1000 }), true);
     assert.equal(wasEdited(opened, { exists: true, size: 1200, modified: 2000 }), true);
   });
+  test('saved again with the same content is not an edit', () => {
+    const hashed = { ...opened, hash: 'aaa' };
+    assert.equal(wasEdited(hashed, { exists: true, size: 1200, modified: 2000, hash: 'aaa' }), false);
+    assert.equal(wasEdited(hashed, { exists: true, size: 1200, modified: 2000, hash: 'bbb' }), true);
+  });
+  test('without a hash to compare, a newer modification time is an edit', () => {
+    assert.equal(wasEdited({ ...opened, hash: 'aaa' }, { exists: true, size: 1200, modified: 2000 }), true);
+    assert.equal(wasEdited(opened, { exists: true, size: 1200, modified: 2000, hash: 'aaa' }), true);
+  });
   test('a copy that is gone (cache cleared) is not an edit', () => {
     assert.equal(wasEdited(opened, { exists: false }), false);
   });
@@ -76,7 +85,7 @@ function fakeServer(files: Record<string, string>, fail?: Error) {
   return { client, files, uploads };
 }
 
-const edited = { exists: true, size: 1300, modified: 2000 };
+const edited = { exists: true, size: 1300, modified: 2000, hash: 'bbb' };
 
 describe('sendEdit', () => {
   test('replaces the version it was opened from, and watches the new one', async () => {
@@ -87,6 +96,7 @@ describe('sendEdit', () => {
     assert.equal(next?.etag, 'v1');
     assert.equal(next?.size, 1300);
     assert.equal(next?.modified, 2000);
+    assert.equal(next?.hash, 'bbb');
   });
 
   test('a newer version on the server is kept: the edit goes next to it', async () => {

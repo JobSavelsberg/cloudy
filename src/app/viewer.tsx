@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Image } from 'expo-image';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { FlatList, GestureDetector, useTapGesture } from 'react-native-gesture-handler';
@@ -11,6 +10,7 @@ import { useZoomGestureV3 } from 'react-native-zoom-reanimated';
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
 import { imagesIn, VIEWER_SIZE } from '@/files/viewer';
+import { RemoteImage } from '@/components/RemoteImage';
 import { offlineCopyUri } from '@/offline/offline';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
@@ -179,8 +179,9 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
   }
   return (
     <View style={[styles.box, ratio ? fit(ratio, space) : space]}>
-      <Image
+      <RemoteImage
         source={source}
+        maxRetries={2}
         // The folder's thumbnail, already loaded: shows at once, until the full photo replaces it. Without
         // a fade: halfway through one, both are half see-through and the photo dims.
         placeholder={client.thumbnail(drive, entry, THUMB_SIZE)}
@@ -190,7 +191,7 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
         allowDownscaling={false}
         style={space}
         onLoad={(e) => setRatio(e.source.width / e.source.height)}
-        onError={() => setFailed(true)}
+        onGiveUp={() => setFailed(true)}
       />
     </View>
   );

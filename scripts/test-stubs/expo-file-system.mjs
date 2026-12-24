@@ -34,7 +34,7 @@ export class File {
   get size() {
     return files.get(this.uri)?.length ?? 0;
   }
-  write(content) {
+  writeSync(content) {
     files.set(this.uri, String(content));
   }
   textSync() {

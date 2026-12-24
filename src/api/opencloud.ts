@@ -151,6 +151,14 @@ export class OpenCloudClient implements Client {
     };
   }
 
+  async renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource> {
+    const used = source.headers?.Authorization;
+    let token = await this.tokens.getToken();
+    // Only force a new token if the refused one is still the latest: many images can fail at once
+    if (rejected && used === `Bearer ${token}`) token = await this.tokens.getToken(true);
+    return { ...source, headers: { ...source.headers, Authorization: `Bearer ${token}` } };
+  }
+
   /** Where a download of this version of the file goes; the etag in the path drops stale copies. */
   private cached(entry: Entry): { dir: Directory; file: File; complete: boolean } {
     const dir = new Directory(Paths.cache, 'files', cacheSafe(entry.fileId || entry.path), cacheSafe(entry.etag));

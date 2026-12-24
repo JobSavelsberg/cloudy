@@ -35,7 +35,7 @@ function save(next: OpenedFile[]) {
   opened = next;
   try {
     root.create({ intermediates: true, idempotent: true });
-    indexFile.write(JSON.stringify(opened));
+    indexFile.writeSync(JSON.stringify(opened));
   } catch {}
 }
 
@@ -46,6 +46,15 @@ function statOf(uri: string): FileStat {
   } catch {
     return { exists: false };
   }
+}
+
+/** Undefined if it can't be read: the copy then counts as edited, so an edit is never lost. */
+const hashOf = (uri: string) => new File(uri).digest('SHA-256').catch(() => undefined);
+
+/** The copy of `record` now, with its hash if it looks changed. */
+async function currentStat(record: OpenedFile): Promise<FileStat> {
+  const now = statOf(record.uri);
+  return wasEdited(record, now) ? { ...now, hash: await hashOf(record.uri) } : now;
 }
 
 /** The folder of a copy: one per opening, since a record's path changes when an edit becomes a conflict copy. */
@@ -68,9 +77,10 @@ export const isEditable = (mime: string) => !/^(image|video|audio)\//.test(mime)
 export async function openForEditing(client: Client, drive: Drive, entry: Entry, source: () => Promise<string>): Promise<boolean> {
   const key = openedFileKey({ server: client.server, drive, path: entry.path });
   const before = opened.find((o) => openedFileKey(o) === key);
+  const copyNow = before && (await currentStat(before));
   let record: OpenedFile;
   // Reuse the copy the other app had: it is this version, or it holds an edit not sent yet
-  if (before && (before.etag === entry.etag || wasEdited(before, statOf(before.uri))) && statOf(before.uri).exists) {
+  if (before && copyNow?.exists && (before.etag === entry.etag || wasEdited(before, copyNow))) {
     record = { ...before, openedAt: Date.now() };
   } else {
     const uri = await source();
@@ -78,7 +88,7 @@ export async function openForEditing(client: Client, drive: Drive, entry: Entry,
     const folder = new Directory(root, copyFolderName(`${key}|${Date.now()}`));
     folder.create({ intermediates: true, idempotent: true });
     const copy = new File(folder, entry.name);
-    new File(uri).copy(copy);
+    await new File(uri).copy(copy); // Before measuring it below: that is what an edit is compared with
     const now = statOf(copy.uri);
     record = {
       server: client.server,
@@ -90,6 +100,7 @@ export async function openForEditing(client: Client, drive: Drive, entry: Entry,
       uri: copy.uri,
       size: now.size ?? 0,
       modified: now.modified ?? 0,
+      hash: await hashOf(copy.uri),
       openedAt: Date.now(),
     };
   }
@@ -121,7 +132,7 @@ export function sendEdits(client: Client): Promise<void> {
 
 async function sendAll(client: Client) {
   for (const record of opened.filter((o) => o.server === client.server)) {
-    const now = statOf(record.uri);
+    const now = await currentStat(record);
     if (!wasEdited(record, now)) continue;
     try {
       await sendOne(client, record, now);

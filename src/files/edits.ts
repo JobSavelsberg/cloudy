@@ -19,18 +19,26 @@ export type OpenedFile = {
   uri: string;
   size: number;
   modified: number;
+  /** Hash of its content; missing on records from before v0.7. */
+  hash?: string;
   openedAt: number;
 };
 
-/** The copy on the phone now. */
-export type FileStat = { exists: boolean; size?: number; modified?: number };
+/** The copy on the phone now. Its hash is only worked out when the rest looks changed. */
+export type FileStat = { exists: boolean; size?: number; modified?: number; hash?: string };
 
 export const openedFileKey = (o: Pick<OpenedFile, 'server' | 'drive' | 'path'>) => `${o.server}|${o.drive.id}|${o.path}`;
 
-/** Whether the other app changed the copy since it was handed over. */
+/**
+ * Whether the other app changed the copy since it was handed over. Some apps save a file they only
+ * showed, which gives it a new modification time: with a hash, only new content counts (#97).
+ * Without one it might be an edit, so it counts as one.
+ */
 export function wasEdited(opened: OpenedFile, now: FileStat): boolean {
   if (!now.exists) return false;
-  return now.size !== opened.size || (now.modified !== undefined && now.modified !== opened.modified);
+  if (now.size !== opened.size) return true;
+  if (now.modified === undefined || now.modified === opened.modified) return false;
+  return !now.hash || now.hash !== opened.hash;
 }
 
 /** "Notes.docx" → "Notes (conflict).docx": where an edit goes when the server has a newer version. */
@@ -75,6 +83,6 @@ export async function sendEdit(client: Client, record: OpenedFile, now: FileStat
   }
   // Further edits in the same copy replace the version just sent
   const sent = (await client.list(record.drive, dir).catch(() => [])).find((entry) => entry.name === name);
-  const next = sent ? { ...record, path: joinPath(dir, name), name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0 } : null;
+  const next = sent ? { ...record, path: joinPath(dir, name), name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0, hash: now.hash } : null;
   return { next, savedAs: name };
 }
