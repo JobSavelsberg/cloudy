@@ -2,7 +2,8 @@
 // (see scripts/test-hooks.mjs). Only what the app's tested modules use.
 const files = new Map();
 const dirs = new Set();
-const uriOf = (parent, names) => names.reduce((uri, name) => `${uri.replace(/\/+$/, '')}/${name}`, typeof parent === 'string' ? parent : parent.uri);
+const uriOf = (parent, names) =>
+  names.reduce((uri, name) => `${uri.replace(/\/+$/, '')}/${name}`, typeof parent === 'string' ? parent : parent.uri);
 
 export class Directory {
   constructor(parent, ...names) {

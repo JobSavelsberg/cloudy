@@ -3,7 +3,18 @@ import { Alert } from 'react-native';
 
 import { DEMO_SERVER } from '@/shared/config';
 import { baseName, joinPath, parentPath } from '@/shared/paths';
-import { type Client, type Drive, type Entry, HttpError, type ImageSource, type LocalFile, type Progress, type SearchResult, type TrashItem, type User } from './types';
+import {
+  type Client,
+  type Drive,
+  type Entry,
+  HttpError,
+  type ImageSource,
+  type LocalFile,
+  type Progress,
+  type SearchResult,
+  type TrashItem,
+  type User,
+} from './types';
 import { sortEntries } from './webdav';
 
 /** In-memory fake server, used for "demo" sign-ins and for UI work without a server. */
@@ -45,8 +56,16 @@ const TREES: Record<string, Node> = {
         Northwind: dir({
           '2026': dir({
             Invoices: dir({
-              'Invoice 031.docx': file(48_000, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 6),
-              'Invoice 032.docx': file(51_000, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 2),
+              'Invoice 031.docx': file(
+                48_000,
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                6,
+              ),
+              'Invoice 032.docx': file(
+                51_000,
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                2,
+              ),
             }),
             'Kickoff notes.md': file(3_100, 'text/markdown', 20),
           }),
@@ -102,7 +121,13 @@ const TREES: Record<string, Node> = {
 };
 
 const DRIVES: Drive[] = [
-  { id: 'personal', name: 'Personal', type: 'personal', webDavUrl: 'demo://personal', quota: { used: 2_254_000_000, total: 50_000_000_000 } },
+  {
+    id: 'personal',
+    name: 'Personal',
+    type: 'personal',
+    webDavUrl: 'demo://personal',
+    quota: { used: 2_254_000_000, total: 50_000_000_000 },
+  },
   { id: 'band', name: 'Band', type: 'project', webDavUrl: 'demo://band', description: 'Rehearsals and artwork' },
   { id: 'homelab', name: 'Homelab', type: 'project', webDavUrl: 'demo://homelab', description: 'Configs and backups' },
   { id: 'shares', name: 'Shared with me', type: 'virtual', webDavUrl: 'demo://shares' },
@@ -181,7 +206,7 @@ export class DemoClient implements Client {
         isDir: !!n.children,
         size: n.size ?? Object.values(n.children ?? {}).reduce((s, c) => s + (c.size ?? 0), 0),
         modified: new Date(n.mtime),
-        mime: n.children ? 'inode/directory' : n.mime ?? 'application/octet-stream',
+        mime: n.children ? 'inode/directory' : (n.mime ?? 'application/octet-stream'),
         etag: String(n.mtime),
         fileId: `${drive.id}:${path}/${name}`,
         permissions: 'RDNVWCK',
@@ -223,7 +248,13 @@ export class DemoClient implements Client {
     return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;
   }
 
-  async upload(drive: Drive, dirPath: string, local: LocalFile, onProgress?: Progress, options?: { replace?: string }): Promise<void> {
+  async upload(
+    drive: Drive,
+    dirPath: string,
+    local: LocalFile,
+    onProgress?: Progress,
+    options?: { replace?: string },
+  ): Promise<void> {
     for (let i = 1; i <= 10; i++) {
       await sleep(120);
       onProgress?.(i / 10);
@@ -231,7 +262,8 @@ export class DemoClient implements Client {
     const node = find(drive, dirPath);
     const existing = node?.children?.[local.name];
     if (options?.replace) {
-      if (!existing || String(existing.mtime) !== options.replace) throw new HttpError(412, 'The file changed on the server');
+      if (!existing || String(existing.mtime) !== options.replace)
+        throw new HttpError(412, 'The file changed on the server');
       node!.children![local.name] = { ...existing, size: local.size ?? existing.size, mtime: Date.now() };
       return;
     }
@@ -313,7 +345,13 @@ export class DemoClient implements Client {
   }
 }
 
-function collectMatches(driveId: string, dir: string, children: Record<string, Node>, query: string, out: SearchResult[]) {
+function collectMatches(
+  driveId: string,
+  dir: string,
+  children: Record<string, Node>,
+  query: string,
+  out: SearchResult[],
+) {
   for (const [name, node] of Object.entries(children)) {
     const path = dir === '/' ? '/' + name : dir + '/' + name;
     if (name.toLowerCase().includes(query)) {

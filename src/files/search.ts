@@ -28,7 +28,13 @@ export function searchKey(query: string, drive?: Drive, path?: string): string |
  * Searches once typing has paused for DEBOUNCE_MS. Returns a cancel function: after it, the
  * search doesn't start, or its answer is dropped, so an older answer never replaces a newer one.
  */
-export function startSearch(client: Client, query: string, drive: Drive | undefined, path: string | undefined, done: (answer: Answer) => void): () => void {
+export function startSearch(
+  client: Client,
+  query: string,
+  drive: Drive | undefined,
+  path: string | undefined,
+  done: (answer: Answer) => void,
+): () => void {
   let cancelled = false;
   const timer = setTimeout(() => {
     client.search(query.trim(), drive, path).then(

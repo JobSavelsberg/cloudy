@@ -27,7 +27,8 @@ export type OpenedFile = {
 /** The copy on the phone now. Its hash is only worked out when the rest looks changed. */
 export type FileStat = { exists: boolean; size?: number; modified?: number; hash?: string };
 
-export const openedFileKey = (o: Pick<OpenedFile, 'server' | 'drive' | 'path'>) => `${o.server}|${o.drive.id}|${o.path}`;
+export const openedFileKey = (o: Pick<OpenedFile, 'server' | 'drive' | 'path'>) =>
+  `${o.server}|${o.drive.id}|${o.path}`;
 
 /**
  * Whether the other app changed the copy since it was handed over. Some apps save a file they only
@@ -83,6 +84,16 @@ export async function sendEdit(client: Client, record: OpenedFile, now: FileStat
   }
   // Further edits in the same copy replace the version just sent
   const sent = (await client.list(record.drive, dir).catch(() => [])).find((entry) => entry.name === name);
-  const next = sent ? { ...record, path: joinPath(dir, name), name, etag: sent.etag, size: now.size ?? 0, modified: now.modified ?? 0, hash: now.hash } : null;
+  const next = sent
+    ? {
+        ...record,
+        path: joinPath(dir, name),
+        name,
+        etag: sent.etag,
+        size: now.size ?? 0,
+        modified: now.modified ?? 0,
+        hash: now.hash,
+      }
+    : null;
   return { next, savedAs: name };
 }

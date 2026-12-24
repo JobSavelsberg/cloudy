@@ -9,22 +9,47 @@ import { useColors } from '@/ui/theme';
 export type SelectionAction = 'save' | 'copy' | 'move' | 'rename' | 'delete';
 
 /** The bar of actions at the bottom while items are selected. Rename only for a single item. */
-export function SelectionBar({ selected, onAction }: { selected: Entry[]; onAction: (action: SelectionAction) => void }) {
+export function SelectionBar({
+  selected,
+  onAction,
+}: {
+  selected: Entry[];
+  onAction: (action: SelectionAction) => void;
+}) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.surfaceContainer }]}>
-      <BarAction icon="download-outline" label="Download" disabled={!selected.some((e) => !e.isDir)} onPress={() => onAction('save')} />
+      <BarAction
+        icon="download-outline"
+        label="Download"
+        disabled={!selected.some((e) => !e.isDir)}
+        onPress={() => onAction('save')}
+      />
       <BarAction icon="content-copy" label="Copy" onPress={() => onAction('copy')} />
       <BarAction icon="folder-move-outline" label="Move" onPress={() => onAction('move')} />
-      {selected.length === 1 ? <BarAction icon="pencil-outline" label="Rename" onPress={() => onAction('rename')} /> : null}
+      {selected.length === 1 ? (
+        <BarAction icon="pencil-outline" label="Rename" onPress={() => onAction('rename')} />
+      ) : null}
       <BarAction icon="delete-outline" label="Delete" color={colors.error} onPress={() => onAction('delete')} />
     </View>
   );
 }
 
 /** An icon with a label under it. */
-function BarAction({ icon, label, onPress, disabled, color }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; color?: ColorValue }) {
+function BarAction({
+  icon,
+  label,
+  onPress,
+  disabled,
+  color,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  color?: ColorValue;
+}) {
   const colors = useColors();
   const foregroundColor = color ?? colors.onSurface;
   return (
@@ -46,6 +71,14 @@ function BarAction({ icon, label, onPress, disabled, color }: { icon: IconName; 
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8 },
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    paddingTop: 8,
+    paddingHorizontal: 8,
+  },
   action: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 16 },
 });

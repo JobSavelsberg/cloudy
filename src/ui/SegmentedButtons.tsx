@@ -48,5 +48,12 @@ export function SegmentedButtons<K extends string>({
 
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', height: 40, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
-  segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
+  segment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+  },
 });

@@ -24,17 +24,52 @@ export function ProgressBar({ value, style, color }: { value: number; style?: Vi
  * A circular progress ring, filling clockwise from the top.
  * Built from two clipped half-circles (no SVG): each half shows one rotated half-ring.
  */
-export function ProgressRing({ value, size, stroke = 3, color, trackColor }: { value: number; size: number; stroke?: number; color: ColorValue; trackColor: ColorValue }) {
+export function ProgressRing({
+  value,
+  size,
+  stroke = 3,
+  color,
+  trackColor,
+}: {
+  value: number;
+  size: number;
+  stroke?: number;
+  color: ColorValue;
+  trackColor: ColorValue;
+}) {
   const deg = Math.max(0, Math.min(1, value)) * 360;
   // A ring with only its top and right borders drawn is a half-ring from 315° to 135°.
-  const halfRing = { width: size, height: size, borderRadius: size / 2, borderWidth: stroke, borderColor: 'transparent', borderTopColor: color, borderRightColor: color };
+  const halfRing = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    borderWidth: stroke,
+    borderColor: 'transparent',
+    borderTopColor: color,
+    borderRightColor: color,
+  };
   const half = { position: 'absolute' as const, top: 0, width: size / 2, height: size, overflow: 'hidden' as const };
   return (
-    <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
-      <View style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: stroke, borderColor: trackColor }} />
+    <View
+      style={{ width: size, height: size }}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: stroke,
+          borderColor: trackColor,
+        }}
+      />
       {/* Right half: 0–180°. The half-ring starts hidden on the left and turns into view. */}
       <View style={[half, { left: size / 2 }]}>
-        <View style={[halfRing, { marginLeft: -size / 2, transform: [{ rotate: `${Math.min(deg, 180) - 135}deg` }] }]} />
+        <View
+          style={[halfRing, { marginLeft: -size / 2, transform: [{ rotate: `${Math.min(deg, 180) - 135}deg` }] }]}
+        />
       </View>
       {/* Left half: 180–360°, only once the right half is full. */}
       {deg > 180 ? (
@@ -93,5 +128,12 @@ const styles = StyleSheet.create({
   fill: { height: '100%', borderRadius: 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, minHeight: 300 },
   top: { alignItems: 'center', paddingHorizontal: 32, paddingTop: 56 },
-  emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  emptyIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
 });

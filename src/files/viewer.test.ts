@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { imagesIn, isViewable } from './viewer';
 import type { Entry } from '@/api/types';
 
-const entry = (name: string, mime: string, isDir = false, size = 1) => ({ name, path: `/${name}`, mime, isDir, size }) as Entry;
+const entry = (name: string, mime: string, isDir = false, size = 1) =>
+  ({ name, path: `/${name}`, mime, isDir, size }) as Entry;
 
 test('photos open in the viewer; folders, PDFs and videos do not', () => {
   assert.equal(isViewable(entry('a.jpg', 'image/jpeg')), true);
@@ -16,7 +17,12 @@ test('photos open in the viewer; folders, PDFs and videos do not', () => {
 });
 
 test("a folder's photos come in the folder's order, without the other files", () => {
-  const entries = [entry('b.png', 'image/png', false, 5), entry('notes.txt', 'text/plain'), entry('a.jpg', 'image/jpeg', false, 9), entry('Album', '', true)];
+  const entries = [
+    entry('b.png', 'image/png', false, 5),
+    entry('notes.txt', 'text/plain'),
+    entry('a.jpg', 'image/jpeg', false, 9),
+    entry('Album', '', true),
+  ];
   assert.deepEqual(
     imagesIn(entries, { sort: 'name', reverse: false, foldersFirst: true }).map((e) => e.name),
     ['a.jpg', 'b.png'],

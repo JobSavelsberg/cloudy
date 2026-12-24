@@ -34,8 +34,32 @@ type Props = {
 
 // Compact: 48dp rows still fit two lines of text and a full 48dp touch target for the menu button
 const SIZES = {
-  compact: { row: 48, thumb: 32, folderRadius: 9, fileRadius: 7, head: 36, pad: 4, tileRadius: 12, thumbRadius: 9, inset: 8, menu: 32, menuIcon: 18 },
-  comfortable: { row: 60, thumb: 36, folderRadius: 10, fileRadius: 8, head: 44, pad: 8, tileRadius: 16, thumbRadius: 12, inset: 12, menu: 48, menuIcon: 20 },
+  compact: {
+    row: 48,
+    thumb: 32,
+    folderRadius: 9,
+    fileRadius: 7,
+    head: 36,
+    pad: 4,
+    tileRadius: 12,
+    thumbRadius: 9,
+    inset: 8,
+    menu: 32,
+    menuIcon: 18,
+  },
+  comfortable: {
+    row: 60,
+    thumb: 36,
+    folderRadius: 10,
+    fileRadius: 8,
+    head: 44,
+    pad: 8,
+    tileRadius: 16,
+    thumbRadius: 12,
+    inset: 12,
+    menu: 48,
+    menuIcon: 20,
+  },
 };
 
 export function FileThumbnail({
@@ -88,12 +112,24 @@ export function FileThumbnail({
           color={iconColor}
         />
         {thumb ? (
-          <RemoteImage key={thumb.cacheKey ?? thumb.uri} source={thumb} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+          <RemoteImage
+            key={thumb.cacheKey ?? thumb.uri}
+            source={thumb}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+          />
         ) : null}
         {progress !== undefined ? (
           // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes
           <View style={[StyleSheet.absoluteFill, styles.scrim]}>
-            <ProgressRing value={progress} size={large ? 56 : 26} stroke={large ? 4 : 2.5} color="#fff" trackColor="rgba(255,255,255,0.3)" />
+            <ProgressRing
+              value={progress}
+              size={large ? 56 : 26}
+              stroke={large ? 4 : 2.5}
+              color="#fff"
+              trackColor="rgba(255,255,255,0.3)"
+            />
           </View>
         ) : null}
       </View>
@@ -121,11 +157,32 @@ function subtitle(entry: Entry, showSize: boolean, showModified: boolean): strin
   return [formatSize(entry.size), date].filter(Boolean).join(' · ');
 }
 
-export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, unavailable, onPress, onMenu, onLongPress, selected, showColor = true, showSize = true, showModified = true, compact = false }: Props) {
+export const FileRow = memo(function FileRow({
+  entry,
+  thumb,
+  progress,
+  offline,
+  unavailable,
+  onPress,
+  onMenu,
+  onLongPress,
+  selected,
+  showColor = true,
+  showSize = true,
+  showModified = true,
+  compact = false,
+}: Props) {
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.row, { minHeight: sizes.row }, selected && { backgroundColor: colors.secondaryContainer }, unavailable && styles.unavailable]}>
+    <View
+      style={[
+        styles.row,
+        { minHeight: sizes.row },
+        selected && { backgroundColor: colors.secondaryContainer },
+        unavailable && styles.unavailable,
+      ]}
+    >
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
@@ -137,7 +194,16 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, 
         accessibilityLabel={entry.name}
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
-        <FileThumbnail entry={entry} thumb={thumb} size={sizes.thumb} radius={entry.isDir ? sizes.folderRadius : sizes.fileRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
+        <FileThumbnail
+          entry={entry}
+          thumb={thumb}
+          size={sizes.thumb}
+          radius={entry.isDir ? sizes.folderRadius : sizes.fileRadius}
+          colorized={showColor}
+          progress={progress}
+          offline={offline}
+          onSelected={selected}
+        />
         <View style={styles.rowText}>
           <Text variant="bodyLarge" numberOfLines={1}>
             {entry.name}
@@ -151,7 +217,12 @@ export const FileRow = memo(function FileRow({ entry, thumb, progress, offline, 
       </Pressable>
       {selected !== undefined ? (
         // Same as tapping the row: while selecting, that toggles the item
-        <Pressable onPress={() => onPress(entry)} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={entry.name}>
+        <Pressable
+          onPress={() => onPress(entry)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: selected }}
+          accessibilityLabel={entry.name}
+        >
           <Check selected={selected} />
         </Pressable>
       ) : onMenu ? (
@@ -166,16 +237,42 @@ function Check({ selected }: { selected: boolean }) {
   const colors = useColors();
   return (
     <View style={styles.check} pointerEvents="none">
-      <Icon name={selected ? 'check-circle' : 'checkbox-blank-circle-outline'} color={selected ? colors.primary : colors.onSurfaceVariant} />
+      <Icon
+        name={selected ? 'check-circle' : 'checkbox-blank-circle-outline'}
+        color={selected ? colors.primary : colors.onSurfaceVariant}
+      />
     </View>
   );
 }
 
-export const FileTile = memo(function FileTile({ entry, thumb, progress, offline, unavailable, onPress, onMenu, onLongPress, selected, width, showColor = true, compact = false }: Props & { width: number }) {
+export const FileTile = memo(function FileTile({
+  entry,
+  thumb,
+  progress,
+  offline,
+  unavailable,
+  onPress,
+  onMenu,
+  onLongPress,
+  selected,
+  width,
+  showColor = true,
+  compact = false,
+}: Props & { width: number }) {
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
   return (
-    <View style={[styles.tile, { width, borderRadius: sizes.tileRadius, backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLow }, unavailable && styles.unavailable]}>
+    <View
+      style={[
+        styles.tile,
+        {
+          width,
+          borderRadius: sizes.tileRadius,
+          backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLow,
+        },
+        unavailable && styles.unavailable,
+      ]}
+    >
       <Pressable
         onPress={() => onPress(entry)}
         onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
@@ -187,23 +284,47 @@ export const FileTile = memo(function FileTile({ entry, thumb, progress, offline
         accessibilityState={selected === undefined ? undefined : { selected }}
       >
         <View style={[styles.tileHead, { height: sizes.head }]}>
-          <Text variant="titleSmall" numberOfLines={1} style={{ flex: 1, marginLeft: sizes.inset, marginRight: onMenu ? sizes.menu : sizes.inset }}>
+          <Text
+            variant="titleSmall"
+            numberOfLines={1}
+            style={{ flex: 1, marginLeft: sizes.inset, marginRight: onMenu ? sizes.menu : sizes.inset }}
+          >
             {entry.name}
           </Text>
         </View>
         <View style={{ paddingHorizontal: sizes.pad, paddingBottom: sizes.pad }}>
-          <FileThumbnail entry={entry} thumb={thumb} size={width - 2 * sizes.pad} radius={sizes.thumbRadius} colorized={showColor} progress={progress} offline={offline} onSelected={selected} />
+          <FileThumbnail
+            entry={entry}
+            thumb={thumb}
+            size={width - 2 * sizes.pad}
+            radius={sizes.thumbRadius}
+            colorized={showColor}
+            progress={progress}
+            offline={offline}
+            onSelected={selected}
+          />
         </View>
       </Pressable>
       {selected !== undefined ? (
         // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
-        <View style={[styles.tileMenuOverlay, { top: (sizes.head - 48) / 2, right: (sizes.menu - 48) / 2 }]} pointerEvents="none">
+        <View
+          style={[styles.tileMenuOverlay, { top: (sizes.head - 48) / 2, right: (sizes.menu - 48) / 2 }]}
+          pointerEvents="none"
+        >
           <Check selected={selected} />
         </View>
       ) : onMenu ? (
         // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
-        <View style={[styles.tileMenuOverlay, { top: (sizes.head - 48) / 2, right: (sizes.menu - 48) / 2 }]} pointerEvents="box-none">
-          <IconButton icon="dots-vertical" size={sizes.menuIcon} label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
+        <View
+          style={[styles.tileMenuOverlay, { top: (sizes.head - 48) / 2, right: (sizes.menu - 48) / 2 }]}
+          pointerEvents="box-none"
+        >
+          <IconButton
+            icon="dots-vertical"
+            size={sizes.menuIcon}
+            label={`More options for ${entry.name}`}
+            onPress={() => onMenu(entry)}
+          />
         </View>
       ) : null}
     </View>

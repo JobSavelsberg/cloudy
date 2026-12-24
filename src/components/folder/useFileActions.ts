@@ -70,7 +70,11 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         if (await saveEntry(client, drive, file, p, true)) saved++;
       });
     }
-    if (saved) ToastAndroid.show(`Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${pickedFolderName(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
+    if (saved)
+      ToastAndroid.show(
+        `Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${pickedFolderName(getPrefs().saveFolder)}`,
+        ToastAndroid.SHORT,
+      );
   };
 
   /** Asks first, then moves the items to the drive's trash bin. `onConfirm` runs as soon as the user agrees. */
@@ -78,7 +82,9 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
     const one = items.length === 1;
     Alert.alert(
       one ? `Delete ${items[0].isDir ? 'folder' : 'file'}?` : `Delete ${items.length} items?`,
-      one ? `"${items[0].name}" will be moved to the trash bin of ${drive.name}.` : `They will be moved to the trash bin of ${drive.name}.`,
+      one
+        ? `"${items[0].name}" will be moved to the trash bin of ${drive.name}.`
+        : `They will be moved to the trash bin of ${drive.name}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

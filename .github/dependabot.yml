@@ -8,7 +8,7 @@ updates:
       interval: monthly
     groups:
       actions:
-        patterns: ['*']
+        patterns: ["*"]
     commit-message:
       prefix: chore
     labels: [chore]

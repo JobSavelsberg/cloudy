@@ -2,7 +2,17 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { driveIcon, fileColor, fileIcon, formatDate, formatDateTime, formatSize, guessMime, initials, versionLabel } from './format';
+import {
+  driveIcon,
+  fileColor,
+  fileIcon,
+  formatDate,
+  formatDateTime,
+  formatSize,
+  guessMime,
+  initials,
+  versionLabel,
+} from './format';
 
 describe('formatSize', () => {
   test('shows bytes below 1 kB', () => {

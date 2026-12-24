@@ -35,8 +35,16 @@ export function TransferDialog({ transfer, onClose }: { transfer: Transfer | nul
   };
 
   return (
-    <Modal visible={!!transfer} animationType="slide" onRequestClose={back} statusBarTranslucent navigationBarTranslucent>
-      {transfer && location ? <Body transfer={transfer} location={location} onNavigate={navigate} onClose={onClose} /> : null}
+    <Modal
+      visible={!!transfer}
+      animationType="slide"
+      onRequestClose={back}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      {transfer && location ? (
+        <Body transfer={transfer} location={location} onNavigate={navigate} onClose={onClose} />
+      ) : null}
     </Modal>
   );
 }
@@ -102,7 +110,12 @@ function Body({
         backIcon="close"
         actions={
           canWriteTo(location) && !intoItself ? (
-            <IconButton icon="folder-plus-outline" label="New folder" onPress={() => setCreating(true)} color={colors.onSurface} />
+            <IconButton
+              icon="folder-plus-outline"
+              label="New folder"
+              onPress={() => setCreating(true)}
+              color={colors.onSurface}
+            />
           ) : null
         }
       />

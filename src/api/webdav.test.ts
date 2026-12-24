@@ -4,7 +4,16 @@ import { describe, test } from 'node:test';
 
 import type { Entry } from './types';
 import { file, folder, multistatus, ROOT } from './webdav.fixtures';
-import { matchPartsFromHighlights, matchPartsFromName, parseHttpDate, parseListing, parseSearchResults, parseTrash, searchRequestBody, sortEntries } from './webdav';
+import {
+  matchPartsFromHighlights,
+  matchPartsFromName,
+  parseHttpDate,
+  parseListing,
+  parseSearchResults,
+  parseTrash,
+  searchRequestBody,
+  sortEntries,
+} from './webdav';
 
 describe('parseHttpDate', () => {
   test('parses RFC 1123 dates as UTC', () => {
@@ -52,7 +61,11 @@ describe('parseListing', () => {
   });
 
   test('lists the drive root', () => {
-    const root = parseListing(multistatus(folder('/dav/spaces/abc%24123/'), file('/dav/spaces/abc%24123/a.txt', 1)), ROOT, '/');
+    const root = parseListing(
+      multistatus(folder('/dav/spaces/abc%24123/'), file('/dav/spaces/abc%24123/a.txt', 1)),
+      ROOT,
+      '/',
+    );
     assert.deepEqual(
       root.map((e) => e.path),
       ['/a.txt'],
@@ -129,7 +142,11 @@ describe('sortEntries', () => {
 
 describe('parseTrash', () => {
   const BIN = '/dav/spaces/trash-bin/abc%24123';
-  const item = (key: string, props: string, collection = false) => `<d:response><d:href>${BIN}/${key}${collection ? '/' : ''}</d:href>
+  const item = (
+    key: string,
+    props: string,
+    collection = false,
+  ) => `<d:response><d:href>${BIN}/${key}${collection ? '/' : ''}</d:href>
   <d:propstat><d:prop>
     <d:resourcetype>${collection ? '<d:collection/>' : ''}</d:resourcetype>${props}
   </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
@@ -176,7 +193,9 @@ describe('parseTrash', () => {
   });
 
   test('falls back to the location for the name', () => {
-    const [t] = parseTrash(multistatus(item('k', '<oc:trashbin-original-location>a/b.txt</oc:trashbin-original-location>')));
+    const [t] = parseTrash(
+      multistatus(item('k', '<oc:trashbin-original-location>a/b.txt</oc:trashbin-original-location>')),
+    );
     assert.equal(t.name, 'b.txt');
     assert.equal(t.deleted, null);
   });
@@ -222,7 +241,9 @@ describe('parseSearchResults highlights', () => {
   test('reads the escaped snippet, and leaves it out when empty', () => {
     const hit = (href: string, h: string) => `<d:response><d:href>${href}</d:href><d:propstat><d:prop>
       <d:resourcetype/><oc:highlights>${h}</oc:highlights></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
-    const [a, b] = parseSearchResults(multistatus(hit('/dav/spaces/x/a.pdf', 'the &lt;mark&gt;tax&lt;/mark&gt; form'), hit('/dav/spaces/x/b.pdf', '')));
+    const [a, b] = parseSearchResults(
+      multistatus(hit('/dav/spaces/x/a.pdf', 'the &lt;mark&gt;tax&lt;/mark&gt; form'), hit('/dav/spaces/x/b.pdf', '')),
+    );
     assert.equal(a.highlights, 'the <mark>tax</mark> form');
     assert.equal('highlights' in b, false);
   });

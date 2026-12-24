@@ -57,12 +57,23 @@ function Root() {
     <ThemeProvider
       value={{
         ...base,
-        colors: { ...base.colors, background: fixed.background as string, card: fixed.surface as string, primary: fixed.primary as string },
+        colors: {
+          ...base.colors,
+          background: fixed.background as string,
+          card: fixed.surface as string,
+          primary: fixed.primary as string,
+        },
       }}
     >
       <StatusBar style={dark ? 'light' : 'dark'} />
       <IncomingShares />
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Protected guard={status === 'signedIn'}>
           <Stack.Screen name="index" />
           <Stack.Screen name="browse" />

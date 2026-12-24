@@ -26,7 +26,12 @@ function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Prog
  */
 export async function openEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress) {
   try {
-    if (!client.isDemo && isEditable(entry.mime) && (await openForEditing(client, drive, entry, () => fetchFile(client, drive, entry, onProgress)))) return;
+    if (
+      !client.isDemo &&
+      isEditable(entry.mime) &&
+      (await openForEditing(client, drive, entry, () => fetchFile(client, drive, entry, onProgress)))
+    )
+      return;
     const uri = await fetchFile(client, drive, entry, onProgress);
     const file = new File(uri);
     if (await file.canPreview({ mimeType: entry.mime })) {
@@ -71,7 +76,13 @@ export async function chooseSaveFolder(): Promise<boolean> {
  * Android's folder picker asks where; Android keeps access to that folder after that.
  * `quiet` skips the "Saved" toast, for saving several files with one message. Returns whether it saved.
  */
-export async function saveEntry(client: Client, drive: Drive, entry: Entry, onProgress?: Progress, quiet = false): Promise<boolean> {
+export async function saveEntry(
+  client: Client,
+  drive: Drive,
+  entry: Entry,
+  onProgress?: Progress,
+  quiet = false,
+): Promise<boolean> {
   try {
     const uri = await fetchFile(client, drive, entry, onProgress);
     if (!getPrefs().saveFolder && !(await chooseSaveFolder())) return false;

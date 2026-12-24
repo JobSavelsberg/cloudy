@@ -6,7 +6,14 @@ import { arrange, type Arrangement } from './arrange';
 import type { Entry } from '@/api/types';
 
 const entry = (name: string, isDir: boolean, size: number, day: number, mime = 'application/octet-stream'): Entry =>
-  ({ name, path: `/${name}`, isDir, size, modified: new Date(2026, 0, day), mime: isDir ? 'inode/directory' : mime }) as Entry;
+  ({
+    name,
+    path: `/${name}`,
+    isDir,
+    size,
+    modified: new Date(2026, 0, day),
+    mime: isDir ? 'inode/directory' : mime,
+  }) as Entry;
 
 const entries = [
   entry('b.txt', false, 300, 3, 'text/plain'),
@@ -21,16 +28,40 @@ const by = (over: Partial<Arrangement>): Arrangement => ({ sort: 'name', reverse
 
 describe('arrange', () => {
   test('name order puts folders first and compares numbers naturally', () => {
-    assert.deepEqual(names(arrange(entries, by({}))), ['Docs', 'Photos', 'a.jpg', 'b.txt', 'song 9.mp3', 'song 10.mp3']);
+    assert.deepEqual(names(arrange(entries, by({}))), [
+      'Docs',
+      'Photos',
+      'a.jpg',
+      'b.txt',
+      'song 9.mp3',
+      'song 10.mp3',
+    ]);
   });
 
   test('newest first, largest first; reverse flips within folders and files', () => {
-    assert.deepEqual(names(arrange(entries, by({ sort: 'modified' }))), ['Docs', 'Photos', 'a.jpg', 'b.txt', 'song 9.mp3', 'song 10.mp3']);
-    assert.deepEqual(names(arrange(entries, by({ sort: 'size', reverse: true }))), ['Docs', 'Photos', 'a.jpg', 'song 9.mp3', 'song 10.mp3', 'b.txt']);
+    assert.deepEqual(names(arrange(entries, by({ sort: 'modified' }))), [
+      'Docs',
+      'Photos',
+      'a.jpg',
+      'b.txt',
+      'song 9.mp3',
+      'song 10.mp3',
+    ]);
+    assert.deepEqual(names(arrange(entries, by({ sort: 'size', reverse: true }))), [
+      'Docs',
+      'Photos',
+      'a.jpg',
+      'song 9.mp3',
+      'song 10.mp3',
+      'b.txt',
+    ]);
   });
 
   test('folders mix in when foldersFirst is off', () => {
-    assert.deepEqual(names(arrange(entries, by({ sort: 'size', foldersFirst: false }))).slice(0, 2), ['Photos', 'b.txt']);
+    assert.deepEqual(names(arrange(entries, by({ sort: 'size', foldersFirst: false }))).slice(0, 2), [
+      'Photos',
+      'b.txt',
+    ]);
   });
 
   test('filters by kind of file', () => {

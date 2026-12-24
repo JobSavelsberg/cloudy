@@ -20,5 +20,9 @@ export async function withTimeout<T>(work: (signal: AbortSignal) => Promise<T>, 
 
 /** Whether a failed request failed for lack of a connection, rather than an answer from the server. */
 export function isNetworkError(e: unknown): boolean {
-  return e instanceof TypeError || (e instanceof Error && /network request failed|unable to resolve host|failed to connect|timed? ?out/i.test(e.message));
+  return (
+    e instanceof TypeError ||
+    (e instanceof Error &&
+      /network request failed|unable to resolve host|failed to connect|timed? ?out/i.test(e.message))
+  );
 }

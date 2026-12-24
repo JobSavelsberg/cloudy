@@ -51,7 +51,8 @@ export function parseIndex(text: string): OfflineIndex {
   const saved = JSON.parse(text) as Partial<OfflineIndex> | Record<string, Omit<OfflineCopy, 'own' | 'folders'>>;
   if ('copies' in saved && 'folders' in saved) return saved as OfflineIndex;
   const copies: Record<string, OfflineCopy> = {};
-  for (const [key, record] of Object.entries(saved as Record<string, Omit<OfflineCopy, 'own' | 'folders'>>)) copies[key] = { ...record, own: true, folders: [] };
+  for (const [key, record] of Object.entries(saved as Record<string, Omit<OfflineCopy, 'own' | 'folders'>>))
+    copies[key] = { ...record, own: true, folders: [] };
   return { copies, folders: {} };
 }
 
@@ -80,7 +81,13 @@ export function foldersHolding(index: OfflineIndex, server: string, driveId: str
 }
 
 /** What a fresh listing of `folderPath` says about the offline copies in it. */
-export function offlineChanges(index: OfflineIndex, server: string, driveId: string, folderPath: string, entries: Entry[]) {
+export function offlineChanges(
+  index: OfflineIndex,
+  server: string,
+  driveId: string,
+  folderPath: string,
+  entries: Entry[],
+) {
   /** New versions of copies, and files in an offline folder that it doesn't keep yet. */
   const toDownload: Entry[] = [];
   /** Copies whose file was renamed or moved here. */
@@ -100,12 +107,16 @@ export function offlineChanges(index: OfflineIndex, server: string, driveId: str
     const copy = index.copies[key];
     if (!copy) {
       if (holdingFolders.length) toDownload.push(entry);
-    } else if (copy.etag !== entry.etag || holdingFolders.some((f) => !copy.folders.includes(f))) toDownload.push(entry);
+    } else if (copy.etag !== entry.etag || holdingFolders.some((f) => !copy.folders.includes(f)))
+      toDownload.push(entry);
     else if (copy.path !== entry.path || copy.name !== entry.name) moved.push({ key, entry });
   }
   /** Copies of files that were in this folder and no longer are: deleted on the server, or moved somewhere this listing can't see. */
   const gone = Object.entries(index.copies)
-    .filter(([key, c]) => c.server === server && c.driveId === driveId && parentOf(c.path) === folderPath && !seenKeys.has(key))
+    .filter(
+      ([key, c]) =>
+        c.server === server && c.driveId === driveId && parentOf(c.path) === folderPath && !seenKeys.has(key),
+    )
     .map(([key]) => key);
   return { toDownload, moved, movedFolders, gone };
 }
@@ -115,13 +126,19 @@ function parentOf(path: string): string {
 }
 
 /** The index with `folderKey` let go of the given copies; copies nobody keeps any more are listed in `orphans`. */
-export function releaseCopies(index: OfflineIndex, folderKey: string | null, keys: string[]): { index: OfflineIndex; orphans: OfflineCopy[] } {
+export function releaseCopies(
+  index: OfflineIndex,
+  folderKey: string | null,
+  keys: string[],
+): { index: OfflineIndex; orphans: OfflineCopy[] } {
   const copies = { ...index.copies };
   const orphans: OfflineCopy[] = [];
   for (const key of keys) {
     const copy = copies[key];
     if (!copy) continue;
-    const next = folderKey ? { ...copy, folders: copy.folders.filter((f) => f !== folderKey) } : { ...copy, own: false };
+    const next = folderKey
+      ? { ...copy, folders: copy.folders.filter((f) => f !== folderKey) }
+      : { ...copy, own: false };
     if (!next.own && !next.folders.length) {
       delete copies[key];
       orphans.push(copy);

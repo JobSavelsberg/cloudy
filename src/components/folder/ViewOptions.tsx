@@ -58,7 +58,12 @@ export function ViewOptions({
           />
         );
       })}
-      <SheetToggle icon="folder-outline" label="Folders first" value={prefs.foldersFirst} onPress={() => setPref('foldersFirst', !prefs.foldersFirst)} />
+      <SheetToggle
+        icon="folder-outline"
+        label="Folders first"
+        value={prefs.foldersFirst}
+        onPress={() => setPref('foldersFirst', !prefs.foldersFirst)}
+      />
       <SheetLabel>Show</SheetLabel>
       <View style={styles.chips}>
         {FILTERS.map((x) => (
@@ -79,7 +84,9 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
       accessibilityState={{ selected }}
       style={[
         styles.chip,
-        selected ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer } : { borderColor: colors.outlineVariant },
+        selected
+          ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer }
+          : { borderColor: colors.outlineVariant },
       ]}
     >
       <Text variant="labelLarge" color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}>
@@ -91,5 +98,13 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 32,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
 });

@@ -153,15 +153,24 @@ function serverQuery<T>(key: Key | null, fetchFromServer: () => Promise<T>, save
 export const drivesQuery = (client: Client) => serverQuery(drivesKey(client), () => client.drives(), true);
 export const listingQuery = (client: Client, drive: Drive | undefined, path: string) =>
   serverQuery(drive ? listingKey(client, drive.id, path) : null, () => client.list(drive!, path), true);
-export const trashQuery = (client: Client, drive: Drive) => serverQuery(trashKey(client, drive.id), () => client.trash(drive));
+export const trashQuery = (client: Client, drive: Drive) =>
+  serverQuery(trashKey(client, drive.id), () => client.trash(drive));
 
 /** What a screen shows for a query's data and error. */
-export function toScreenState<T>(data: T | undefined, error: Error | null): Pick<ScreenState<T>, 'data' | 'error' | 'loading'> {
+export function toScreenState<T>(
+  data: T | undefined,
+  error: Error | null,
+): Pick<ScreenState<T>, 'data' | 'error' | 'loading'> {
   const network = error !== null && isNetworkError(error);
   return {
     data,
     // Offline with something to show: keep showing it (the banner says why)
-    error: error === null || (network && data !== undefined) ? null : network ? `You're offline, and this wasn't saved on the phone` : errorMessage(error),
+    error:
+      error === null || (network && data !== undefined)
+        ? null
+        : network
+          ? `You're offline, and this wasn't saved on the phone`
+          : errorMessage(error),
     loading: data === undefined && error === null,
   };
 }
@@ -188,5 +197,6 @@ function useServerQuery<T>(options: ReturnType<typeof serverQuery<T>>): ScreenSt
 }
 
 export const useDrives = (client: Client) => useServerQuery(drivesQuery(client));
-export const useListing = (client: Client, drive: Drive | undefined, path: string) => useServerQuery(listingQuery(client, drive, path));
+export const useListing = (client: Client, drive: Drive | undefined, path: string) =>
+  useServerQuery(listingQuery(client, drive, path));
 export const useTrash = (client: Client, drive: Drive) => useServerQuery(trashQuery(client, drive));

@@ -10,7 +10,10 @@ const entry = (name: string, isDir: boolean, size: number): Entry => ({ name, pa
 describe('selectionSummary', () => {
   test('counts files and folders, with singular and plural', () => {
     assert.equal(selectionSummary([entry('a', false, 0)]), '1 file');
-    assert.equal(selectionSummary([entry('a', false, 0), entry('b', false, 0), entry('C', true, 0)]), '2 files, 1 folder');
+    assert.equal(
+      selectionSummary([entry('a', false, 0), entry('b', false, 0), entry('C', true, 0)]),
+      '2 files, 1 folder',
+    );
     assert.equal(selectionSummary([entry('C', true, 0), entry('D', true, 0)]), '2 folders');
   });
   test('adds the total size when known', () => {

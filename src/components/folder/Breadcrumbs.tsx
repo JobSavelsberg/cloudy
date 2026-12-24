@@ -9,7 +9,15 @@ import { useColors } from '@/ui/theme';
  * The app bar title: the path from the drive root to this folder, at title size.
  * Folders above this one are dimmed and tappable; long paths scroll to keep this folder in view.
  */
-export function Breadcrumbs({ drive, path, onNavigate }: { drive: Drive; path: string; onNavigate: (p: string) => void }) {
+export function Breadcrumbs({
+  drive,
+  path,
+  onNavigate,
+}: {
+  drive: Drive;
+  path: string;
+  onNavigate: (p: string) => void;
+}) {
   const colors = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const segments = path.split('/').filter(Boolean);

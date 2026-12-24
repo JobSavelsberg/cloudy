@@ -6,7 +6,7 @@ name: E2E
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   workflow_call:
   workflow_dispatch:
 

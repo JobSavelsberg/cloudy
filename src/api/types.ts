@@ -88,7 +88,13 @@ export interface Client {
    * etag of the version on the server, it replaces that file instead, but only while the server
    * still has that version (412 otherwise).
    */
-  upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress, options?: { replace?: string }): Promise<void>;
+  upload(
+    drive: Drive,
+    dir: string,
+    file: LocalFile,
+    onProgress?: Progress,
+    options?: { replace?: string },
+  ): Promise<void>;
   mkdir(drive: Drive, path: string): Promise<void>;
   rename(drive: Drive, entry: Entry, newName: string): Promise<void>;
   /** Copies an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */

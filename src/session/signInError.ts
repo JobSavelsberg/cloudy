@@ -11,7 +11,9 @@ export function signInErrorMessage(e: unknown, server: string, firstContact = fa
   const host = server.replace(/^https?:\/\//, '');
   const message = e instanceof Error ? e.message : String(e);
   if (/timed? ?out/i.test(message)) {
-    const vpn = firstContact ? ' If you use a VPN like Tailscale to reach it and just installed Cloudy, turn the VPN off and on again.' : '';
+    const vpn = firstContact
+      ? ' If you use a VPN like Tailscale to reach it and just installed Cloudy, turn the VPN off and on again.'
+      : '';
     return `${host} isn't answering. Check your internet connection.${vpn}`;
   }
   if (/unable to resolve host|unknownhost|no address associated/i.test(message)) {
@@ -24,8 +26,10 @@ export function signInErrorMessage(e: unknown, server: string, firstContact = fa
     return `Can't reach ${host}. Check your internet connection, or your VPN if you use one.`;
   }
   // The answer wasn't an OpenID configuration: some other website, or not OpenCloud
-  if (e instanceof SyntaxError || e instanceof NotOpenCloudError) return `${host} doesn't look like an OpenCloud server.`;
-  if (/already open/i.test(message)) return 'The browser from the last try is still open. Close it, or close and reopen Cloudy.';
+  if (e instanceof SyntaxError || e instanceof NotOpenCloudError)
+    return `${host} doesn't look like an OpenCloud server.`;
+  if (/already open/i.test(message))
+    return 'The browser from the last try is still open. Close it, or close and reopen Cloudy.';
   return `Couldn't sign in at ${host}: ${message}`;
 }
 

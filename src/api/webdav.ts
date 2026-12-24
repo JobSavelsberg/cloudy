@@ -45,7 +45,18 @@ function decodedPath(hrefOrUrl: string): string {
 }
 
 const MONTHS: Record<string, number> = {
-  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
 };
 
 /** Parses RFC 1123 dates ("Tue, 15 Nov 1994 08:12:31 GMT") without relying on Date.parse. */
@@ -145,7 +156,11 @@ export function parseSearchResults(xml: string): SearchResult[] {
     const driveId = slash >= 0 ? rest.slice(0, slash) : rest;
     const path = cleanPath(slash >= 0 ? rest.slice(slash) : '/');
     const highlights = okProp(r).highlights;
-    results.push({ ...toEntry(r, path), driveId, ...(typeof highlights === 'string' && highlights.trim() ? { highlights } : {}) });
+    results.push({
+      ...toEntry(r, path),
+      driveId,
+      ...(typeof highlights === 'string' && highlights.trim() ? { highlights } : {}),
+    });
   }
   return results;
 }

@@ -18,7 +18,11 @@ export default function BrowseScreen() {
     return (
       <View style={{ flex: 1 }}>
         <AppBar title="" onBack={() => router.back()} />
-        {drives.error ? <EmptyState icon="cloud-off-outline" title="Couldn't load this space" body={drives.error} /> : <Spinner />}
+        {drives.error ? (
+          <EmptyState icon="cloud-off-outline" title="Couldn't load this space" body={drives.error} />
+        ) : (
+          <Spinner />
+        )}
       </View>
     );
   }

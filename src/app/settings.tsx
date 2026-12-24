@@ -16,7 +16,11 @@ import { useColors } from '@/ui/theme';
 
 const config = Constants.expoConfig;
 // Set by the release workflow (.github/workflows/release.yml)
-const VERSION = versionLabel(config?.version, config?.android?.versionCode, config?.extra?.commit as string | undefined);
+const VERSION = versionLabel(
+  config?.version,
+  config?.android?.versionCode,
+  config?.extra?.commit as string | undefined,
+);
 
 const THEMES: { key: Prefs['theme']; label: string; icon: IconName }[] = [
   // "Auto": follows the phone's dark mode; short enough for a third of the screen
@@ -40,10 +44,30 @@ export default function SettingsScreen() {
           <SegmentedButtons options={THEMES} value={prefs.theme} onChange={(t) => setPref('theme', t)} />
         </View>
         <SheetLabel>File list</SheetLabel>
-        <SheetToggle icon="view-compact-outline" label="Compact layout" value={prefs.compact} onPress={() => setPref('compact', !prefs.compact)} />
-        <SheetToggle icon="palette-outline" label="Colour icons" value={prefs.colorIcons} onPress={() => setPref('colorIcons', !prefs.colorIcons)} />
-        <SheetToggle icon="information-outline" label="Show file size" value={prefs.showSize} onPress={() => setPref('showSize', !prefs.showSize)} />
-        <SheetToggle icon="clock-outline" label="Show date modified" value={prefs.showModified} onPress={() => setPref('showModified', !prefs.showModified)} />
+        <SheetToggle
+          icon="view-compact-outline"
+          label="Compact layout"
+          value={prefs.compact}
+          onPress={() => setPref('compact', !prefs.compact)}
+        />
+        <SheetToggle
+          icon="palette-outline"
+          label="Colour icons"
+          value={prefs.colorIcons}
+          onPress={() => setPref('colorIcons', !prefs.colorIcons)}
+        />
+        <SheetToggle
+          icon="information-outline"
+          label="Show file size"
+          value={prefs.showSize}
+          onPress={() => setPref('showSize', !prefs.showSize)}
+        />
+        <SheetToggle
+          icon="clock-outline"
+          label="Show date modified"
+          value={prefs.showModified}
+          onPress={() => setPref('showModified', !prefs.showModified)}
+        />
         <SheetLabel>Downloads</SheetLabel>
         <SheetItem
           icon="folder-download-outline"
@@ -65,7 +89,12 @@ export default function SettingsScreen() {
             />
           </>
         ) : null}
-        <Text variant="bodySmall" color={colors.onSurfaceVariant} selectable style={{ textAlign: 'center', marginVertical: 24 }}>
+        <Text
+          variant="bodySmall"
+          color={colors.onSurfaceVariant}
+          selectable
+          style={{ textAlign: 'center', marginVertical: 24 }}
+        >
           {VERSION}
         </Text>
       </ScrollView>

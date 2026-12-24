@@ -90,9 +90,26 @@ function extension(name: string): string {
 }
 
 const MEDIA_EXTS: Record<string, string> = {
-  jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', heic: 'image', heif: 'image', bmp: 'image', svg: 'image',
-  mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video',
-  mp3: 'audio', wav: 'audio', flac: 'audio', ogg: 'audio', m4a: 'audio', aac: 'audio',
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  gif: 'image',
+  webp: 'image',
+  heic: 'image',
+  heif: 'image',
+  bmp: 'image',
+  svg: 'image',
+  mp4: 'video',
+  mov: 'video',
+  mkv: 'video',
+  webm: 'video',
+  avi: 'video',
+  mp3: 'audio',
+  wav: 'audio',
+  flac: 'audio',
+  ogg: 'audio',
+  m4a: 'audio',
+  aac: 'audio',
 };
 
 /** Rough MIME type from the extension, for places where the server doesn't send one (the trash bin). */
@@ -111,9 +128,19 @@ export function fileColor(name: string, knownMime: string): string | null {
   if (ext === 'ppt' || ext === 'pptx' || ext === 'odp') return '#FF7043';
   if (ext === 'zip' || ext === 'gz' || ext === 'tgz' || ext === '7z' || ext === 'rar') return '#A1887F';
   if (ext === 'md' || ext === 'txt') return '#90A4AE';
-  if (ext === 'js' || ext === 'ts' || ext === 'tsx' || ext === 'jsx' ||
-      ext === 'py' || ext === 'nix' || ext === 'json' ||
-      ext === 'yml' || ext === 'yaml' || ext === 'toml') return '#26A69A';
+  if (
+    ext === 'js' ||
+    ext === 'ts' ||
+    ext === 'tsx' ||
+    ext === 'jsx' ||
+    ext === 'py' ||
+    ext === 'nix' ||
+    ext === 'json' ||
+    ext === 'yml' ||
+    ext === 'yaml' ||
+    ext === 'toml'
+  )
+    return '#26A69A';
   if (mime.startsWith('image/')) return '#AB47BC';
   if (mime.startsWith('video/')) return '#EC407A';
   if (mime.startsWith('audio/')) return '#FFA726';
@@ -149,6 +176,10 @@ export function initials(name: string): string {
 }
 
 /** "Cloudy 0.4.0 (400) · a1b2c3d". The release workflow sets all three; a dev build has no commit. */
-export function versionLabel(version: string | undefined, build: number | undefined, commit: string | undefined): string {
+export function versionLabel(
+  version: string | undefined,
+  build: number | undefined,
+  commit: string | undefined,
+): string {
   return `Cloudy ${version ?? '?'} (${build ?? '?'}) · ${commit || 'dev'}`;
 }

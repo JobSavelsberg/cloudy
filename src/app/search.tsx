@@ -17,10 +17,7 @@ import { EmptyState, Spinner } from '@/ui/indicators';
 import { useColors } from '@/ui/theme';
 
 function matchDrive(drives: Drive[], driveId: string): Drive | undefined {
-  return (
-    drives.find((d) => d.id === driveId) ??
-    drives.find((d) => d.webDavUrl.includes('/dav/spaces/' + driveId))
-  );
+  return drives.find((d) => d.id === driveId) ?? drives.find((d) => d.webDavUrl.includes('/dav/spaces/' + driveId));
 }
 
 export default function SearchScreen() {
@@ -77,7 +74,12 @@ export default function SearchScreen() {
       </View>
 
       {!active ? (
-        <EmptyState top icon="magnify" title="Search everywhere" body="Finds names and text inside documents, including scans and photos, in all your spaces." />
+        <EmptyState
+          top
+          icon="magnify"
+          title="Search everywhere"
+          body="Finds names and text inside documents, including scans and photos, in all your spaces."
+        />
       ) : error ? (
         <EmptyState top icon="cloud-off-outline" title="Search failed" body={error} />
       ) : loading && !results.length ? (

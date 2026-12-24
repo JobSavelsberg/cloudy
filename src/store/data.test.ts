@@ -3,11 +3,24 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { QueryObserver, type QueryObserverResult } from '@tanstack/react-query';
 
-import { clearCaches, listingQuery, isDisconnected, notifyChanged, queryClient, saveListing, toScreenState } from './data';
+import {
+  clearCaches,
+  listingQuery,
+  isDisconnected,
+  notifyChanged,
+  queryClient,
+  saveListing,
+  toScreenState,
+} from './data';
 import { clearSaved } from './saved';
 import { type Client, type Drive, type Entry, HttpError } from '@/api/types';
 
-const drive: Drive = { id: 'd1', name: 'Personal', type: 'personal', webDavUrl: 'https://cloud.example.com/dav/spaces/d1' };
+const drive: Drive = {
+  id: 'd1',
+  name: 'Personal',
+  type: 'personal',
+  webDavUrl: 'https://cloud.example.com/dav/spaces/d1',
+};
 const entry = (name: string) => ({ name, path: `/${name}`, isDir: false }) as Entry;
 const offline = () => new TypeError('Network request failed');
 

@@ -10,7 +10,8 @@ export type Arrangement = {
   foldersFirst: boolean;
 };
 
-const DOCUMENT_MIME = /^(text\/|application\/(pdf|rtf|msword|vnd\.ms-|vnd\.openxmlformats-officedocument|vnd\.oasis\.opendocument))/;
+const DOCUMENT_MIME =
+  /^(text\/|application\/(pdf|rtf|msword|vnd\.ms-|vnd\.openxmlformats-officedocument|vnd\.oasis\.opendocument))/;
 
 export function matchesFilter(entry: Entry, filter: TypeFilter): boolean {
   switch (filter) {
@@ -30,7 +31,11 @@ export function matchesFilter(entry: Entry, filter: TypeFilter): boolean {
 const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 
 /** Filters and sorts a folder listing. Ties fall back to name order, so the result is stable. */
-export function arrange(entries: readonly Entry[], { sort, reverse, foldersFirst }: Arrangement, filter: TypeFilter = 'all'): Entry[] {
+export function arrange(
+  entries: readonly Entry[],
+  { sort, reverse, foldersFirst }: Arrangement,
+  filter: TypeFilter = 'all',
+): Entry[] {
   const natural = (a: Entry, b: Entry) => {
     // Unknown dates sort as oldest
     if (sort === 'modified') return (b.modified?.getTime() ?? 0) - (a.modified?.getTime() ?? 0);

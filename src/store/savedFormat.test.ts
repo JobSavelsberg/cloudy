@@ -16,7 +16,10 @@ describe('savedFileName', () => {
 describe('reviveDates', () => {
   test('brings back the dates in a saved listing', () => {
     const modified = new Date(2026, 11, 19, 20, 30);
-    const [entry] = JSON.parse(JSON.stringify([{ name: 'a', modified }]), reviveDates) as { name: string; modified: Date }[];
+    const [entry] = JSON.parse(JSON.stringify([{ name: 'a', modified }]), reviveDates) as {
+      name: string;
+      modified: Date;
+    }[];
     assert.ok(entry.modified instanceof Date);
     assert.equal(entry.modified.getTime(), modified.getTime());
     assert.equal(entry.name, 'a');

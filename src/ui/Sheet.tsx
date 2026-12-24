@@ -12,8 +12,19 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Close" />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <Pressable
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+        onPress={onClose}
+        accessibilityLabel="Close"
+      />
       <View style={styles.anchor} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: colors.surfaceContainerLow, paddingBottom: insets.bottom + 8 }]}>
           <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />
@@ -65,7 +76,12 @@ export function SheetItem({
 }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} android_ripple={{ color: colors.outlineVariant }} style={[styles.item, description && styles.twoLine]} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      android_ripple={{ color: colors.outlineVariant }}
+      style={[styles.item, description && styles.twoLine]}
+      accessibilityRole="button"
+    >
       <Icon name={icon} color={color ?? colors.onSurfaceVariant} />
       <Label label={label} description={description} color={color} />
       {detail ? (

@@ -8,7 +8,10 @@ import type { Entry } from '@/api/types';
  * `entries` is the whole listing; `visibleEntries` is what the filter leaves, which Select all works on.
  */
 export function useSelection(path: string, entries: Entry[] | undefined, visibleEntries: Entry[] | undefined) {
-  const [selection, setSelection] = useState<{ path: string; items: ReadonlySet<string> }>({ path: '', items: new Set() });
+  const [selection, setSelection] = useState<{ path: string; items: ReadonlySet<string> }>({
+    path: '',
+    items: new Set(),
+  });
   const selected = useMemo(
     () => (selection.path === path ? (entries ?? []).filter((e) => selection.items.has(e.path)) : []),
     [selection, path, entries],
