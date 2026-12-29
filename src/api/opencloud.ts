@@ -81,6 +81,11 @@ function transferError(e: unknown): unknown {
   return status ? new HttpError(Number(status), `HTTP ${status}`) : requestError(e);
 }
 
+/** How far the clocks of the phone and the server may be apart. */
+const CLOCK_DIFFERENCE_MS = 10_000;
+
+const childrenOf = (dir: Directory) => (dir.exists ? dir.list().filter((item) => item instanceof Directory) : []);
+
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
@@ -209,9 +214,33 @@ export class OpenCloudClient implements Client {
     return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
   }
 
+  /**
+   * A copy under another etag that is still good: downloaded after the file was last modified. The
+   * etag can change without the content, e.g. shortly after an upload.
+   */
+  private earlierCopy(entry: Entry, current: Directory): File | null {
+    if (!entry.modified) return null;
+    for (const version of childrenOf(current.parentDirectory)) {
+      const file = new File(version, entry.name);
+      if (!file.exists || file.size !== entry.size) continue;
+      const downloadedAt = file.info().modificationTime ?? 0;
+      if (downloadedAt > entry.modified.getTime() + CLOCK_DIFFERENCE_MS) return file;
+    }
+    return null;
+  }
+
+  private deleteCopies(dir: Directory) {
+    try {
+      for (const version of childrenOf(dir)) version.delete();
+    } catch {}
+  }
+
   async download(drive: Drive, entry: Entry, onProgress?: Progress, signal?: AbortSignal): Promise<string> {
     const { dir, file: target, complete } = this.cached(entry);
     if (complete) return target.uri;
+    const earlier = this.earlierCopy(entry, dir);
+    if (earlier) return earlier.uri;
+    this.deleteCopies(dir.parentDirectory); // older versions: of no more use
 
     dir.create({ intermediates: true, idempotent: true });
     return this.fetchInto(drive, entry, target, onProgress, signal);

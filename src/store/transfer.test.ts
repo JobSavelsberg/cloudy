@@ -76,4 +76,21 @@ describe('transfer', () => {
     await wait(20);
     assert.equal(server.pings, 0);
   });
+
+  test('goes on while bytes come in, though another request failed', async () => {
+    const server = fakeServer();
+    const work = async (report: Progress) => {
+      for (const p of [0.25, 0.5, 0.75, 1]) {
+        await wait(5);
+        report(p);
+        if (p === 0.5) {
+          server.isUp = false;
+          await checkConnection(server.client); // e.g. a listing that got lost
+        }
+      }
+      return 'file';
+    };
+    assert.equal(await transfer(server.client, undefined, work, 50), 'file');
+    assert.equal(isDisconnected(), false);
+  });
 });

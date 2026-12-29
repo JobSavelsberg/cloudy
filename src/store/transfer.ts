@@ -1,4 +1,4 @@
-import { checkConnection, isDisconnected, onConnectionChange } from './data';
+import { checkConnection, isDisconnected, noteConnection, onConnectionChange } from './data';
 import type { Client, Progress } from '@/api/types';
 
 /** Without new bytes for this long, ask the server for a sign of life. */
@@ -24,15 +24,19 @@ export async function transfer<T>(
   };
   let stopListening = () => {};
   let isDone = false;
+  let lastBytes = 0;
   const lost = new Promise<never>((_, reject) => {
     stopListening = onConnectionChange(() => {
       if (!isDisconnected()) return;
+      // Another request failed, but this one is doing fine: that is the better proof
+      if (Date.now() - lastBytes < stallMs) return noteConnection();
       reject(new TypeError('Network request failed: connection lost')); // first, or it ends as an AbortError
       controller.abort();
     });
   });
   const report: Progress = (value) => {
     if (isDone) return;
+    lastBytes = Date.now();
     watch();
     onProgress?.(value);
   };

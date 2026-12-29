@@ -81,6 +81,11 @@ const listingKey = (client: Client, driveId: string, path: string): Key => ['lis
 /** The name a key is saved under on the phone (the same as before TanStack Query). */
 const savedKey = (key: Key) => key.join('|');
 
+/** Bytes came in from the server: whatever another request ran into, the connection is there. */
+export function noteConnection() {
+  connection.answered(connection.begin());
+}
+
 let checking: Promise<void> | undefined;
 
 /** Asks the server for a sign of life, and tells the whole app if there is none. */
