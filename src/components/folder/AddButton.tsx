@@ -20,7 +20,7 @@ export function AddButton({ drive, path, entries }: { drive: Drive; path: string
 
   const upload = async () => {
     setMenuOpen(false);
-    uploads.enqueue(client, drive, path, await pickFiles());
+    uploads.enqueue(drive, path, await pickFiles());
   };
   const createFolder = async (name: string) => {
     await client.mkdir(drive, joinPath(path, name));

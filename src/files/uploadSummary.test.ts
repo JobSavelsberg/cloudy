@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import type { UploadItem } from './uploadQueue';
 import { uploadSummary } from './uploadSummary';
 
-let id = 0;
+let nextId = 0;
 const item = (name: string, status: UploadItem['status'], over: Partial<UploadItem> = {}): UploadItem => ({
-  id: id++,
+  id: String(nextId++),
   name,
   progress: 0,
   status,
@@ -27,7 +27,7 @@ test('while uploading: the file, or how many', () => {
   assert.deepEqual(texts(item('a', 'done'), item('b', 'uploading'), item('c', 'queued')), ['Uploading 2 of 3', 'b']);
   const summary = uploadSummary([item('a', 'done'), item('b', 'uploading', { progress: 0.5 })]);
   assert.equal(summary?.progress, 0.75);
-  assert.equal(summary?.isActive, true);
+  assert.equal(summary?.state, 'active');
 });
 
 test('afterwards: what failed, otherwise what was uploaded', () => {
@@ -38,4 +38,10 @@ test('afterwards: what failed, otherwise what was uploaded', () => {
     'No space',
   ]);
   assert.deepEqual(texts(item('a', 'error', { error: 'X' }), item('b', 'error')), ['2 uploads failed', 'X']);
+});
+
+test('without a connection: that it waits, and for how many', () => {
+  const summary = uploadSummary([item('a', 'done'), item('b', 'waiting', { progress: 0.4 }), item('c', 'queued')]);
+  assert.equal(summary?.state, 'waiting');
+  assert.equal(summary?.body, '2 files to upload');
 });

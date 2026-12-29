@@ -7,6 +7,7 @@ const src = new URL('../src/', import.meta.url).href;
 // Native modules can't load in Node: tests get small stand-ins instead (scripts/test-stubs/).
 const stubs = {
   'react-native': new URL('./test-stubs/react-native.mjs', import.meta.url).href,
+  expo: new URL('./test-stubs/expo.mjs', import.meta.url).href,
   'expo-file-system': new URL('./test-stubs/expo-file-system.mjs', import.meta.url).href,
 };
 

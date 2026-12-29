@@ -46,7 +46,7 @@ export default function SaveScreen() {
 
   const save = () => {
     if (!canWriteTo(location)) return;
-    uploads.enqueue(client, location.drive, path, files);
+    uploads.enqueue(location.drive, path, files);
     setPendingShare([]);
     router.replace({ pathname: '/browse', params: { driveId: location.drive.id, path } });
   };

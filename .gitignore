@@ -48,6 +48,7 @@ example
 
 # Generated native projects (Continuous Native Generation: `npx expo prebuild`)
 /android
+modules/*/android/build/
 /ios
 
 # direnv / nix-direnv cache

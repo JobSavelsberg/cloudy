@@ -33,9 +33,7 @@ export default function RootLayout() {
       <ShareIntentProvider options={{ resetOnBackground: false }}>
         <DataProvider>
           <AuthProvider>
-            <UploadsProvider>
-              <Root />
-            </UploadsProvider>
+            <Root />
           </AuthProvider>
         </DataProvider>
       </ShareIntentProvider>
@@ -44,6 +42,15 @@ export default function RootLayout() {
 }
 
 function Root() {
+  const { client } = useAuth();
+  return (
+    <UploadsProvider client={client}>
+      <Screens />
+    </UploadsProvider>
+  );
+}
+
+function Screens() {
   const { status, client } = useAuth();
   useSendEdits(client);
   useOfflineSync(client);

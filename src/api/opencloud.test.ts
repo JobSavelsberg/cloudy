@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { afterEach, describe, mock, test } from 'node:test';
+import { File } from 'expo-file-system';
 
 import { OpenCloudClient, type TokenSource } from './opencloud';
 import { type Drive, type Entry, HttpError } from './types';
@@ -229,6 +230,41 @@ describe('OpenCloudClient', () => {
       scoped.map((r) => r.path),
       ['/Docs/a.txt'],
     );
+  });
+
+  describe('opening a file again', () => {
+    const video = (etag: string, modified: Date) =>
+      ({
+        path: '/v.mp4',
+        name: 'v.mp4',
+        fileId: `f-${modified.getTime()}`,
+        etag,
+        size: 5,
+        modified,
+        mime: 'video/mp4',
+      }) as Entry;
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
+
+    test('uses the copy from before, also when only the etag changed', async () => {
+      const calls = serve(new Response('12345'));
+      const client = new OpenCloudClient(SERVER, tokens());
+      const modified = minutesAgo(5);
+      const first = await client.download(personal, video('a', modified));
+      assert.equal(await client.download(personal, video('a', modified)), first);
+      assert.equal(await client.download(personal, video('b', modified)), first);
+      assert.equal(calls.length, 1);
+    });
+
+    test('downloads a file that was modified since, and drops the old copy', async () => {
+      serve(new Response('12345'), new Response('54321'));
+      const client = new OpenCloudClient(SERVER, tokens());
+      const before = video('a', minutesAgo(6));
+      const first = await client.download(personal, before);
+      const second = await client.download(personal, { ...before, etag: 'b', modified: new Date() });
+      assert.notEqual(second, first);
+      assert.equal(new File(second).textSync(), '54321');
+      assert.equal(new File(first).exists, false);
+    });
   });
 
   test('a read that hangs fails like a lost connection after 12 seconds', async () => {

@@ -6,6 +6,7 @@ import { DEMO_SERVER, HAS_DEMO, OIDC } from '@/shared/config';
 import { clearCaches } from '@/store/data';
 import { clearOffline } from '@/offline/offline';
 import { clearSaved } from '@/store/saved';
+import { clearUploads } from '@/files/uploadStore';
 import { DemoClient } from '@/api/demo';
 import { OpenCloudClient, type TokenSource } from '@/api/opencloud';
 import { normalizeServerUrl } from './server';
@@ -138,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     clearOffline();
     clearSaved();
+    clearUploads();
     await endSession();
   }, [endSession]);
 
