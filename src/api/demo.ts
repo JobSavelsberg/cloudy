@@ -13,6 +13,7 @@ import {
   type Progress,
   type SearchResult,
   type TrashItem,
+  type UploadOptions,
   type User,
 } from './types';
 import { sortEntries } from './webdav';
@@ -258,10 +259,11 @@ export class DemoClient implements Client {
     dirPath: string,
     local: LocalFile,
     onProgress?: Progress,
-    options?: { replace?: string },
+    options?: UploadOptions,
   ): Promise<void> {
     for (let i = 1; i <= 10; i++) {
       await sleep(120);
+      unreachable();
       onProgress?.(i / 10);
     }
     const node = find(drive, dirPath);

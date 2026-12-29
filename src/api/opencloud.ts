@@ -1,4 +1,4 @@
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 
 import { encodePath, joinPath, parentPath, withoutTrailingSlash } from '@/shared/paths';
 import {
@@ -11,9 +11,11 @@ import {
   type Progress,
   type SearchResult,
   type TrashItem,
+  type UploadOptions,
   type User,
 } from './types';
-import { withTimeout } from '@/shared/network';
+import { fetchFromServer, isNetworkError, requestError, withTimeout } from '@/shared/network';
+import { creationHeaders, firstPartSize, nextPartSize, sendPart, uploadedBytes, UploadGoneError } from './tus';
 import {
   PROPFIND_BODY,
   parseListing,
@@ -60,6 +62,25 @@ const READ_TIMEOUT_MS = 12_000;
 /** For a sign of life: a server that is up answers this one quickly, also when it is busy. */
 const PING_TIMEOUT_MS = 5_000;
 
+/** Bigger files are uploaded in parts, of at most `MAX_PART_SIZE` bytes. */
+export const UPLOAD_IN_PARTS_FROM = 4 * 1024 * 1024;
+const MAX_PART_SIZE = 8 * 1024 * 1024;
+
+/** Kept instead of an address for a file that is sent in one go: only that it was sent. */
+const SENT_WHOLE = 'whole';
+
+/** The connection can also go while the answer comes in. */
+const bodyOf = (res: Response) =>
+  res.text().catch((e) => {
+    throw requestError(e);
+  });
+
+/** What a download or upload by expo-file-system failed with: its errors only have a text. */
+function transferError(e: unknown): unknown {
+  const status = /\bHTTP (\d{3})\b/.exec(String(e))?.[1];
+  return status ? new HttpError(Number(status), `HTTP ${status}`) : requestError(e);
+}
+
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
@@ -77,7 +98,7 @@ export class OpenCloudClient implements Client {
 
   private async request(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
     const token = await this.tokens.getToken(retried);
-    const res = await fetch(url, {
+    const res = await fetchFromServer(url, {
       ...init,
       headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
     });
@@ -96,7 +117,7 @@ export class OpenCloudClient implements Client {
    * refresh on the way too, which can hang the same way.
    */
   private async readText(url: string, init: RequestInit = {}, timeout = READ_TIMEOUT_MS): Promise<string> {
-    return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => res.text()), timeout);
+    return withTimeout((signal) => this.request(url, { ...init, signal }).then((res) => bodyOf(res)), timeout);
   }
 
   private davUrl(drive: Drive, path: string): string {
@@ -110,7 +131,10 @@ export class OpenCloudClient implements Client {
 
   async ping(): Promise<void> {
     // Any answer will do, also an error: it only has to be there. Needs no token, so nothing else can hang
-    await withTimeout((signal) => fetch(`${this.server}/status.php`, { method: 'HEAD', signal }), PING_TIMEOUT_MS);
+    await withTimeout(
+      (signal) => fetchFromServer(`${this.server}/status.php`, { method: 'HEAD', signal }),
+      PING_TIMEOUT_MS,
+    );
   }
 
   async me(): Promise<User> {
@@ -221,9 +245,133 @@ export class OpenCloudClient implements Client {
         if (total > 0) onProgress?.(Math.min(1, bytesWritten / total));
       },
     });
-    const file = await task.downloadAsync();
+    const file = await task.downloadAsync().catch((e) => {
+      throw transferError(e);
+    });
     if (!file) throw new Error('Download was interrupted');
     return file.uri;
+  }
+
+  private capabilities: Promise<number | null> | undefined;
+
+  /** How many bytes the server takes at a time, or null if the server doesn't take uploads in parts. */
+  private maxPartSize(): Promise<number | null> {
+    this.capabilities ??= this.readText(`${this.server}/ocs/v1.php/cloud/capabilities?format=json`)
+      .then((text) => {
+        const tus = JSON.parse(text)?.ocs?.data?.capabilities?.files?.tus_support;
+        if (!tus?.extension?.split(',').includes('creation')) return null;
+        return Math.min(MAX_PART_SIZE, tus.max_chunk_size || MAX_PART_SIZE);
+      })
+      .catch((e) => {
+        this.capabilities = undefined; // ask again next time
+        if (isNetworkError(e)) throw e;
+        return null;
+      });
+    return this.capabilities;
+  }
+
+  /** What is at `path` now, or null. */
+  private async stat(drive: Drive, path: string): Promise<{ size: number } | null> {
+    try {
+      const xml = await this.readText(this.davUrl(drive, path), {
+        method: 'PROPFIND',
+        headers: { Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' },
+        body: PROPFIND_BODY,
+      });
+      return parseListing(xml, drive.webDavUrl, parentPath(path))[0] ?? { size: -1 };
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 404) return null;
+      throw e;
+    }
+  }
+
+  private async assertFree(drive: Drive, path: string): Promise<void> {
+    if (await this.stat(drive, path)) throw new HttpError(412, 'A file with this name already exists');
+  }
+
+  /** Uploads a new file in parts (see tus.ts), going on with an earlier try if there is one. */
+  private async uploadInParts(
+    drive: Drive,
+    dir: string,
+    file: LocalFile & { size: number },
+    maxPartSize: number,
+    onProgress: Progress | undefined,
+    { signal, session }: UploadOptions,
+  ): Promise<void> {
+    const path = joinPath(dir, file.name);
+    const earlier = await this.findUpload(session?.url, drive, path, file.size, signal);
+    if (earlier !== 'complete') {
+      const { url, sent } = earlier ?? { url: await this.createUpload(drive, dir, file, signal), sent: 0 };
+      session?.save(url);
+      try {
+        await this.sendParts(url, file, sent, maxPartSize, {
+          onProgress,
+          signal,
+          beforeLast: () => this.assertFree(drive, path),
+        });
+      } catch (e) {
+        // Of no more use: under another name, or from the start, it is another upload
+        if (e instanceof UploadGoneError || (e instanceof HttpError && e.status === 412)) session?.save(null);
+        throw e;
+      }
+    }
+    session?.save(null);
+    onProgress?.(1);
+  }
+
+  /** How far an earlier upload got; null if there is none to go on with. */
+  private async findUpload(
+    url: string | null | undefined,
+    drive: Drive,
+    path: string,
+    size: number,
+    signal?: AbortSignal,
+  ): Promise<{ url: string; sent: number } | 'complete' | null> {
+    if (!url || url === SENT_WHOLE) return null;
+    try {
+      return { url, sent: await uploadedBytes(url, signal) };
+    } catch (e) {
+      if (!(e instanceof UploadGoneError)) throw e;
+      // It may be gone because it was complete, and only the answer got lost
+      return (await this.stat(drive, path))?.size === size ? 'complete' : null;
+    }
+  }
+
+  private async createUpload(
+    drive: Drive,
+    dir: string,
+    file: LocalFile & { size: number },
+    signal?: AbortSignal,
+  ): Promise<string> {
+    await this.assertFree(drive, joinPath(dir, file.name));
+    const res = await this.request(this.davUrl(drive, dir), { method: 'POST', headers: creationHeaders(file), signal });
+    return new URL(res.headers.get('Location') ?? '', this.server).href;
+  }
+
+  private async sendParts(
+    url: string,
+    file: LocalFile & { size: number },
+    from: number,
+    maxPartSize: number,
+    options: { onProgress?: Progress; signal?: AbortSignal; beforeLast: () => Promise<void> },
+  ): Promise<void> {
+    const handle = new File(file.uri).open(FileMode.ReadOnly);
+    let sent = from;
+    let partSize = firstPartSize(maxPartSize);
+    try {
+      while (sent < file.size) {
+        options.onProgress?.(sent / file.size);
+        handle.offset = sent;
+        const bytes = await handle.readBytes(partSize);
+        if (!bytes.length) throw new Error(`${file.name} changed while it was uploaded`);
+        if (sent + bytes.length >= file.size) await options.beforeLast();
+        const start = Date.now();
+        sent = await sendPart(url, sent, bytes, options.signal);
+        partSize = nextPartSize(partSize, Date.now() - start, maxPartSize);
+      }
+    } finally {
+      handle.close();
+    }
   }
 
   async upload(
@@ -231,48 +379,82 @@ export class OpenCloudClient implements Client {
     dir: string,
     local: LocalFile,
     onProgress?: Progress,
-    options?: { replace?: string },
+    options: UploadOptions = {},
   ): Promise<void> {
-    const url = this.davUrl(drive, joinPath(dir, local.name));
-    const doUpload = async (file: File) => {
-      const token = await this.tokens.getToken();
-      const result = await file.upload(url, {
-        httpMethod: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': local.mime || 'application/octet-stream',
-          // Only create, never replace: a file made elsewhere meanwhile answers 412 instead. Or
-          // replace only the version the edit started from: a newer one answers 412 instead.
-          ...(options?.replace ? { 'If-Match': `"${options.replace}"` } : { 'If-None-Match': '*' }),
-        },
-        onProgress: ({ bytesSent, totalBytes }) => {
-          if (totalBytes > 0) onProgress?.(Math.min(1, bytesSent / totalBytes));
-        },
-      });
-      if (result.status === 401) throw new HttpError(401, 'Unauthorized');
-      if (result.status >= 300) {
-        const msg = /<s:message>([^<]*)</.exec(result.body)?.[1];
-        throw new HttpError(result.status, msg || `Upload failed (HTTP ${result.status})`);
-      }
-    };
+    if (options.replace) return this.sendWhole(drive, dir, local, onProgress, options);
+    const size = local.size ?? new File(local.uri).size;
+    const maxPartSize = size > UPLOAD_IN_PARTS_FROM ? await this.maxPartSize() : null;
+    if (maxPartSize) return this.uploadInParts(drive, dir, { ...local, size }, maxPartSize, onProgress, options);
 
+    const path = joinPath(dir, local.name);
+    // An earlier try may have arrived, and only its answer got lost
+    if (options.session?.url === SENT_WHOLE && (await this.stat(drive, path))?.size === size) return;
+    await this.assertFree(drive, path);
+    options.session?.save(SENT_WHOLE);
+    await this.sendWhole(drive, dir, local, onProgress, options);
+  }
+
+  /** Uploads a file in one go. */
+  private async sendWhole(
+    drive: Drive,
+    dir: string,
+    local: LocalFile,
+    onProgress: Progress | undefined,
+    { replace, signal }: UploadOptions,
+  ): Promise<void> {
+    const send = (file: File) =>
+      this.put(this.davUrl(drive, joinPath(dir, local.name)), file, {
+        // Only create, never replace: a file made elsewhere meanwhile answers 412 instead. Or
+        // replace only the version the edit started from: a newer one answers 412 instead.
+        headers: {
+          'Content-Type': local.mime || 'application/octet-stream',
+          ...(replace ? { 'If-Match': `"${replace}"` } : { 'If-None-Match': '*' }),
+        },
+        signal,
+        onProgress,
+      });
     try {
-      await doUpload(new File(local.uri));
+      await send(new File(local.uri));
     } catch (e) {
-      if (e instanceof HttpError && e.status !== 401) throw e;
+      if (signal?.aborted || (e instanceof HttpError && e.status !== 401)) throw e;
       // content:// URIs from other apps can't always be streamed directly; copy to cache first.
-      if (e instanceof HttpError && e.status === 401) await this.tokens.getToken(true);
+      if (e instanceof HttpError) await this.tokens.getToken(true);
       const tmpDir = new Directory(Paths.cache, 'upload', String(Date.now()));
       tmpDir.create({ intermediates: true, idempotent: true });
       const tmp = new File(tmpDir, local.name);
       try {
         await new File(local.uri).copy(tmp);
-        await doUpload(tmp);
+        await send(tmp);
       } finally {
         try {
           tmpDir.delete();
         } catch {}
       }
+    }
+  }
+
+  private async put(
+    url: string,
+    file: File,
+    { headers, signal, onProgress }: { headers: Record<string, string>; signal?: AbortSignal; onProgress?: Progress },
+  ): Promise<void> {
+    const token = await this.tokens.getToken();
+    const result = await file
+      .upload(url, {
+        httpMethod: 'PUT',
+        headers: { ...headers, Authorization: `Bearer ${token}` },
+        signal,
+        onProgress: ({ bytesSent, totalBytes }) => {
+          if (totalBytes > 0) onProgress?.(Math.min(1, bytesSent / totalBytes));
+        },
+      })
+      .catch((e) => {
+        throw transferError(e);
+      });
+    if (result.status === 401) throw new HttpError(401, 'Unauthorized');
+    if (result.status >= 300) {
+      const msg = /<s:message>([^<]*)</.exec(result.body)?.[1];
+      throw new HttpError(result.status, msg || `Upload failed (HTTP ${result.status})`);
     }
   }
 

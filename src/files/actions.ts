@@ -4,8 +4,9 @@ import * as Sharing from 'expo-sharing';
 import { Alert, ToastAndroid } from 'react-native';
 
 import { DemoOpenSkipped } from '@/api/demo';
+import { keepAccess } from '../../modules/file-access';
 import { offlineCopyUri } from '@/offline/offline';
-import { download } from '@/store/download';
+import { transfer } from '@/store/transfer';
 import { isEditable, openForEditing } from './editing';
 import { getPrefs, setPref } from './prefs';
 import type { Client, Drive, Entry, LocalFile, Progress } from '@/api/types';
@@ -20,7 +21,7 @@ function fetchFile(client: Client, drive: Drive, entry: Entry, onProgress?: Prog
   const local = offlineCopyUri(client, drive, entry);
   return local
     ? Promise.resolve(local)
-    : download(client, onProgress, (report, signal) => client.download(drive, entry, report, signal));
+    : transfer(client, onProgress, (report, signal) => client.download(drive, entry, report, signal));
 }
 
 /**
@@ -106,6 +107,7 @@ export async function saveEntry(
 export async function pickFiles(): Promise<LocalFile[]> {
   const res = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: false });
   if (res.canceled) return [];
+  res.assets.forEach((a) => keepAccess(a.uri)); // so an upload can go on after a restart
   return res.assets.map((a) => ({
     uri: a.uri,
     name: a.name,

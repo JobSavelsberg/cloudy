@@ -46,7 +46,7 @@ jobs:
           path: |
             node_modules
             android
-          key: native-x86_64-${{ hashFiles('package-lock.json', 'app.json', 'plugins/**', 'assets/**') }}
+          key: native-x86_64-${{ hashFiles('package-lock.json', 'app.json', 'plugins/**', 'modules/**', 'assets/**') }}
       - if: steps.native.outputs.cache-hit != 'true'
         run: npm ci
       - name: Generate native Android project

@@ -5,12 +5,12 @@ import type { Client, Progress } from '@/api/types';
 const STALL_MS = 3_000;
 
 /**
- * Runs a download as part of the app's connection state. On a dead connection a download just
+ * Runs a download or upload as part of the app's connection state. On a dead connection it just
  * hangs, and Android can't tell (see connection.ts), so silence makes it check: a slow server
- * answers that and the download goes on; without an answer the whole app is disconnected, and
- * every download stops at once with a network error.
+ * answers that and it goes on; without an answer the whole app is disconnected, and
+ * every transfer stops at once with a network error.
  */
-export async function download<T>(
+export async function transfer<T>(
   client: Client,
   onProgress: Progress | undefined,
   start: (onProgress: Progress, signal: AbortSignal) => Promise<T>,

@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
 import { saveListing } from '@/store/data';
-import { download } from '@/store/download';
+import { transfer } from '@/store/transfer';
 import { parentPath, withoutTrailingSlash } from '@/shared/paths';
 import {
   applyChanges,
@@ -201,7 +201,7 @@ function keepFile(
       if (index.pending[key]) showDownload(key, { progress: value });
       onProgress?.(value);
     };
-    const uri = await download(client, showProgress, (report, signal) =>
+    const uri = await transfer(client, showProgress, (report, signal) =>
       client.downloadTo(drive, entry, version.uri, report, signal),
     );
     const keptBy = owners();

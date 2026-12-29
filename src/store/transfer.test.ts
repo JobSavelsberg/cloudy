@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 
 import { checkConnection, clearCaches, isDisconnected } from './data';
-import { download } from './download';
+import { transfer } from './transfer';
 import type { Client, Progress } from '@/api/types';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,7 +31,7 @@ afterEach(async () => {
   clearCaches();
 });
 
-describe('download', () => {
+describe('transfer', () => {
   test('gives the result and the progress, without checking while bytes come in', async () => {
     const server = fakeServer();
     const seen: number[] = [];
@@ -42,7 +42,7 @@ describe('download', () => {
       }
       return 'file';
     };
-    assert.equal(await download(server.client, (p) => seen.push(p), work, 25), 'file');
+    assert.equal(await transfer(server.client, (p) => seen.push(p), work, 25), 'file');
     assert.deepEqual(seen, [0.25, 0.5, 0.75, 1]);
     assert.equal(server.pings, 0);
   });
@@ -50,29 +50,29 @@ describe('download', () => {
   test('a silent download on a dead connection stops, and the whole app knows', async () => {
     const server = fakeServer();
     server.isUp = false;
-    await assert.rejects(download(server.client, undefined, hang, 5), TypeError);
+    await assert.rejects(transfer(server.client, undefined, hang, 5), TypeError);
     assert.equal(isDisconnected(), true);
   });
 
   test('a slow server that answers is left to it', async () => {
     const server = fakeServer();
     const slow = () => wait(40).then(() => 'file');
-    assert.equal(await download(server.client, undefined, slow, 5), 'file');
+    assert.equal(await transfer(server.client, undefined, slow, 5), 'file');
     assert.ok(server.pings > 1);
     assert.equal(isDisconnected(), false);
   });
 
   test('one that notices the connection is gone stops the others too', async () => {
     const server = fakeServer();
-    const other = assert.rejects(download(server.client, undefined, hang, 60_000), TypeError);
+    const other = assert.rejects(transfer(server.client, undefined, hang, 60_000), TypeError);
     server.isUp = false;
-    await assert.rejects(download(server.client, undefined, hang, 5), TypeError);
+    await assert.rejects(transfer(server.client, undefined, hang, 5), TypeError);
     await other;
   });
 
   test('checks no more once it is done', async () => {
     const server = fakeServer();
-    await download(server.client, undefined, async () => 'file', 5);
+    await transfer(server.client, undefined, async () => 'file', 5);
     await wait(20);
     assert.equal(server.pings, 0);
   });

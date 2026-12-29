@@ -49,6 +49,27 @@ export class File {
   writeSync(content) {
     files.set(this.uri, String(content));
   }
+  /** Reads parts; contents are plain ASCII here, so a character is a byte. */
+  open() {
+    const { uri } = this;
+    return {
+      offset: 0,
+      async readBytes(length) {
+        const part = files.get(uri).slice(this.offset, this.offset + length);
+        this.offset += part.length;
+        return new TextEncoder().encode(part);
+      },
+      close() {},
+    };
+  }
+  /** Uploads through the test's fetch. */
+  async upload(url, { httpMethod, headers }) {
+    const res = await fetch(url, { method: httpMethod, headers, body: files.get(this.uri) });
+    return { status: res.status, body: await res.text() };
+  }
+  async copy(to) {
+    files.set(to.uri, files.get(this.uri));
+  }
   textSync() {
     if (!files.has(this.uri)) throw new Error(`No such file: ${this.uri}`);
     return files.get(this.uri);
@@ -58,4 +79,5 @@ export class File {
   }
 }
 
+export const FileMode = { ReadWrite: 'rw', ReadOnly: 'r' };
 export const Paths = { document: new Directory('file:///document'), cache: new Directory('file:///cache') };

@@ -11,7 +11,7 @@ import { useColors } from '@/ui/theme';
 /** Snackbar-style summary of running uploads. Renders nothing when idle. */
 export function UploadBar() {
   const colors = useColors();
-  const { items, clear } = useUploads();
+  const { items, clear, retry, cancel } = useUploads();
   const allDone = items.length > 0 && items.every((i) => i.status === 'done');
 
   // Hide the "done" message after a few seconds if nothing failed.
@@ -23,7 +23,11 @@ export function UploadBar() {
 
   const summary = uploadSummary(items);
   if (!summary) return null;
-  const { isActive, icon, title, body, progress } = summary;
+  const { state, icon, title, body, progress } = summary;
+  const isUnfinished = state === 'active' || state === 'waiting';
+  const button = (label: string, onPress: () => void) => (
+    <Button kind="text" title={label} onPress={onPress} color={colors.inverseOnSurface} />
+  );
   return (
     <View style={[styles.bar, { backgroundColor: colors.inverseSurface }]} accessibilityLiveRegion="polite">
       <View style={styles.row}>
@@ -38,9 +42,11 @@ export function UploadBar() {
             </Text>
           ) : null}
         </View>
-        {isActive ? null : <Button kind="text" title="Dismiss" onPress={clear} color={colors.inverseOnSurface} />}
+        {isUnfinished ? button('Cancel', cancel) : null}
+        {state === 'failed' ? button('Retry', retry) : null}
+        {isUnfinished ? null : button('Dismiss', clear)}
       </View>
-      {isActive ? <ProgressBar value={progress} style={{ marginTop: 10 }} /> : null}
+      {isUnfinished ? <ProgressBar value={progress} style={{ marginTop: 10 }} /> : null}
     </View>
   );
 }

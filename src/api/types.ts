@@ -46,6 +46,17 @@ export interface LocalFile {
 
 export type Progress = (fraction: number) => void;
 
+export type UploadOptions = {
+  /** The etag of the version on the server to replace. Without it the file has to be new. */
+  replace?: string;
+  signal?: AbortSignal;
+  /**
+   * Where a big file's upload in parts is kept, to go on with it later: `url` from an earlier try,
+   * and `save` for a new one (or null when it is of no more use).
+   */
+  session?: { url: string | null; save: (url: string | null) => void };
+};
+
 export interface SearchResult extends Entry {
   /** The drive this result belongs to — matches Drive.id. */
   driveId: string;
@@ -86,17 +97,11 @@ export interface Client {
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */
   downloadTo(drive: Drive, entry: Entry, dir: string, onProgress?: Progress, signal?: AbortSignal): Promise<string>;
   /**
-   * Uploads a new file into `dir`; fails (412) if one with that name exists. With `replace`, the
-   * etag of the version on the server, it replaces that file instead, but only while the server
-   * still has that version (412 otherwise).
+   * Uploads a file into `dir`. Never overwrites: fails (412) if the name is taken, or, with
+   * `replace`, if the server has another version by now. Servers up to at least OpenCloud 9.1 don't check
+   * the first itself, so it is checked just before the file is complete.
    */
-  upload(
-    drive: Drive,
-    dir: string,
-    file: LocalFile,
-    onProgress?: Progress,
-    options?: { replace?: string },
-  ): Promise<void>;
+  upload(drive: Drive, dir: string, file: LocalFile, onProgress?: Progress, options?: UploadOptions): Promise<void>;
   mkdir(drive: Drive, path: string): Promise<void>;
   rename(drive: Drive, entry: Entry, newName: string): Promise<void>;
   /** Copies an entry to `destPath` (including its name) on `destDrive`. Fails if that path exists. */
