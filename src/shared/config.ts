@@ -16,5 +16,8 @@ export const OIDC = {
 /** Typing this as the server address opens the app with fake data. */
 export const DEMO_SERVER = 'demo';
 
+/** The demo is for development and the UI tests (e2e.yml sets the variable), not in releases. */
+export const HAS_DEMO = process.env.NODE_ENV !== 'production' || process.env.EXPO_PUBLIC_DEMO === '1';
+
 /** Thumbnail edge length in pixels requested from the server. */
 export const THUMB_SIZE = 512;
