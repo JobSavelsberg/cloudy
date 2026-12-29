@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FileThumbnail } from '@/components/FileItem';
 import { useClient } from '@/session/auth';
 import { cachedDrives, errorMessage, notifyChanged, useDrives, useTrash } from '@/store/data';
-import { formatDate, formatSize } from '@/shared/format';
+import { formatDate, formatSize, countOf } from '@/shared/format';
 import { parentPath } from '@/shared/paths';
 import { restoreItem } from '@/files/trash';
 import type { Drive, Entry, TrashItem } from '@/api/types';
@@ -16,6 +16,7 @@ import { EmptyState, Spinner } from '@/ui/indicators';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
+import { Loaded } from '@/components/Loaded';
 
 /** A drive's trash bin: restore or permanently delete what was deleted. */
 export default function TrashScreen() {
@@ -52,7 +53,8 @@ function TrashBin({ drive }: { drive: Drive }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const client = useClient();
-  const { data, error, loading, refreshing, refresh, reload } = useTrash(client, drive);
+  const trash = useTrash(client, drive);
+  const { data, refreshing, refresh, reload } = trash;
   const [menu, setMenu] = useState<TrashItem | null>(null);
   const [working, setWorking] = useState<Set<string>>(new Set());
   const [emptying, setEmptying] = useState(false);
@@ -138,63 +140,55 @@ function TrashBin({ drive }: { drive: Drive }) {
       <AppBar
         title="Deleted files"
         subtitle={
-          items.length
-            ? `${drive.name} · ${items.length} ${items.length === 1 ? 'item' : 'items'} · ${formatSize(totalSize)}`
-            : drive.name
+          items.length ? `${drive.name} · ${countOf(items.length, 'item')} · ${formatSize(totalSize)}` : drive.name
         }
         onBack={() => router.back()}
         actions={
-          emptying ? (
-            <ActivityIndicator color={colors.primary} style={{ marginHorizontal: 12 }} />
-          ) : items.length ? (
-            <IconButton
-              icon="delete-sweep-outline"
-              label="Empty trash bin"
-              onPress={confirmEmpty}
-              color={colors.onSurface}
-            />
-          ) : null
+          <>
+            {emptying ? <ActivityIndicator color={colors.primary} style={{ marginHorizontal: 12 }} /> : null}
+            {items.length && !emptying ? (
+              <IconButton
+                icon="delete-sweep-outline"
+                label="Empty trash bin"
+                onPress={confirmEmpty}
+                color={colors.onSurface}
+              />
+            ) : null}
+          </>
         }
       />
-      {loading ? (
-        <Spinner />
-      ) : error && !data ? (
-        <EmptyState
-          icon="cloud-off-outline"
-          title="Couldn't open the trash bin"
-          body={error}
-          action={{ title: 'Try again', onPress: refresh }}
-        />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(t) => t.key}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              colors={[colors.primary as string]}
-              progressBackgroundColor={colors.surfaceContainerHigh as string}
-            />
-          }
-          renderItem={({ item }) => (
-            <TrashRow
-              item={item}
-              drive={drive}
-              busy={working.has(item.key) || emptying}
-              onPress={() => setMenu(item)}
-            />
-          )}
-          ListEmptyComponent={
-            <EmptyState
-              icon="delete-empty-outline"
-              title="Trash bin is empty"
-              body={`Files you delete from ${drive.name} end up here.`}
-            />
-          }
-        />
-      )}
+      <Loaded state={trash} errorTitle="Couldn't open the trash bin">
+        {() => (
+          <FlatList
+            data={items}
+            keyExtractor={(t) => t.key}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+                colors={[colors.primary as string]}
+                progressBackgroundColor={colors.surfaceContainerHigh as string}
+              />
+            }
+            renderItem={({ item }) => (
+              <TrashRow
+                item={item}
+                drive={drive}
+                busy={working.has(item.key) || emptying}
+                onPress={() => setMenu(item)}
+              />
+            )}
+            ListEmptyComponent={
+              <EmptyState
+                icon="delete-empty-outline"
+                title="Trash bin is empty"
+                body={`Files you delete from ${drive.name} end up here.`}
+              />
+            }
+          />
+        )}
+      </Loaded>
 
       <Sheet visible={!!menu} onClose={() => setMenu(null)}>
         {menu ? (

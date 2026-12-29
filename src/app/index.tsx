@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Folder } from '@/components/Folder';
+import { Loaded } from '@/components/Loaded';
 import { useAuth, useClient } from '@/session/auth';
 import { useDrives } from '@/store/data';
 import { driveIcon, formatSize } from '@/shared/format';
@@ -11,7 +12,7 @@ import { usePendingShare } from '@/files/pendingShare';
 import type { Drive } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { Avatar } from '@/ui/Avatar';
-import { EmptyState, Spinner } from '@/ui/indicators';
+import { EmptyState } from '@/ui/indicators';
 import { Sheet, SheetHeader, SheetItem } from '@/ui/Sheet';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
@@ -33,7 +34,8 @@ function driveSubtitle(drive: Drive): string | undefined {
 export default function HomeScreen() {
   const client = useClient();
   const { user, signOut } = useAuth();
-  const { data: drives, error, refresh } = useDrives(client);
+  const spaces = useDrives(client);
+  const drives = spaces.data;
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const pending = usePendingShare();
@@ -65,18 +67,15 @@ export default function HomeScreen() {
       ) : (
         <>
           <AppBar title="Cloudy" actions={avatar} />
-          {error ? (
-            <EmptyState
-              icon="cloud-off-outline"
-              title="Couldn't load your spaces"
-              body={error}
-              action={{ title: 'Try again', onPress: refresh }}
-            />
-          ) : drives ? (
-            <EmptyState icon="folder-off-outline" title="No spaces" body="Your account doesn't have any spaces yet." />
-          ) : (
-            <Spinner />
-          )}
+          <Loaded state={spaces} errorTitle="Couldn't load your spaces">
+            {() => (
+              <EmptyState
+                icon="folder-off-outline"
+                title="No spaces"
+                body="Your account doesn't have any spaces yet."
+              />
+            )}
+          </Loaded>
         </>
       )}
 

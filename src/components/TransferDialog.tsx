@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canWriteTo, FolderPicker, type Location, parentLocation } from '@/components/FolderPicker';
 import { useClient } from '@/session/auth';
 import { errorMessage, notifyChanged, useListing } from '@/store/data';
-import { baseName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/shared/paths';
+import { folderName, invalidNameReason, isWithin, joinPath, parentPath, uniqueName } from '@/shared/paths';
 import type { Drive, Entry } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
 import { Button, IconButton } from '@/ui/buttons';
@@ -19,11 +19,8 @@ export type Transfer = { mode: 'move' | 'copy'; drive: Drive; entries: Entry[] }
 export function TransferDialog({ transfer, onClose }: { transfer: Transfer | null; onClose: () => void }) {
   // The location belongs to one transfer; a new transfer starts in its entry's own folder.
   const [picked, setPicked] = useState<{ for: Transfer; location: Location } | null>(null);
-  const location: Location | null = transfer
-    ? picked?.for === transfer
-      ? picked.location
-      : { drive: transfer.drive, path: parentPath(transfer.entries[0].path) }
-    : null;
+  const start = transfer && { drive: transfer.drive, path: parentPath(transfer.entries[0].path) };
+  const location: Location | null = transfer && picked?.for === transfer ? picked.location : start;
   const navigate = (to: Location) => {
     if (transfer) setPicked({ for: transfer, location: to });
   };
@@ -75,7 +72,7 @@ function Body({
   const intoItself = location.drive?.id === drive.id && dirs.some((d) => isWithin(location.path, d));
   const allowed = canWriteTo(location) && !intoItself && !(mode === 'move' && sameFolder);
   const verb = mode === 'move' ? 'Move' : 'Copy';
-  const target = location.drive ? (location.path === '/' ? location.drive.name : baseName(location.path)) : null;
+  const target = location.drive && folderName(location.drive, location.path);
 
   const transferEntries = async () => {
     if (!canWriteTo(location)) return;

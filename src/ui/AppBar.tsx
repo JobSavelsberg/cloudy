@@ -39,15 +39,12 @@ export function AppBar({
           ) : (
             title
           )}
-          {subtitle ? (
-            typeof subtitle === 'string' ? (
-              <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : (
-              <View style={styles.subtitleRow}>{subtitle}</View>
-            )
+          {typeof subtitle === 'string' && subtitle ? (
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} numberOfLines={1}>
+              {subtitle}
+            </Text>
           ) : null}
+          {subtitle && typeof subtitle !== 'string' ? <View style={styles.subtitleRow}>{subtitle}</View> : null}
         </View>
         <View style={styles.actions}>{actions}</View>
       </View>

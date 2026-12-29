@@ -45,14 +45,7 @@ export function ItemMenu({
           <Details
             rows={[
               ['Modified', formatDateTime(entry.modified)],
-              [
-                'Size',
-                entry.isDir || entry.size < 1000
-                  ? entry.size
-                    ? formatSize(entry.size)
-                    : ''
-                  : `${formatSize(entry.size)} (${entry.size.toLocaleString('en')} bytes)`,
-              ],
+              ['Size', sizeDetails(entry)],
               ['Location', [drive.name, ...parentPath(entry.path).split('/').filter(Boolean)].join(' › ')],
             ]}
           />
@@ -61,30 +54,24 @@ export function ItemMenu({
             label="Open"
             onPress={handleAction('open')}
           />
-          {!entry.isDir ? (
-            <SheetItem icon="share-variant-outline" label="Share file" onPress={handleAction('share')} />
-          ) : null}
-          {/* Two ways to have a file on the phone, kept apart so they aren't mixed up:
+          {entry.isDir ? null : (
+            <>
+              <SheetItem icon="share-variant-outline" label="Share file" onPress={handleAction('share')} />
+              {/* Two ways to have a file on the phone, kept apart so they aren't mixed up:
               a one-off copy for other apps, or one kept inside Cloudy and up to date */}
-          {!entry.isDir ? (
-            <SheetItem
-              icon="download-outline"
-              label="Download a copy"
-              description={`To ${saveFolder ? pickedFolderName(saveFolder) : 'a folder you pick'} · won't update`}
-              onPress={handleAction('save')}
-            />
-          ) : null}
+              <SheetItem
+                icon="download-outline"
+                label="Download a copy"
+                description={`To ${saveFolder ? pickedFolderName(saveFolder) : 'a folder you pick'} · won't update`}
+                onPress={handleAction('save')}
+              />
+            </>
+          )}
           <SheetDivider />
           <SheetToggle
             icon="download-circle-outline"
             label="Keep on this phone"
-            description={
-              offline?.keptByFolder && !offline.isKeptDirectly
-                ? `Kept with the folder “${offline.keptByFolder}”`
-                : entry.isDir
-                  ? 'Everything in it opens without internet · stays up to date'
-                  : 'Opens without internet · stays up to date'
-            }
+            description={offlineDescription(entry, offline)}
             value={!!offline?.isKept}
             onPress={handleAction('offline')}
           />
@@ -97,6 +84,19 @@ export function ItemMenu({
       ) : null}
     </Sheet>
   );
+}
+
+/** "2.5 MB (2,501,337 bytes)"; only the short form for folders and small files, nothing if unknown. */
+function sizeDetails({ size, isDir }: Entry): string {
+  if (!size) return '';
+  const short = formatSize(size);
+  return isDir || size < 1000 ? short : `${short} (${size.toLocaleString('en')} bytes)`;
+}
+
+function offlineDescription(entry: Entry, offline: OfflineState | undefined): string {
+  if (offline?.keptByFolder && !offline.isKeptDirectly) return `Kept with the folder “${offline.keptByFolder}”`;
+  const what = entry.isDir ? 'Everything in it opens' : 'Opens';
+  return `${what} without internet · stays up to date`;
 }
 
 /** Label/value lines under the menu's header; empty values are left out. */

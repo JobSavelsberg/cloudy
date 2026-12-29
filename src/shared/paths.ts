@@ -13,6 +13,11 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
+/** What to call a folder on screen: the top folder goes by the name of its space. */
+export function folderName(drive: { name: string }, path: string): string {
+  return path === '/' ? drive.name : baseName(path);
+}
+
 export function withoutTrailingSlash(path: string): string {
   let end = path.length;
   while (path[end - 1] === '/') end--;

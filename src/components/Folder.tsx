@@ -24,7 +24,7 @@ import { arrange, type TypeFilter } from '@/files/arrange';
 import { usePrefs } from '@/files/prefs';
 import { type OfflineState, offlineState, useOffline } from '@/offline/offline';
 import { useClient } from '@/session/auth';
-import { baseName, parentPath } from '@/shared/paths';
+import { folderName, parentPath } from '@/shared/paths';
 import { useListing } from '@/store/data';
 import type { Drive, Entry, SearchResult } from '@/api/types';
 import { AppBar } from '@/ui/AppBar';
@@ -114,7 +114,7 @@ export function Folder({ drive, initialPath, isHome = false, headerAction }: Pro
   };
 
   if (find.isOpen) {
-    const where = isRoot ? drive.name : baseName(path);
+    const where = folderName(drive, path);
     return (
       <SearchView
         query={find.query}

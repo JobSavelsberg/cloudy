@@ -9,6 +9,7 @@ import { keepOnPhone } from '@/offline/offlineSync';
 import { getPrefs } from '@/files/prefs';
 import { isViewable } from '@/files/viewer';
 import type { Client, Drive, Entry } from '@/api/types';
+import { countOf } from '@/shared/format';
 
 /**
  * Actions on files in one drive that show a progress ring on the item while they download,
@@ -66,21 +67,20 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
         if (await saveEntry(client, drive, file, p, true)) saved++;
       });
     }
-    if (saved)
-      ToastAndroid.show(
-        `Saved ${saved === 1 ? files[0].name : `${saved} files`} to ${pickedFolderName(getPrefs().saveFolder)}`,
-        ToastAndroid.SHORT,
-      );
+    if (!saved) return;
+    const what = saved === 1 ? files[0].name : countOf(saved, 'file');
+    ToastAndroid.show(`Saved ${what} to ${pickedFolderName(getPrefs().saveFolder)}`, ToastAndroid.SHORT);
   };
 
   /** Asks first, then moves the items to the drive's trash bin. `onConfirm` runs as soon as the user agrees. */
   const confirmDelete = (items: Entry[], onConfirm?: () => void) => {
-    const one = items.length === 1;
+    const [first] = items;
+    const isOne = items.length === 1;
+    const kind = first.isDir ? 'folder' : 'file';
+    const quoted = `"${first.name}"`;
     Alert.alert(
-      one ? `Delete ${items[0].isDir ? 'folder' : 'file'}?` : `Delete ${items.length} items?`,
-      one
-        ? `"${items[0].name}" will be moved to the trash bin of ${drive.name}.`
-        : `They will be moved to the trash bin of ${drive.name}.`,
+      isOne ? `Delete ${kind}?` : `Delete ${countOf(items.length, 'item')}?`,
+      `${isOne ? quoted : 'They'} will be moved to the trash bin of ${drive.name}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

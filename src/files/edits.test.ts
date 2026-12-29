@@ -85,8 +85,9 @@ function fakeServer(files: Record<string, string>, fail?: Error) {
     async upload(_drive: Drive, _dir: string, local: LocalFile, _progress?: unknown, options?: { replace?: string }) {
       if (fail) throw fail;
       const current = files[local.name];
-      if (options?.replace ? current !== options.replace : current !== undefined)
-        throw new HttpError(412, 'Precondition failed');
+      // If-Match: that version; If-None-Match: *: no file at all
+      const isAsExpected = current === options?.replace;
+      if (!isAsExpected) throw new HttpError(412, 'Precondition failed');
       files[local.name] = `v${++version}`;
       uploads.push(local.name);
     },

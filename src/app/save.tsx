@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canWriteTo, FolderPicker, type Location, parentLocation } from '@/components/FolderPicker';
 import { useClient } from '@/session/auth';
 import { useDrives } from '@/store/data';
-import { fileIcon, formatSize } from '@/shared/format';
-import { baseName } from '@/shared/paths';
+import { fileIcon, formatSize, countOf } from '@/shared/format';
+import { folderName } from '@/shared/paths';
 import { setPendingShare, usePendingShare } from '@/files/pendingShare';
 import { useUploads } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
@@ -57,7 +57,7 @@ export default function SaveScreen() {
     <View style={{ flex: 1 }}>
       <AppBar
         title="Save to cloud"
-        subtitle={`${files.length} ${files.length === 1 ? 'file' : 'files'}${totalSize ? ` · ${formatSize(totalSize)}` : ''}`}
+        subtitle={[countOf(files.length, 'file'), totalSize ? formatSize(totalSize) : ''].filter(Boolean).join(' · ')}
         onBack={close}
         backIcon="close"
       />
@@ -83,7 +83,7 @@ export default function SaveScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surfaceContainer }]}>
         <Button
-          title={drive ? `Upload to ${path === '/' ? drive.name : baseName(path)}` : 'Choose a folder'}
+          title={drive ? `Upload to ${folderName(drive, path)}` : 'Choose a folder'}
           icon="cloud-upload-outline"
           onPress={save}
           disabled={!canWriteTo(location) || !files.length}

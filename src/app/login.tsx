@@ -20,6 +20,10 @@ export default function LoginScreen() {
   // Which try is current: after Cancel, a late answer from the earlier try is ignored
   const attempt = useRef(0);
 
+  // The field's colour while it has an error or the focus
+  const focusColor = focused ? colors.primary : undefined;
+  const stateColor = error ? colors.error : focusColor;
+
   const submitAddress = async (address: string) => {
     if (!address.trim()) return setError('Enter your server address');
     const mine = ++attempt.current;
@@ -63,7 +67,7 @@ export default function LoginScreen() {
         <View style={{ marginTop: 40 }}>
           <Text
             variant="bodySmall"
-            color={error ? colors.error : focused ? colors.primary : colors.onSurfaceVariant}
+            color={stateColor ?? colors.onSurfaceVariant}
             style={[styles.label, { backgroundColor: colors.background }]}
           >
             Server address
@@ -92,7 +96,7 @@ export default function LoginScreen() {
               styles.input,
               {
                 color: colors.onSurface,
-                borderColor: error ? colors.error : focused ? colors.primary : colors.outline,
+                borderColor: stateColor ?? colors.outline,
                 borderWidth: focused || error ? 2 : 1,
               },
             ]}

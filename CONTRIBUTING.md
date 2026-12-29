@@ -39,8 +39,7 @@ In this code, *offline* means kept on the phone and *disconnected* means no conn
 Prettier formats the code: `npm run format`, or let your editor do it on save. The checks fail on
 unformatted files.
 
-Lint includes SonarSource's rules, with a cognitive complexity limit of 15. Older findings are listed in
-`eslint-suppressions.json`; after fixing some, run `npx eslint src --prune-suppressions`.
+Lint includes SonarSource's rules, with a cognitive complexity limit of 15.
 
 ## Making a change
 

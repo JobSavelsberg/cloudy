@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { useSelection } from './useSelection';
 import { FileRow, FileTile } from '@/components/FileItem';
+import { Loaded } from '@/components/Loaded';
 import { usePrefs } from '@/files/prefs';
 import { itemStatus } from '@/offline/itemStatus';
 import { useFirstDownloads, useOffline } from '@/offline/offline';
@@ -11,7 +12,7 @@ import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { type ScreenState, useIsDisconnected } from '@/store/data';
 import type { Drive, Entry } from '@/api/types';
-import { EmptyState, Spinner } from '@/ui/indicators';
+import { EmptyState } from '@/ui/indicators';
 import { useColors } from '@/ui/theme';
 
 const GAP = 8;
@@ -71,7 +72,7 @@ export function FolderList({
   const downloads = useFirstDownloads();
   const isDisconnected = useIsDisconnected();
   const { columns, tileWidth } = gridSize(useWindowDimensions().width, prefs.compact);
-  const { data: entries, error, loading, refreshing, refresh } = listing;
+  const { data: entries, refreshing, refresh } = listing;
   const { selecting, toggle, isSelected } = selection;
 
   const thumbs = useMemo(
@@ -105,18 +106,8 @@ export function FolderList({
     return grid ? <FileTile {...props} width={tileWidth} /> : <FileRow {...props} />;
   };
 
-  if (loading) return <Spinner />;
-  if (error && !entries)
-    return (
-      <EmptyState
-        icon="cloud-off-outline"
-        title="Couldn't open this folder"
-        body={error}
-        action={{ title: 'Try again', onPress: refresh }}
-      />
-    );
   const isFilteredOut = !!entries?.length && !visibleEntries?.length;
-  return (
+  const list = (
     <FlatList
       key={`${path}|${grid ? columns : 'list'}`}
       data={visibleEntries}
@@ -153,5 +144,10 @@ export function FolderList({
         />
       }
     />
+  );
+  return (
+    <Loaded state={listing} errorTitle="Couldn't open this folder">
+      {() => list}
+    </Loaded>
   );
 }

@@ -310,7 +310,7 @@ export class DemoClient implements Client {
     const node = parent?.children?.[entry.name];
     if (!parent?.children || !node) return;
     delete parent.children[entry.name];
-    (TRASH[drive.id] ??= []).unshift(trashed(entry.path, node, 0));
+    TRASH[drive.id] = [trashed(entry.path, node, 0), ...(TRASH[drive.id] ?? [])];
   }
 
   async trash(drive: Drive): Promise<TrashItem[]> {

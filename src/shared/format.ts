@@ -183,3 +183,6 @@ export function versionLabel(
 ): string {
   return `Cloudy ${version ?? '?'} (${build ?? '?'}) · ${commit || 'dev'}`;
 }
+
+/** "1 file", "3 files". */
+export const countOf = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
