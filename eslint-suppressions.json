@@ -35,11 +35,6 @@
       "count": 1
     }
   },
-  "src/app/search.tsx": {
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    }
-  },
   "src/app/trash.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 3
@@ -56,14 +51,6 @@
     },
     "sonarjs/no-nested-conditional": {
       "count": 6
-    }
-  },
-  "src/components/Folder.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 7
     }
   },
   "src/components/FolderPicker.tsx": {
