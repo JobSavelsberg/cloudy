@@ -2,7 +2,7 @@ import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { DEMO_SERVER, OIDC } from '@/shared/config';
+import { DEMO_SERVER, HAS_DEMO, OIDC } from '@/shared/config';
 import { clearCaches } from '@/store/data';
 import { clearOffline } from '@/offline/offline';
 import { clearSaved } from '@/store/saved';
@@ -39,7 +39,8 @@ async function loadSession(): Promise<Session | null> {
     getSecureItem(KEYS.expires),
   ]);
   if (!server) return null;
-  if (server === DEMO_SERVER) return { server, accessToken: '', expiresAt: Infinity };
+  // A demo session from a version that still had it: signed out
+  if (server === DEMO_SERVER) return HAS_DEMO ? { server, accessToken: '', expiresAt: Infinity } : null;
   if (!accessToken) return null;
   return { server, accessToken, refreshToken: refreshToken ?? undefined, expiresAt: Number(expires) || 0 };
 }

@@ -23,6 +23,7 @@ jobs:
     env:
       MAESTRO_VERSION: 2.12.1 # same as the Nix dev shell
       MAESTRO_CLI_NO_ANALYTICS: 1
+      EXPO_PUBLIC_DEMO: 1 # the tests sign in with the demo, which releases don't have
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

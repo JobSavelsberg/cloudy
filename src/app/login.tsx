@@ -3,7 +3,7 @@ import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cancelSignIn, useAuth } from '@/session/auth';
-import { DEMO_SERVER } from '@/shared/config';
+import { DEMO_SERVER, HAS_DEMO } from '@/shared/config';
 import { errorMessage } from '@/store/data';
 import { Button } from '@/ui/buttons';
 import { Text } from '@/ui/Text';
@@ -107,13 +107,15 @@ export default function LoginScreen() {
           <Button kind="text" title="Cancel" onPress={cancel} style={{ alignSelf: 'center', marginTop: 8 }} />
         ) : null}
         <View style={{ flex: 1 }} />
-        <Button
-          kind="text"
-          title="Try it with demo data"
-          onPress={() => submitAddress(DEMO_SERVER)}
-          disabled={busy}
-          style={{ alignSelf: 'center', marginTop: 32 }}
-        />
+        {HAS_DEMO ? (
+          <Button
+            kind="text"
+            title="Try it with demo data"
+            onPress={() => submitAddress(DEMO_SERVER)}
+            disabled={busy}
+            style={{ alignSelf: 'center', marginTop: 32 }}
+          />
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );

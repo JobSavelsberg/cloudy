@@ -26,6 +26,10 @@ test('trims and lowercases', () => {
   assert.equal(normalizeServerUrl('  Cloud.Example.COM '), 'https://cloud.example.com');
 });
 
+test('without the demo, its name is not a server address', () => {
+  assert.throws(() => normalizeServerUrl('demo', false), /does not look like a server address/);
+});
+
 test('recognises the demo server in any case', () => {
   assert.equal(normalizeServerUrl(' Demo '), DEMO_SERVER);
 });
