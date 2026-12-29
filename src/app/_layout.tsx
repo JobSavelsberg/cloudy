@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AppError, ScreenError } from '@/components/ErrorScreen';
 import { useSendEdits } from '@/files/editing';
 import { useOfflineSync } from '@/offline/offlineSync';
 import { filesFromShareIntent } from '@/files/incoming';
@@ -20,9 +21,11 @@ void SplashScreen.preventAutoHideAsync();
 // Two schemes on purpose: cloudy:// for the app's own links, oc:// for the OIDC redirect.
 // Left in, this dev-only warning's banner also covers the "Try it with demo data" button.
 LogBox.ignoreLogs(['Linking found multiple possible URI schemes']);
-// From react-native-zoom-toolkit (the photo viewer), which passes dependency arrays that Reanimated 4
-// ignores on Android. Dev-only and harmless.
-LogBox.ignoreLogs(['Dependencies should only be used on the web']);
+
+// A crash is caught per screen, so the others, uploads and the offline sync go on; and around the
+// whole app for what is outside the screens.
+export const unstable_settings = { screenErrorBoundary: ScreenError };
+export { AppError as ErrorBoundary };
 
 export default function RootLayout() {
   return (

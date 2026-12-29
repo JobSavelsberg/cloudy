@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, type ColorValue, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import type { IconName } from '@/shared/format';
@@ -96,6 +97,7 @@ export function EmptyState({
   body,
   action,
   top,
+  children,
 }: {
   icon: IconName;
   title: string;
@@ -103,6 +105,8 @@ export function EmptyState({
   action?: { title: string; onPress: () => void };
   /** Sit near the top instead of centred, e.g. above a keyboard. */
   top?: boolean;
+  /** Below the action, e.g. more buttons. */
+  children?: ReactNode;
 }) {
   const colors = useColors();
   return (
@@ -119,6 +123,7 @@ export function EmptyState({
         </Text>
       ) : null}
       {action ? <Button kind="tonal" title={action.title} onPress={action.onPress} style={{ marginTop: 20 }} /> : null}
+      {children}
     </View>
   );
 }

@@ -1,0 +1,20 @@
+appId: com.jobsavelsberg.cloudy
+name: A crashed screen shows an error, and the rest goes on
+---
+- runFlow: subflows/demo-sign-in.yaml
+- tapOn: "Spaces and account"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Crash this screen"
+- tapOn: "Crash this screen"
+- assertVisible: "Something went wrong"
+- assertVisible: "Share details"
+# Try again draws the screen afresh
+- tapOn: "Try again"
+- assertVisible: "Compact layout"
+# And without trying again, there is a way out
+- scrollUntilVisible:
+    element: "Crash this screen"
+- tapOn: "Crash this screen"
+- tapOn: "Go back"
+- assertVisible: "Budget 2027.xlsx"
