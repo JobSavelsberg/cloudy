@@ -124,42 +124,46 @@ function system(mode: 'light' | 'dark', fallback: Colors): Colors {
 
 /** Android 12–13: build roles from the accent/neutral tonal palettes. */
 function tonal(mode: 'light' | 'dark', fallback: Colors): Colors {
-  const toneColor = (palette: string, tone: number) => androidColor(`system_${palette}_${tone}`);
-  const isLight = mode === 'light';
+  const tone = (palette: string, inLight: number, inDark: number) =>
+    androidColor(`system_${palette}_${mode === 'light' ? inLight : inDark}`);
   return {
-    primary: toneColor('accent1', isLight ? 600 : 200),
-    onPrimary: toneColor('accent1', isLight ? 0 : 800),
-    primaryContainer: toneColor('accent1', isLight ? 100 : 700),
-    onPrimaryContainer: toneColor('accent1', isLight ? 900 : 100),
-    secondaryContainer: toneColor('accent2', isLight ? 100 : 700),
-    onSecondaryContainer: toneColor('accent2', isLight ? 900 : 100),
-    tertiaryContainer: toneColor('accent3', isLight ? 100 : 700),
-    onTertiaryContainer: toneColor('accent3', isLight ? 900 : 100),
-    background: toneColor('neutral1', isLight ? 10 : 900),
-    surface: toneColor('neutral1', isLight ? 10 : 900),
-    surfaceContainerLow: toneColor('neutral1', isLight ? 50 : 900),
-    surfaceContainer: toneColor('neutral1', isLight ? 50 : 800),
-    surfaceContainerHigh: toneColor('neutral1', isLight ? 100 : 800),
-    surfaceContainerHighest: toneColor('neutral1', isLight ? 100 : 700),
-    onSurface: toneColor('neutral1', isLight ? 900 : 100),
-    onSurfaceVariant: toneColor('neutral2', isLight ? 700 : 200),
-    outline: toneColor('neutral2', isLight ? 500 : 400),
-    outlineVariant: toneColor('neutral2', isLight ? 200 : 700),
+    primary: tone('accent1', 600, 200),
+    onPrimary: tone('accent1', 0, 800),
+    primaryContainer: tone('accent1', 100, 700),
+    onPrimaryContainer: tone('accent1', 900, 100),
+    secondaryContainer: tone('accent2', 100, 700),
+    onSecondaryContainer: tone('accent2', 900, 100),
+    tertiaryContainer: tone('accent3', 100, 700),
+    onTertiaryContainer: tone('accent3', 900, 100),
+    background: tone('neutral1', 10, 900),
+    surface: tone('neutral1', 10, 900),
+    surfaceContainerLow: tone('neutral1', 50, 900),
+    surfaceContainer: tone('neutral1', 50, 800),
+    surfaceContainerHigh: tone('neutral1', 100, 800),
+    surfaceContainerHighest: tone('neutral1', 100, 700),
+    onSurface: tone('neutral1', 900, 100),
+    onSurfaceVariant: tone('neutral2', 700, 200),
+    outline: tone('neutral2', 500, 400),
+    outlineVariant: tone('neutral2', 200, 700),
     error: fallback.error,
     errorContainer: fallback.errorContainer,
     onErrorContainer: fallback.onErrorContainer,
-    inverseSurface: toneColor('neutral1', isLight ? 800 : 100),
-    inverseOnSurface: toneColor('neutral1', isLight ? 50 : 800),
+    inverseSurface: tone('neutral1', 800, 100),
+    inverseOnSurface: tone('neutral1', 50, 800),
     scrim: fallback.scrim,
   };
 }
 
 const apiLevel = Platform.OS === 'android' ? Number(Platform.Version) : 0;
 
-const schemes = {
-  light: apiLevel >= 34 ? system('light', light) : apiLevel >= 31 ? tonal('light', light) : light,
-  dark: apiLevel >= 34 ? system('dark', dark) : apiLevel >= 31 ? tonal('dark', dark) : dark,
-};
+/** The phone's own colours where Android has them, otherwise Cloudy's. */
+function schemeFor(mode: 'light' | 'dark', fallback: Colors): Colors {
+  if (apiLevel >= 34) return system(mode, fallback);
+  if (apiLevel >= 31) return tonal(mode, fallback);
+  return fallback;
+}
+
+const schemes = { light: schemeFor('light', light), dark: schemeFor('dark', dark) };
 
 /** Plain hex values, for APIs that can't take PlatformColor (navigation theme, status bar). */
 export const staticColors = { light, dark };

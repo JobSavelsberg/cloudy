@@ -38,7 +38,6 @@ module.exports = defineConfig([
   },
   {
     // SonarSource's rules for readability and likely bugs, such as a cognitive complexity of at most 15.
-    // What was there before is listed in eslint-suppressions.json; see CONTRIBUTING.md.
     ...sonarjs.configs.recommended,
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: __dirname } },

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useUploads } from '@/files/uploads';
+import { uploadSummary } from '@/files/uploadSummary';
 import { Button } from '@/ui/buttons';
 import { ProgressBar } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
@@ -11,49 +12,22 @@ import { useColors } from '@/ui/theme';
 export function UploadBar() {
   const colors = useColors();
   const { items, clear } = useUploads();
-
-  const active = items.filter((i) => i.status === 'queued' || i.status === 'uploading');
-  const failed = items.filter((i) => i.status === 'error');
-  const done = items.filter((i) => i.status === 'done');
-  const current = items.find((i) => i.status === 'uploading');
+  const allDone = items.length > 0 && items.every((i) => i.status === 'done');
 
   // Hide the "done" message after a few seconds if nothing failed.
   useEffect(() => {
-    if (active.length || failed.length || !done.length) return;
+    if (!allDone) return;
     const t = setTimeout(clear, 3500);
     return () => clearTimeout(t);
-  }, [active.length, failed.length, done.length, clear]);
+  }, [allDone, clear]);
 
-  if (!items.length) return null;
-
-  const total = items.length;
-  const fraction = (done.length + failed.length + (current?.progress ?? 0)) / total;
-
-  let title: string;
-  let body: string | undefined;
-  if (active.length) {
-    title =
-      total === 1
-        ? `Uploading ${current?.name ?? items[0].name}`
-        : `Uploading ${done.length + failed.length + 1} of ${total}`;
-    body = total > 1 ? current?.name : undefined;
-  } else if (failed.length) {
-    title = failed.length === 1 ? `Couldn't upload ${failed[0].name}` : `${failed.length} uploads failed`;
-    body = failed[0].error;
-  } else {
-    title = done.length === 1 ? `Uploaded ${done[0].name}` : `Uploaded ${done.length} files`;
-  }
-
+  const summary = uploadSummary(items);
+  if (!summary) return null;
+  const { isActive, icon, title, body, progress } = summary;
   return (
     <View style={[styles.bar, { backgroundColor: colors.inverseSurface }]} accessibilityLiveRegion="polite">
       <View style={styles.row}>
-        <Icon
-          name={
-            active.length ? 'cloud-upload-outline' : failed.length ? 'alert-circle-outline' : 'check-circle-outline'
-          }
-          color={colors.inverseOnSurface}
-          size={20}
-        />
+        <Icon name={icon} color={colors.inverseOnSurface} size={20} />
         <View style={{ flex: 1 }}>
           <Text variant="bodyMedium" color={colors.inverseOnSurface} numberOfLines={1}>
             {title}
@@ -64,9 +38,9 @@ export function UploadBar() {
             </Text>
           ) : null}
         </View>
-        {!active.length ? <Button kind="text" title="Dismiss" onPress={clear} color={colors.inverseOnSurface} /> : null}
+        {isActive ? null : <Button kind="text" title="Dismiss" onPress={clear} color={colors.inverseOnSurface} />}
       </View>
-      {active.length ? <ProgressBar value={fraction} style={{ marginTop: 10 }} /> : null}
+      {isActive ? <ProgressBar value={progress} style={{ marginTop: 10 }} /> : null}
     </View>
   );
 }

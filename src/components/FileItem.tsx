@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
 
 import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
 import type { Entry, ImageSource } from '@/api/types';
@@ -7,7 +7,7 @@ import { RemoteImage } from './RemoteImage';
 import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
-import { useColors } from '@/ui/theme';
+import { type Colors, useColors } from '@/ui/theme';
 import { LIST_PRESS_DELAY_MS, LONG_PRESS_MS } from '@/ui/press';
 
 type Props = {
@@ -64,6 +64,16 @@ const SIZES = {
   },
 };
 
+function iconSize(thumbnailSize: number): number {
+  if (thumbnailSize >= 80) return 40;
+  return thumbnailSize <= 32 ? 20 : 24;
+}
+
+function iconColor(entry: Entry, colorized: boolean, colors: Colors): ColorValue {
+  if (entry.isDir) return colors.onSecondaryContainer;
+  return (colorized && fileColor(entry.name, entry.mime)) || colors.onSurfaceVariant;
+}
+
 export function FileThumbnail({
   entry,
   thumb,
@@ -91,17 +101,11 @@ export function FileThumbnail({
 }) {
   const colors = useColors();
   const folder = entry.isDir;
-  const iconColor = folder
-    ? colors.onSecondaryContainer
-    : colorized
-      ? (fileColor(entry.name, entry.mime) ?? colors.onSurfaceVariant)
-      : colors.onSurfaceVariant;
   const large = size >= 80;
   const imageKey = thumb ? (thumb.cacheKey ?? thumb.uri) : undefined;
   // The icon makes way for the image: it would show through a transparent one
   const [loadedKey, setLoadedKey] = useState<string>();
   const imageShows = !!imageKey && loadedKey === imageKey;
-  const badge = large ? 24 : 16;
   return (
     <View style={{ width: size, height: size }}>
       <View
@@ -118,8 +122,8 @@ export function FileThumbnail({
         {imageShows ? null : (
           <Icon
             name={fileIcon(entry.name, entry.mime, entry.isDir)}
-            size={size >= 80 ? 40 : size <= 32 ? 20 : 24}
-            color={iconColor}
+            size={iconSize(size)}
+            color={iconColor(entry, colorized, colors)}
           />
         )}
         {thumb ? (
@@ -134,19 +138,27 @@ export function FileThumbnail({
         ) : null}
         {progress !== undefined ? <DownloadOverlay progress={progress} waiting={waiting} large={large} /> : null}
       </View>
-      {offline && progress === undefined ? (
-        <View
-          style={[
-            styles.badge,
-            { width: badge + 4, height: badge + 4, borderRadius: badge / 2 + 2, backgroundColor: colors.surface },
-            large ? { right: 6, bottom: 6 } : { right: -5, bottom: -5 },
-          ]}
-          accessibilityLabel="Kept on this phone"
-          testID="offline-badge"
-        >
-          <Icon name="download-circle" size={badge} color={colors.onSurfaceVariant} />
-        </View>
-      ) : null}
+      {offline && progress === undefined ? <OfflineBadge large={large} /> : null}
+    </View>
+  );
+}
+
+/** In the corner of what is kept on the phone (Material's "download for offline"). */
+function OfflineBadge({ large }: { large: boolean }) {
+  const colors = useColors();
+  const size = large ? 24 : 16;
+  const offset = large ? 6 : -5;
+  return (
+    <View
+      style={[
+        styles.badge,
+        { width: size + 4, height: size + 4, borderRadius: size / 2 + 2, right: offset, bottom: offset },
+        { backgroundColor: colors.surface },
+      ]}
+      accessibilityLabel="Kept on this phone"
+      testID="offline-badge"
+    >
+      <Icon name="download-circle" size={size} color={colors.onSurfaceVariant} />
     </View>
   );
 }
@@ -197,6 +209,7 @@ export const FileRow = memo(function FileRow({
 }: Props) {
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
+  const longPress = onLongPress ?? onMenu;
   const details = waiting ?? subtitle(entry, showSize, showModified);
   return (
     <View
@@ -209,7 +222,7 @@ export const FileRow = memo(function FileRow({
     >
       <Pressable
         onPress={() => onPress(entry)}
-        onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
+        onLongPress={longPress && (() => longPress(entry))}
         delayLongPress={LONG_PRESS_MS}
         unstable_pressDelay={LIST_PRESS_DELAY_MS}
         android_ripple={{ color: colors.outlineVariant }}
@@ -250,7 +263,8 @@ export const FileRow = memo(function FileRow({
         >
           <Check selected={selected} />
         </Pressable>
-      ) : onMenu ? (
+      ) : null}
+      {onMenu && selected === undefined ? (
         <IconButton icon="dots-vertical" label={`More options for ${entry.name}`} onPress={() => onMenu(entry)} />
       ) : null}
     </View>
@@ -287,6 +301,7 @@ export const FileTile = memo(function FileTile({
 }: Props & { width: number }) {
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
+  const longPress = onLongPress ?? onMenu;
   return (
     <View
       style={[
@@ -301,7 +316,7 @@ export const FileTile = memo(function FileTile({
     >
       <Pressable
         onPress={() => onPress(entry)}
-        onLongPress={onLongPress ? () => onLongPress(entry) : onMenu ? () => onMenu(entry) : undefined}
+        onLongPress={longPress && (() => longPress(entry))}
         delayLongPress={LONG_PRESS_MS}
         unstable_pressDelay={LIST_PRESS_DELAY_MS}
         android_ripple={{ color: colors.outlineVariant }}
@@ -340,7 +355,8 @@ export const FileTile = memo(function FileTile({
         >
           <Check selected={selected} />
         </View>
-      ) : onMenu ? (
+      ) : null}
+      {onMenu && selected === undefined ? (
         // The 48dp button is centred on the title bar and pushed past the edge, so its icon takes only `menu` of the bar
         <View
           style={[styles.tileMenuOverlay, { top: (sizes.head - 48) / 2, right: (sizes.menu - 48) / 2 }]}

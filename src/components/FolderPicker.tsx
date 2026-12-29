@@ -1,12 +1,13 @@
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FileRow } from '@/components/FileItem';
+import { Loaded } from '@/components/Loaded';
 import { useClient } from '@/session/auth';
 import { useDrives, useListing } from '@/store/data';
 import { driveIcon } from '@/shared/format';
 import { parentPath } from '@/shared/paths';
 import type { Drive } from '@/api/types';
-import { EmptyState, Spinner } from '@/ui/indicators';
+import { EmptyState } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import { useColors } from '@/ui/theme';
 import { LIST_PRESS_DELAY_MS } from '@/ui/press';
@@ -67,38 +68,38 @@ export function FolderPicker({
             exclude={exclude?.driveId === drive.id ? exclude.paths : undefined}
             onOpen={(p) => onNavigate({ drive, path: p })}
           />
-        ) : drives.data ? (
-          <FlatList
-            data={drives.data}
-            keyExtractor={(d) => d.id}
-            renderItem={({ item }) => (
-              <Pressable
-                onPress={() => onNavigate({ drive: item, path: '/' })}
-                unstable_pressDelay={LIST_PRESS_DELAY_MS}
-                android_ripple={{ color: colors.outlineVariant }}
-                style={styles.driveRow}
-              >
-                <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
-                  <Icon name={driveIcon(item.type)} color={colors.onSecondaryContainer} />
-                </View>
-                <Text variant="bodyLarge" style={{ flex: 1 }}>
-                  {item.name}
-                </Text>
-              </Pressable>
-            )}
-          />
-        ) : drives.error ? (
-          <EmptyState
-            icon="cloud-off-outline"
-            title="Couldn't load your spaces"
-            body={drives.error}
-            action={{ title: 'Try again', onPress: drives.refresh }}
-          />
         ) : (
-          <Spinner />
+          <Loaded state={drives} errorTitle="Couldn't load your spaces">
+            {(spaces) => <SpaceList spaces={spaces} onOpen={(space) => onNavigate({ drive: space, path: '/' })} />}
+          </Loaded>
         )}
       </View>
     </View>
+  );
+}
+
+function SpaceList({ spaces, onOpen }: { spaces: Drive[]; onOpen: (space: Drive) => void }) {
+  const colors = useColors();
+  return (
+    <FlatList
+      data={spaces}
+      keyExtractor={(d) => d.id}
+      renderItem={({ item }) => (
+        <Pressable
+          onPress={() => onOpen(item)}
+          unstable_pressDelay={LIST_PRESS_DELAY_MS}
+          android_ripple={{ color: colors.outlineVariant }}
+          style={styles.driveRow}
+        >
+          <View style={[styles.driveIcon, { backgroundColor: colors.secondaryContainer }]}>
+            <Icon name={driveIcon(item.type)} color={colors.onSecondaryContainer} />
+          </View>
+          <Text variant="bodyLarge" style={{ flex: 1 }}>
+            {item.name}
+          </Text>
+        </Pressable>
+      )}
+    />
   );
 }
 
@@ -114,27 +115,20 @@ function FolderList({
   onOpen: (path: string) => void;
 }) {
   const client = useClient();
-  const { data, error, loading, refresh } = useListing(client, drive, path);
-  const folders = (data ?? []).filter((e) => e.isDir && !exclude?.includes(e.path));
-  if (loading) return <Spinner />;
-  if (error && !data)
-    return (
-      <EmptyState
-        icon="cloud-off-outline"
-        title="Couldn't open this folder"
-        body={error}
-        action={{ title: 'Try again', onPress: refresh }}
-      />
-    );
+  const listing = useListing(client, drive, path);
   return (
-    <FlatList
-      data={folders}
-      keyExtractor={(e) => e.path}
-      renderItem={({ item }) => <FileRow entry={item} thumb={null} onPress={(e) => onOpen(e.path)} />}
-      ListEmptyComponent={
-        <EmptyState icon="folder-outline" title="No folders here" body="You can still choose this folder." />
-      }
-    />
+    <Loaded state={listing} errorTitle="Couldn't open this folder">
+      {(entries) => (
+        <FlatList
+          data={entries.filter((e) => e.isDir && !exclude?.includes(e.path))}
+          keyExtractor={(e) => e.path}
+          renderItem={({ item }) => <FileRow entry={item} thumb={null} onPress={(e) => onOpen(e.path)} />}
+          ListEmptyComponent={
+            <EmptyState icon="folder-outline" title="No folders here" body="You can still choose this folder." />
+          }
+        />
+      )}
+    </Loaded>
   );
 }
 

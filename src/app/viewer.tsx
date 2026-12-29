@@ -39,16 +39,16 @@ export default function ViewerScreen() {
   const prefs = usePrefs();
   const error = listing.error ?? drives.error;
 
+  const content = () => {
+    if (drive && listing.data)
+      return <Pager client={client} drive={drive} images={imagesIn(listing.data, prefs)} first={params.path} />;
+    return error ? <Problem text={error} /> : <Spinner />;
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      {drive && listing.data ? (
-        <Pager client={client} drive={drive} images={imagesIn(listing.data, prefs)} first={params.path} />
-      ) : error ? (
-        <Problem text={error} />
-      ) : (
-        <Spinner />
-      )}
+      {content()}
     </View>
   );
 }

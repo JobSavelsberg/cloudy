@@ -27,7 +27,7 @@ const parser = new XMLParser({
 type Props = Record<string, unknown>;
 
 function str(v: unknown): string {
-  return typeof v === 'string' ? v : v == null ? '' : String(v);
+  return v == null ? '' : String(v);
 }
 
 function safeDecode(s: string): string {
@@ -224,7 +224,7 @@ function decodeEntities(s: string): string {
 /** Splits a highlights snippet into plain and matched parts, dropping any other markup. */
 export function matchPartsFromHighlights(snippet: string): { text: string; match: boolean }[] {
   const parts: { text: string; match: boolean }[] = [];
-  const clean = (t: string) => decodeEntities(t.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ');
+  const clean = (t: string) => decodeEntities(t.replace(/<[^<>]*>/g, '')).replace(/\s+/g, ' ');
   const re = /<mark>([\s\S]*?)<\/mark>/g;
   let last = 0;
   for (let m = re.exec(snippet); m; m = re.exec(snippet)) {

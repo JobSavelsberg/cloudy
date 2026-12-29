@@ -3,7 +3,7 @@ import { ActivityIndicator, type ColorValue, Pressable, StyleSheet, View, type V
 import type { IconName } from '@/shared/format';
 
 import { Icon, Text } from './Text';
-import { useColors } from './theme';
+import { type Colors, useColors } from './theme';
 
 export function IconButton({
   icon,
@@ -39,6 +39,12 @@ export function IconButton({
 
 type ButtonKind = 'filled' | 'tonal' | 'text' | 'outlined';
 
+function buttonColors(kind: ButtonKind, colors: Colors): { background: ColorValue; foreground: ColorValue } {
+  if (kind === 'filled') return { background: colors.primary, foreground: colors.onPrimary };
+  if (kind === 'tonal') return { background: colors.secondaryContainer, foreground: colors.onSecondaryContainer };
+  return { background: 'transparent', foreground: colors.primary };
+}
+
 export function Button({
   title,
   onPress,
@@ -60,10 +66,8 @@ export function Button({
   color?: ColorValue;
 }) {
   const colors = useColors();
-  const backgroundColor =
-    kind === 'filled' ? colors.primary : kind === 'tonal' ? colors.secondaryContainer : 'transparent';
-  const foregroundColor =
-    color ?? (kind === 'filled' ? colors.onPrimary : kind === 'tonal' ? colors.onSecondaryContainer : colors.primary);
+  const { background, foreground } = buttonColors(kind, colors);
+  const foregroundColor = color ?? foreground;
   const off = disabled || loading;
   return (
     <View style={[styles.buttonClip, style]}>
@@ -75,16 +79,13 @@ export function Button({
         android_ripple={{ color: foregroundColor }}
         style={[
           styles.button,
-          { backgroundColor, paddingHorizontal: kind === 'text' ? 12 : 24 },
+          { backgroundColor: background, paddingHorizontal: kind === 'text' ? 12 : 24 },
           kind === 'outlined' && { borderWidth: 1, borderColor: colors.outline },
           off && { opacity: 0.5 },
         ]}
       >
-        {loading ? (
-          <ActivityIndicator size="small" color={foregroundColor as string} />
-        ) : icon ? (
-          <Icon name={icon} size={18} color={foregroundColor} />
-        ) : null}
+        {loading ? <ActivityIndicator size="small" color={foregroundColor as string} /> : null}
+        {icon && !loading ? <Icon name={icon} size={18} color={foregroundColor} /> : null}
         <Text variant="labelLarge" color={foregroundColor}>
           {title}
         </Text>

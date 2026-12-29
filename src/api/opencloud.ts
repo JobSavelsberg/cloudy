@@ -41,6 +41,9 @@ type GraphDrive = {
   special?: { specialFolder?: { name?: string }; webDavUrl?: string }[];
 };
 
+/** Spaces with a fixed name; the others go by their own. */
+const DRIVE_NAMES: Partial<Record<string, string>> = { personal: 'Personal', virtual: 'Shared with me' };
+
 /** Lets the server generate a preview for these types. */
 function hasPreview(mime: string): boolean {
   return mime.startsWith('image/') || mime === 'application/pdf';
@@ -129,7 +132,7 @@ export class OpenCloudClient implements Client {
       .filter((d) => d.root?.webDavUrl && d.root.deleted?.state !== 'trashed' && d.driveType !== 'mountpoint')
       .map<Drive>((d) => ({
         id: d.id,
-        name: d.driveType === 'personal' ? 'Personal' : d.driveType === 'virtual' ? 'Shared with me' : d.name,
+        name: DRIVE_NAMES[d.driveType] ?? d.name,
         type: d.driveType,
         webDavUrl: withoutTrailingSlash(d.root!.webDavUrl!),
         description: d.description,

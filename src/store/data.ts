@@ -197,18 +197,14 @@ export function toScreenState<T>(
   data: T | undefined,
   error: Error | null,
 ): Pick<ScreenState<T>, 'data' | 'error' | 'loading'> {
-  const network = error !== null && isNetworkError(error);
-  return {
-    data,
-    // Offline with something to show: keep showing it (the banner says why)
-    error:
-      error === null || (network && data !== undefined)
-        ? null
-        : network
-          ? `You're offline, and this wasn't saved on the phone`
-          : errorMessage(error),
-    loading: data === undefined && error === null,
-  };
+  return { data, error: shownError(error, data !== undefined), loading: data === undefined && error === null };
+}
+
+function shownError(error: Error | null, hasData: boolean): string | null {
+  if (!error) return null;
+  if (!isNetworkError(error)) return errorMessage(error);
+  // Offline with something to show: keep showing it (the banner says why)
+  return hasData ? null : "You're offline, and this wasn't saved on the phone";
 }
 
 function useServerQuery<T>(options: ReturnType<typeof serverQuery<T>>): ScreenState<T> {

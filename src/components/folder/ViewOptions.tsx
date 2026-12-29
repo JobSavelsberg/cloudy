@@ -46,7 +46,7 @@ export function ViewOptions({
             label={sort.label}
             value={active}
             // Tap the active sort again to flip its direction
-            detail={active ? sort.order[prefs.reverse ? 1 : 0] : undefined}
+            detail={active ? sort.order[Number(prefs.reverse)] : undefined}
             checkIcon={prefs.reverse ? 'arrow-up' : 'arrow-down'}
             onPress={() => {
               if (active) setPref('reverse', !prefs.reverse);
