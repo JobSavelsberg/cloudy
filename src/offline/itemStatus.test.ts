@@ -8,9 +8,9 @@ import { clearCaches, saveListing } from '@/store/data';
 import { clearSaved } from '@/store/saved';
 import type { Client, Drive, Entry } from '@/api/types';
 
-const client = { server: 's', isDemo: true } as Client;
+const client = { server: 's', isDemo: true, cachedCopy: () => null } as unknown as Client;
 const drive = { id: 'd', name: 'Personal' } as Drive;
-const file = { path: '/A/1.txt', name: '1.txt', fileId: 'f1', isDir: false } as Entry;
+const file = { path: '/A/1.txt', name: '1.txt', fileId: 'f1', isDir: false, mime: 'text/plain' } as Entry;
 const folder = { path: '/A', name: 'A', fileId: 'a', isDir: true } as Entry;
 
 const copy = { server: 's', driveId: 'd', path: '/A/1.txt', own: true, folders: [] } as unknown as OfflineCopy;
@@ -32,9 +32,19 @@ test('online, everything can be opened', () => {
   assert.deepEqual(itemStatus(online(EMPTY_INDEX), client, drive, file), { isComplete: false, isUnavailable: false });
 });
 
-test('without a connection, only a kept file can be opened', () => {
+test('without a connection, a file can be opened if it is kept', () => {
   assert.equal(itemStatus(offline(EMPTY_INDEX), client, drive, file).isUnavailable, true);
   assert.deepEqual(itemStatus(offline(withCopy), client, drive, file), { isComplete: true, isUnavailable: false });
+});
+
+test('without a connection, a file that was opened or uploaded before opens too, but is not marked as kept', () => {
+  const withCache = { ...client, cachedCopy: () => 'file:///cache/1.txt' } as Client;
+  assert.deepEqual(itemStatus(offline(EMPTY_INDEX), withCache, drive, file), {
+    isComplete: false,
+    isUnavailable: false,
+  });
+  const photo = { ...file, mime: 'image/jpeg' };
+  assert.equal(itemStatus(offline(EMPTY_INDEX), withCache, drive, photo).isUnavailable, true);
 });
 
 test('without a connection, a folder needs something kept in it and a saved listing', () => {

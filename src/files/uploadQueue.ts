@@ -162,11 +162,12 @@ export class UploadQueue {
   /** Uploads the first job, and takes it off the list. False if there is no connection for it. */
   private async runFirst(): Promise<boolean> {
     const [job] = this.jobs;
+    let isSent = false;
     this.update(job.id, { status: 'uploading' });
     try {
       await this.sendUnderFreeName(job);
+      isSent = true;
       this.update(job.id, { status: 'done', progress: 1 });
-      this.store.release(job);
     } catch (e) {
       if (!this.jobs.includes(job)) return true; // cancelled
       if (this.isStopped) return false;
@@ -183,6 +184,11 @@ export class UploadQueue {
     this.save();
     const moreForThisFolder = this.jobs.some((j) => j.drive.id === job.drive.id && j.dir === job.dir);
     if (!moreForThisFolder) notifyChanged(this.client, job.drive, job.dir);
+    if (isSent) {
+      // Only now it is off the saved list: if the app ends meanwhile, it isn't uploaded again
+      await this.client.keepUploaded(job.drive, job.dir, job.file);
+      this.store.release(job);
+    }
     return true;
   }
 

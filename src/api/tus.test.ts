@@ -1,12 +1,13 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import { sha1 } from '../../modules/file-access';
 import { OpenCloudClient, UPLOAD_IN_PARTS_FROM } from './opencloud';
 import { creationHeaders, nextPartSize, settling } from './tus';
 import type { Drive } from './types';
+import { parseListing } from './webdav';
 import { file as davFile, multistatus, ROOT } from './webdav.fixtures';
 
 const SERVER = 'https://cloud.example.com';
@@ -267,6 +268,34 @@ describe('uploading a small file in one go', () => {
     server.log = [];
     await upload();
     assert.deepEqual(server.log, ['PROPFIND']);
+  });
+});
+
+describe('keeping a file that was just uploaded', () => {
+  const upload = { ...local, name: 'big.bin', mime: 'video/mp4' };
+  const newClient = () => new OpenCloudClient(SERVER, { getToken: async () => 'token', currentToken: () => 'token' });
+  const kept = async (file: typeof upload, serverSize: number) => {
+    const server = fakeServer();
+    server.existing = { size: serverSize };
+    const client = newClient();
+    await client.keepUploaded(drive, '/', file);
+    return { server, client };
+  };
+
+  test('opening it needs no download', async () => {
+    const { server, client } = await kept(upload, SIZE);
+    const [entry] = parseListing(multistatus(davFile('/dav/spaces/abc%24123/big.bin', SIZE)), ROOT, '/');
+    server.log = [];
+    const uri = await client.download(drive, entry);
+    assert.equal(new File(uri).textSync() === content, true);
+    assert.deepEqual(server.log, []);
+  });
+
+  test('not when the server has something else, and not for photos', async () => {
+    new Directory(Paths.cache, 'files').delete();
+    await kept(upload, 5);
+    await kept({ ...upload, mime: 'image/jpeg' }, SIZE);
+    assert.equal(new Directory(Paths.cache, 'files').exists, false);
   });
 });
 

@@ -101,4 +101,8 @@ export class File {
 }
 
 export const FileMode = { ReadWrite: 'rw', ReadOnly: 'r' };
-export const Paths = { document: new Directory('file:///document'), cache: new Directory('file:///cache') };
+export const Paths = {
+  document: new Directory('file:///document'),
+  cache: new Directory('file:///cache'),
+  availableDiskSpace: 1e12,
+};

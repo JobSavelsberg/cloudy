@@ -23,10 +23,12 @@ export function itemStatus(
 ): ItemStatus {
   const { index, downloads, isDisconnected } = offline;
   const { isKept, isKeptDirectly, isComplete } = offlineState(index, client, drive, entry);
-  // Without a connection a folder opens if something in it can; a file, if it is kept
+  // Without a connection a folder opens if something in it is kept; a file, if it is kept or was opened or
+  // uploaded before. Not photos: the viewer shows them from the server
   const canOpenFolder = () =>
     (isKept || hasOfflineInside(index, client, drive, entry.path)) && hasSavedListing(client, drive, entry.path);
-  const isOnPhone = () => (entry.isDir ? canOpenFolder() : isComplete);
+  const canOpenFile = () => isComplete || (!entry.mime.startsWith('image/') && !!client.cachedCopy(entry));
+  const isOnPhone = () => (entry.isDir ? canOpenFolder() : canOpenFile());
   const status = { isComplete, isUnavailable: isDisconnected && !isOnPhone() };
   if (!isKeptDirectly || isComplete) return status;
 

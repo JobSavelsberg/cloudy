@@ -27,7 +27,7 @@ export function gridSize(width: number, compact: boolean) {
 
 /** Greyed-out items, without a connection: there is nothing on the phone to show for them. */
 function explainUnavailable(entry: Entry) {
-  const reason = entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't kept on this phone";
+  const reason = entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't on this phone";
   ToastAndroid.show(reason, ToastAndroid.SHORT);
 }
 

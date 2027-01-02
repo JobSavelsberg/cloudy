@@ -254,6 +254,12 @@ export class DemoClient implements Client {
     return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;
   }
 
+  cachedCopy(): string | null {
+    return null;
+  }
+
+  async keepUploaded(): Promise<void> {}
+
   async upload(
     drive: Drive,
     dirPath: string,
