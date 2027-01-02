@@ -254,6 +254,10 @@ export class DemoClient implements Client {
     return `${dir.replace(/\/$/, '')}/${encodeURIComponent(entry.name)}`;
   }
 
+  async mediaSource(): Promise<ImageSource | null> {
+    return null;
+  }
+
   cachedCopy(): string | null {
     return null;
   }

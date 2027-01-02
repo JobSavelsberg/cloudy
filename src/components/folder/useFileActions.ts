@@ -39,7 +39,7 @@ export function useFileActions(client: Client, drive: Drive, reload: () => void)
     }
   }, []);
 
-  /** Photos open in Cloudy's viewer, everything else in another app. */
+  /** Photos, videos and audio open in Cloudy's viewer, everything else in another app. */
   const open = useCallback(
     (entry: Entry) => {
       if (isViewable(entry)) router.push({ pathname: '/viewer', params: { driveId: drive.id, path: entry.path } });
