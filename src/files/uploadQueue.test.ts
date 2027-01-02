@@ -21,8 +21,12 @@ function fakeServer(names: string[] = []) {
     /** The addresses uploads went on with. */
     resumed: [] as (string | null)[],
     beforeUpload: undefined as ((name: string) => void) | undefined,
+    onKeep: undefined as ((name: string) => void) | undefined,
     client: {
       server: 'https://cloud.example.com',
+      async keepUploaded(_drive: Drive, _dir: string, local: LocalFile) {
+        server.onKeep?.(local.name);
+      },
       async ping() {
         if (server.isDown) throw new TypeError('Network request failed');
       },
@@ -95,6 +99,16 @@ describe('UploadQueue', () => {
     await queue.enqueue(drive, '/', [file('a'), file('b'), file('c')]);
     assert.deepEqual(server.uploaded, ['/a', '/b', '/c']);
     assert.deepEqual(states(), ['a: done', 'b: done', 'c: done']);
+  });
+
+  test('keeps a copy of what was uploaded, once it is off the saved list and while the file is there', async () => {
+    const server = fakeServer(['a']);
+    const { queue, store } = newQueue(server.client);
+    const kept: unknown[] = [];
+    server.onKeep = (name) => kept.push([name, store.saved.length, store.released.length]);
+    await queue.enqueue(drive, '/', [file('a')]);
+    assert.deepEqual(kept, [['a (1)', 0, 0]]);
+    assert.deepEqual(store.released, ['a (1)']);
   });
 
   test('a name that exists gets a number, also twice in one go', async () => {

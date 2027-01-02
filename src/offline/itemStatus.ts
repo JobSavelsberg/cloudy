@@ -1,3 +1,4 @@
+import { hasCachedInside, isFileCached } from './cached';
 import { type FirstDownload, hasOfflineInside, offlineState } from './offline';
 import { type OfflineIndex, offlineKey } from './offlineIndex';
 import { hasSavedListing } from '@/store/data';
@@ -9,6 +10,8 @@ export type ItemStatus = {
   isComplete: boolean;
   /** No connection, and nothing on the phone to open. */
   isUnavailable: boolean;
+  /** No connection, and not kept, but it is cached, or has cached files inside (see cached.ts). */
+  isCached: boolean;
   /** 0..1 while it was asked for and isn't complete yet. */
   progress?: number;
   /** What an unfinished download waits for, if it isn't running. */
@@ -23,11 +26,13 @@ export function itemStatus(
 ): ItemStatus {
   const { index, downloads, isDisconnected } = offline;
   const { isKept, isKeptDirectly, isComplete } = offlineState(index, client, drive, entry);
-  // Without a connection a folder opens if something in it can; a file, if it is kept
+  // Without a connection a folder opens if something in it is kept
   const canOpenFolder = () =>
     (isKept || hasOfflineInside(index, client, drive, entry.path)) && hasSavedListing(client, drive, entry.path);
-  const isOnPhone = () => (entry.isDir ? canOpenFolder() : isComplete);
-  const status = { isComplete, isUnavailable: isDisconnected && !isOnPhone() };
+  const isOnPhone = isDisconnected && (entry.isDir ? canOpenFolder() : isComplete);
+  const isInCache = () => (entry.isDir ? hasCachedInside(client, drive, entry.path) : isFileCached(client, entry));
+  const isCached = isDisconnected && !isOnPhone && isInCache();
+  const status = { isComplete, isCached, isUnavailable: isDisconnected && !isOnPhone && !isCached };
   if (!isKeptDirectly || isComplete) return status;
 
   const download = downloads[offlineKey(client.server, drive.id, entry)];

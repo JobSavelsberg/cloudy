@@ -93,11 +93,18 @@ function transferError(e: unknown): unknown {
 /** How far the clocks of the phone and the server may be apart. */
 const CLOCK_DIFFERENCE_MS = 10_000;
 
+/** An uploaded file is only kept if it takes less than this of the free space. */
+const MAX_SHARE_OF_FREE_SPACE = 0.1;
+
 const childrenOf = (dir: Directory) => (dir.exists ? dir.list().filter((item) => item instanceof Directory) : []);
 
 function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
+
+/** Downloaded and uploaded files: a folder per file, with a folder per version in it. */
+const cacheRoot = new Directory(Paths.cache, 'files');
+const cacheFolder = (entry: Entry) => cacheSafe(entry.fileId || entry.path);
 
 export class OpenCloudClient implements Client {
   readonly isDemo = false;
@@ -218,7 +225,7 @@ export class OpenCloudClient implements Client {
 
   /** Where a download of this version of the file goes; the etag in the path drops stale copies. */
   private cached(entry: Entry): { dir: Directory; file: File; complete: boolean } {
-    const dir = new Directory(Paths.cache, 'files', cacheSafe(entry.fileId || entry.path), cacheSafe(entry.etag));
+    const dir = new Directory(cacheRoot, cacheFolder(entry), cacheSafe(entry.etag));
     const file = new File(dir, entry.name);
     return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
   }
@@ -238,6 +245,16 @@ export class OpenCloudClient implements Client {
     return null;
   }
 
+  cachedCopy(entry: Entry): string | null {
+    const { dir, file, complete } = this.cached(entry);
+    return complete ? file.uri : (this.earlierCopy(entry, dir)?.uri ?? null);
+  }
+
+  cachedAmong(files: readonly Entry[]): Entry[] {
+    const folders = new Set(childrenOf(cacheRoot).map((dir) => withoutTrailingSlash(dir.name)));
+    return files.filter((file) => folders.has(cacheFolder(file)) && this.cachedCopy(file));
+  }
+
   private deleteCopies(dir: Directory) {
     try {
       for (const version of childrenOf(dir)) version.delete();
@@ -245,10 +262,9 @@ export class OpenCloudClient implements Client {
   }
 
   async download(drive: Drive, entry: Entry, onProgress?: Progress, signal?: AbortSignal): Promise<string> {
-    const { dir, file: target, complete } = this.cached(entry);
-    if (complete) return target.uri;
-    const earlier = this.earlierCopy(entry, dir);
-    if (earlier) return earlier.uri;
+    const copy = this.cachedCopy(entry);
+    if (copy) return copy;
+    const { dir, file: target } = this.cached(entry);
     this.deleteCopies(dir.parentDirectory); // older versions: of no more use
 
     dir.create({ intermediates: true, idempotent: true });
@@ -309,7 +325,7 @@ export class OpenCloudClient implements Client {
   }
 
   /** What is at `path` now, or null. */
-  private async stat(drive: Drive, path: string): Promise<{ size: number } | null> {
+  private async stat(drive: Drive, path: string): Promise<Entry | { size: number } | null> {
     try {
       const xml = await this.readText(this.davUrl(drive, path), {
         method: 'PROPFIND',
@@ -445,6 +461,19 @@ export class OpenCloudClient implements Client {
     await this.assertFree(drive, path);
     options.session?.save(SENT_WHOLE);
     await this.sendWhole(drive, dir, local, onProgress, options);
+  }
+
+  async keepUploaded(drive: Drive, dir: string, local: LocalFile): Promise<void> {
+    if (local.mime.startsWith('image/')) return; // these open as a preview from the server
+    try {
+      const source = new File(local.uri);
+      const entry = await this.stat(drive, joinPath(dir, local.name));
+      if (!entry || !('etag' in entry) || entry.size !== source.size) return;
+      if (entry.size > Paths.availableDiskSpace * MAX_SHARE_OF_FREE_SPACE) return;
+      const { dir: target, file } = this.cached(entry);
+      target.create({ intermediates: true, idempotent: true });
+      await source.copy(file, { overwrite: true });
+    } catch {} // then it is downloaded when it's opened
   }
 
   /** Uploads a file in one go. */

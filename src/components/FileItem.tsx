@@ -21,6 +21,8 @@ type Props = {
   offline?: boolean;
   /** No connection, and not on the phone: greyed out. */
   unavailable?: boolean;
+  /** Something to know about the item, which a row shows in place of its size and date. */
+  note?: string;
   onPress: (entry: Entry) => void;
   onMenu?: (entry: Entry) => void;
   /** Long press: starts or changes a selection. Without it, a long press opens the menu. */
@@ -202,6 +204,7 @@ export const FileRow = memo(function FileRow({
   onMenu,
   onLongPress,
   selected,
+  note,
   showColor = true,
   showSize = true,
   showModified = true,
@@ -210,7 +213,7 @@ export const FileRow = memo(function FileRow({
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
   const longPress = onLongPress ?? onMenu;
-  const details = waiting ?? subtitle(entry, showSize, showModified);
+  const details = waiting ?? note ?? subtitle(entry, showSize, showModified);
   return (
     <View
       style={[
