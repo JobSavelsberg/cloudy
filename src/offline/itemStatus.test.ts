@@ -8,7 +8,7 @@ import { clearCaches, saveListing } from '@/store/data';
 import { clearSaved } from '@/store/saved';
 import type { Client, Drive, Entry } from '@/api/types';
 
-const client = { server: 's', isDemo: true, cachedCopy: () => null } as unknown as Client;
+const client = { server: 's', isDemo: true, cachedCopy: () => null, cachedAmong: () => [] } as unknown as Client;
 const drive = { id: 'd', name: 'Personal' } as Drive;
 const file = { path: '/A/1.txt', name: '1.txt', fileId: 'f1', isDir: false, mime: 'text/plain' } as Entry;
 const folder = { path: '/A', name: 'A', fileId: 'a', isDir: true } as Entry;
@@ -29,20 +29,31 @@ afterEach(() => {
 });
 
 test('online, everything can be opened', () => {
-  assert.deepEqual(itemStatus(online(EMPTY_INDEX), client, drive, file), { isComplete: false, isUnavailable: false });
+  assert.deepEqual(itemStatus(online(EMPTY_INDEX), client, drive, file), {
+    isComplete: false,
+    isCached: false,
+    isUnavailable: false,
+  });
 });
 
 test('without a connection, a file can be opened if it is kept', () => {
   assert.equal(itemStatus(offline(EMPTY_INDEX), client, drive, file).isUnavailable, true);
-  assert.deepEqual(itemStatus(offline(withCopy), client, drive, file), { isComplete: true, isUnavailable: false });
+  assert.deepEqual(itemStatus(offline(withCopy), client, drive, file), {
+    isComplete: true,
+    isCached: false,
+    isUnavailable: false,
+  });
 });
 
 test('without a connection, a file that was opened or uploaded before opens too, but is not marked as kept', () => {
   const withCache = { ...client, cachedCopy: () => 'file:///cache/1.txt' } as Client;
   assert.deepEqual(itemStatus(offline(EMPTY_INDEX), withCache, drive, file), {
     isComplete: false,
+    isCached: true,
     isUnavailable: false,
   });
+  assert.equal(itemStatus(offline(withCopy), withCache, drive, file).isCached, false);
+  assert.equal(itemStatus(online(EMPTY_INDEX), withCache, drive, file).isCached, false);
   const photo = { ...file, mime: 'image/jpeg' };
   assert.equal(itemStatus(offline(EMPTY_INDEX), withCache, drive, photo).isUnavailable, true);
 });

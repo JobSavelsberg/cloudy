@@ -6,7 +6,7 @@ import type { useSelection } from './useSelection';
 import { FileRow, FileTile } from '@/components/FileItem';
 import { Loaded } from '@/components/Loaded';
 import { usePrefs } from '@/files/prefs';
-import { itemStatus } from '@/offline/itemStatus';
+import { type ItemStatus, itemStatus } from '@/offline/itemStatus';
 import { useFirstDownloads, useOffline } from '@/offline/offline';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
@@ -27,9 +27,16 @@ export function gridSize(width: number, compact: boolean) {
 
 /** Greyed-out items, without a connection: there is nothing on the phone to show for them. */
 function explainUnavailable(entry: Entry) {
-  const reason = entry.isDir ? 'Nothing in this folder is kept on this phone' : "This file isn't on this phone";
-  ToastAndroid.show(reason, ToastAndroid.SHORT);
+  const reason = entry.isDir ? 'Nothing in this folder is on this phone' : "This file isn't on this phone";
+  ToastAndroid.show(`${reason}. Use “Keep on this phone” while you're online`, ToastAndroid.LONG);
 }
+
+/** Said when opening a cached file: it works now, but may not next time. Tiles have no room for the note. */
+function explainCached() {
+  ToastAndroid.show('Cached copy. To always have it, use “Keep on this phone”', ToastAndroid.LONG);
+}
+
+const cachedNote = (entry: Entry) => (entry.isDir ? 'Cached files inside' : 'Cached on this phone');
 
 type Props = {
   drive: Drive;
@@ -85,6 +92,15 @@ export function FolderList({
     [selecting, toggle, onPress],
   );
 
+  const onCachedPress = (entry: Entry) => {
+    if (!selecting && !entry.isDir) explainCached();
+    onItemPress(entry);
+  };
+  const pressHandler = ({ isUnavailable, isCached }: ItemStatus) => {
+    if (isUnavailable && !selecting) return explainUnavailable;
+    return isCached ? onCachedPress : onItemPress;
+  };
+
   const renderItem = ({ item }: { item: Entry }) => {
     const status = itemStatus({ index, downloads, isDisconnected }, client, drive, item);
     const props = {
@@ -94,7 +110,8 @@ export function FolderList({
       waiting: status.waiting,
       offline: status.isComplete,
       unavailable: status.isUnavailable,
-      onPress: status.isUnavailable && !selecting ? explainUnavailable : onItemPress,
+      note: status.isCached ? cachedNote(item) : undefined,
+      onPress: pressHandler(status),
       onMenu,
       onLongPress: toggle,
       selected: isSelected(item),

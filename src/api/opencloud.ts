@@ -102,6 +102,10 @@ function cacheSafe(s: string): string {
   return s.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x';
 }
 
+/** Downloaded and uploaded files: a folder per file, with a folder per version in it. */
+const cacheRoot = new Directory(Paths.cache, 'files');
+const cacheFolder = (entry: Entry) => cacheSafe(entry.fileId || entry.path);
+
 export class OpenCloudClient implements Client {
   readonly isDemo = false;
   readonly server: string;
@@ -221,7 +225,7 @@ export class OpenCloudClient implements Client {
 
   /** Where a download of this version of the file goes; the etag in the path drops stale copies. */
   private cached(entry: Entry): { dir: Directory; file: File; complete: boolean } {
-    const dir = new Directory(Paths.cache, 'files', cacheSafe(entry.fileId || entry.path), cacheSafe(entry.etag));
+    const dir = new Directory(cacheRoot, cacheFolder(entry), cacheSafe(entry.etag));
     const file = new File(dir, entry.name);
     return { dir, file, complete: file.exists && (entry.size === 0 || file.size === entry.size) };
   }
@@ -244,6 +248,11 @@ export class OpenCloudClient implements Client {
   cachedCopy(entry: Entry): string | null {
     const { dir, file, complete } = this.cached(entry);
     return complete ? file.uri : (this.earlierCopy(entry, dir)?.uri ?? null);
+  }
+
+  cachedAmong(files: readonly Entry[]): Entry[] {
+    const folders = new Set(childrenOf(cacheRoot).map((dir) => withoutTrailingSlash(dir.name)));
+    return files.filter((file) => folders.has(cacheFolder(file)) && this.cachedCopy(file));
   }
 
   private deleteCopies(dir: Directory) {

@@ -136,6 +136,12 @@ export function saveListing(client: Client, drive: Drive, path: string, entries:
   if (queryClient.getQueryData(key) !== undefined) queryClient.setQueryData(key, entries);
 }
 
+/** What is known of a folder without asking the server. */
+export function savedListing(client: Client, drive: Drive, path: string): Entry[] | undefined {
+  const key = listingKey(client, drive.id, path);
+  return queryClient.getQueryData<Entry[]>(key) ?? readSaved<Entry[]>(savedKey(key));
+}
+
 /** Whether this folder can be shown without a connection. */
 export function hasSavedListing(client: Client, drive: Drive, path: string): boolean {
   const key = listingKey(client, drive.id, path);

@@ -258,6 +258,10 @@ export class DemoClient implements Client {
     return null;
   }
 
+  cachedAmong(): Entry[] {
+    return [];
+  }
+
   async keepUploaded(): Promise<void> {}
 
   async upload(

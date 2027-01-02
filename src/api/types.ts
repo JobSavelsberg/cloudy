@@ -94,6 +94,8 @@ export interface Client {
   renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource>;
   /** The URI of a copy in the app cache that `download` would reuse, or null. Android may clear it any time. */
   cachedCopy(entry: Entry): string | null;
+  /** The files that have such a copy. Quick, also for many. */
+  cachedAmong(files: readonly Entry[]): Entry[];
   /** Downloads a file into the app cache and returns its local URI. A signal stops a download. */
   download(drive: Drive, entry: Entry, onProgress?: Progress, signal?: AbortSignal): Promise<string>;
   /** Downloads a file into `dir` (a file:// directory that exists) under its own name, and returns its local URI. */
