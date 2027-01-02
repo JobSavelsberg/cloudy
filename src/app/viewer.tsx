@@ -9,14 +9,16 @@ import { useZoomGestureV3 } from 'react-native-zoom-reanimated';
 
 import { openEntry, shareEntry } from '@/files/actions';
 import { usePrefs } from '@/files/prefs';
-import { imagesIn, VIEWER_SIZE } from '@/files/viewer';
+import { isImage, viewableIn, VIEWER_SIZE } from '@/files/viewer';
+import { CantShow } from '@/components/CantShow';
+import { MediaPage } from '@/components/MediaPage';
 import { RemoteImage } from '@/components/RemoteImage';
 import { offlineCopyUri } from '@/offline/offline';
 import { useClient } from '@/session/auth';
 import { THUMB_SIZE } from '@/shared/config';
 import { parentPath } from '@/shared/paths';
 import { cachedDrives, useDrives, useListing } from '@/store/data';
-import { Button, IconButton } from '@/ui/buttons';
+import { IconButton } from '@/ui/buttons';
 import { Spinner } from '@/ui/indicators';
 import { Icon, Text } from '@/ui/Text';
 import type { Client, Drive, Entry } from '@/api/types';
@@ -26,10 +28,13 @@ const DIM = 'rgba(255,255,255,0.7)';
 
 type Size = { width: number; height: number };
 
-/** Space between photos while swiping. */
+/** Height of the bar at the top, below the status bar. */
+const BAR_HEIGHT = 52;
+
+/** Space between pages while swiping. */
 const GAP = 16;
 
-/** A folder's photos, full screen: swipe between them, pinch or double tap to zoom. */
+/** A folder's photos, videos and audio, full screen: swipe between them. Pinch or double tap a photo to zoom. */
 export default function ViewerScreen() {
   const params = useLocalSearchParams<{ driveId: string; path: string }>();
   const client = useClient();
@@ -41,7 +46,7 @@ export default function ViewerScreen() {
 
   const content = () => {
     if (drive && listing.data)
-      return <Pager client={client} drive={drive} images={imagesIn(listing.data, prefs)} first={params.path} />;
+      return <Pager client={client} drive={drive} entries={viewableIn(listing.data, prefs)} first={params.path} />;
     return error ? <Problem text={error} /> : <Spinner />;
   };
 
@@ -53,32 +58,33 @@ export default function ViewerScreen() {
   );
 }
 
-function Pager({ client, drive, images, first }: { client: Client; drive: Drive; images: Entry[]; first: string }) {
+function Pager({ client, drive, entries, first }: { client: Client; drive: Drive; entries: Entry[]; first: string }) {
   const insets = useSafeAreaInsets();
   // The list as it was when opened: the gallery goes by position, so it mustn't shift under it
-  const [photos] = useState(images);
-  const [index, setIndex] = useState(() => photos.findIndex((e) => e.path === first));
+  const [files] = useState(entries);
+  const [index, setIndex] = useState(() => files.findIndex((e) => e.path === first));
   // The space the gallery really has, measured (the window's size can include the system bars)
   const [space, setSpace] = useState<Size | null>(null);
   const [chrome, setChrome] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const currentPhoto = photos[index];
-  if (!currentPhoto) return <Problem text="This photo isn't in the folder any more." />;
+  const current = files[index];
+  if (!current) return <Problem text="This file isn't in the folder any more." />;
 
-  const runOnPhoto = (action: (entry: Entry) => Promise<unknown>) => {
+  const runOnFile = (action: (entry: Entry) => Promise<unknown>) => {
     setBusy(true);
-    void action(currentPhoto).finally(() => setBusy(false));
+    void action(current).finally(() => setBusy(false));
   };
 
   return (
     <>
       <View style={styles.fill} onLayout={(e) => setSpace(e.nativeEvent.layout)}>
         {space && (
-          // Android's own paging. Each page is a photo and the gap after it, so the list runs past the
+          // Android's own paging. Each page is a file and the gap after it, so the list runs past the
           // right edge of the screen by one gap.
           <FlatList
-            data={photos}
+            data={files}
+            extraData={index}
             keyExtractor={(e) => e.path}
             horizontal
             pagingEnabled
@@ -92,26 +98,39 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
             scrollEventThrottle={16}
             onScroll={(e) => {
               const i = Math.round(e.nativeEvent.contentOffset.x / (space.width + GAP));
-              if (i !== index && photos[i]) setIndex(i);
+              if (i !== index && files[i]) setIndex(i);
             }}
-            renderItem={({ item }) => (
-              <Page space={space} onTap={() => setChrome((c) => !c)}>
-                <Photo client={client} drive={drive} entry={item} space={space} />
-              </Page>
-            )}
+            renderItem={({ item }) =>
+              isImage(item) ? (
+                <Page space={space} onTap={() => setChrome((c) => !c)}>
+                  <Photo client={client} drive={drive} entry={item} space={space} />
+                </Page>
+              ) : (
+                <View style={{ marginRight: GAP }}>
+                  <MediaPage
+                    drive={drive}
+                    entry={item}
+                    size={space}
+                    isCurrent={item === current}
+                    startsPlaying={item.path === first}
+                    barHeight={insets.top + BAR_HEIGHT}
+                  />
+                </View>
+              )
+            }
           />
         )}
       </View>
-      {chrome && (
+      {(chrome || !isImage(current)) && (
         <View style={[styles.bar, { paddingTop: insets.top }]}>
           <IconButton icon="arrow-left" label="Back" onPress={() => router.back()} color={WHITE} />
           <View style={styles.title}>
             <Text variant="titleMedium" color={WHITE} numberOfLines={1}>
-              {currentPhoto.name}
+              {current.name}
             </Text>
-            {photos.length > 1 && (
+            {files.length > 1 && (
               <Text variant="bodySmall" color={DIM}>
-                {index + 1} of {photos.length}
+                {index + 1} of {files.length}
               </Text>
             )}
           </View>
@@ -122,13 +141,13 @@ function Pager({ client, drive, images, first }: { client: Client; drive: Drive;
               <IconButton
                 icon="share-variant"
                 label="Share"
-                onPress={() => runOnPhoto((e) => shareEntry(client, drive, e))}
+                onPress={() => runOnFile((e) => shareEntry(client, drive, e))}
                 color={WHITE}
               />
               <IconButton
                 icon="open-in-new"
                 label="Open in another app"
-                onPress={() => runOnPhoto((e) => openEntry(client, drive, e))}
+                onPress={() => runOnFile((e) => openEntry(client, drive, e))}
                 color={WHITE}
               />
             </>
@@ -178,13 +197,12 @@ function Photo({ client, drive, entry, space }: { client: Client; drive: Drive; 
 
   if (failed || !source) {
     return (
-      <View style={[styles.center, space]}>
-        <Icon name="image-off-outline" size={48} color={DIM} />
-        <Text color={WHITE} style={styles.message}>
-          {"Can't show this photo here"}
-        </Text>
-        <Button title="Open in another app" kind="tonal" onPress={() => openEntry(client, drive, entry)} />
-      </View>
+      <CantShow
+        icon="image-off-outline"
+        text="Can't show this photo here"
+        onOpenElsewhere={() => openEntry(client, drive, entry)}
+        style={space}
+      />
     );
   }
   return (

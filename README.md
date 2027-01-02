@@ -28,7 +28,8 @@ and edit your files, and keep the ones you need on your phone.
 - **Edit in other apps:** open a file in any app on your phone; your edits are uploaded when you
   return to Cloudy. If the file changed on the server in the meantime, your version is saved
   next to it.
-- **Photo viewer:** swipe through a folder's photos, and pinch or double tap to zoom.
+- **Viewer:** swipe through a folder's photos, videos and audio. Videos and audio play without
+  downloading them first.
 - **Offline:** keep files or whole folders on the phone, updated when they change. Folders you
   have opened before can be browsed without a connection.
 - **Search:** in the current folder or across all spaces, including the text inside documents

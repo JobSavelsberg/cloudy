@@ -90,6 +90,8 @@ export interface Client {
   /** The whole picture, fitted inside size×size (lists crop it to a square themselves). */
   thumbnail(drive: Drive, entry: Entry, size: number): ImageSource | null;
   driveImage(drive: Drive, size: number): ImageSource | null;
+  /** Where a video or audio file plays from while it loads, with a valid token (a new one if `renew`). */
+  mediaSource(drive: Drive, entry: Entry, renew: boolean): Promise<ImageSource | null>;
   /** The same image with a valid token. `rejected`: the server refused the token it had (401). */
   renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource>;
   /** The URI of a copy in the app cache that `download` would reuse, or null. Android may clear it any time. */

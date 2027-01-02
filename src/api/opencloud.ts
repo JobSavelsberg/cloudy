@@ -215,6 +215,11 @@ export class OpenCloudClient implements Client {
     };
   }
 
+  async mediaSource(drive: Drive, entry: Entry, renew: boolean): Promise<ImageSource> {
+    const token = await this.tokens.getToken(renew);
+    return { uri: this.davUrl(drive, entry.path), headers: { Authorization: `Bearer ${token}` } };
+  }
+
   async renewImage(source: ImageSource, rejected: boolean): Promise<ImageSource> {
     const used = source.headers?.Authorization;
     let token = await this.tokens.getToken();
