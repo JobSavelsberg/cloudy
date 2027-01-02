@@ -46,7 +46,15 @@ export function UploadBar() {
         {state === 'failed' ? button('Retry', retryUploads) : null}
         {isUnfinished ? null : button('Dismiss', clearFinishedUploads)}
       </View>
-      {isUnfinished ? <ProgressBar value={progress} style={{ marginTop: 10 }} /> : null}
+      {isUnfinished ? (
+        // The usual colours are for the other background: on this one the empty part would stand out
+        <ProgressBar
+          value={progress}
+          color={colors.inverseOnSurface}
+          trackColor="rgba(128,128,128,0.4)"
+          style={{ marginTop: 10 }}
+        />
+      ) : null}
     </View>
   );
 }

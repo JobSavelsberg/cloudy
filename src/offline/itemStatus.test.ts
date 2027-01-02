@@ -70,7 +70,7 @@ test('a first download shows its progress, and what it waits for when it is not 
   const paused = { 's|d|f1': { progress: 0.4, isRunning: false } };
   const status = (downloads: typeof running, isDisconnected = false) => {
     const { progress, waiting } = itemStatus({ index: pending, downloads, isDisconnected }, client, drive, file);
-    return [progress, waiting];
+    return [progress, waiting?.text];
   };
   assert.deepEqual(status(running), [0.4, undefined]);
   assert.deepEqual(status(paused), [0.4, 'Waiting to download']);

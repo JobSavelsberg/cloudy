@@ -4,11 +4,10 @@
  * stopped. Kept outside React, so it can be tested and doesn't depend on a screen.
  */
 import type { SavedUpload, UploadStore } from './uploadStore';
-import { isNetworkError } from '@/shared/network';
 import { uniqueName } from '@/shared/paths';
 import { checkConnection, errorMessage, isDisconnected, notifyChanged, onConnectionChange } from '@/store/data';
 import { transfer } from '@/store/transfer';
-import { type Client, type Drive, HttpError, type LocalFile } from '@/api/types';
+import { canWorkLater, type Client, type Drive, HttpError, type LocalFile } from '@/api/types';
 
 export type UploadItem = {
   id: string;
@@ -171,7 +170,7 @@ export class UploadQueue {
     } catch (e) {
       if (!this.jobs.includes(job)) return true; // cancelled
       if (this.isStopped) return false;
-      if (isNetworkError(e)) {
+      if (canWorkLater(e)) {
         this.showWaiting();
         this.tryAgainLater();
         return false;

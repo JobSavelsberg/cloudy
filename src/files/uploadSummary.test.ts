@@ -44,4 +44,5 @@ test('without a connection: that it waits, and for how many', () => {
   const summary = uploadSummary([item('a', 'done'), item('b', 'waiting', { progress: 0.4 }), item('c', 'queued')]);
   assert.equal(summary?.state, 'waiting');
   assert.equal(summary?.body, '2 files to upload');
+  assert.ok(Math.abs(summary!.progress - 1.4 / 3) < 1e-9, 'keeps how far it was');
 });

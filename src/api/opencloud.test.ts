@@ -267,6 +267,13 @@ describe('OpenCloudClient', () => {
     });
   });
 
+  test('a proxy that answers for a server that is away is no sign of life; any other answer is', async () => {
+    serve(new Response('Bad Gateway', { status: 502 }), new Response('', { status: 404 }));
+    const client = new OpenCloudClient(SERVER, tokens());
+    await assert.rejects(client.ping(), TypeError);
+    await client.ping();
+  });
+
   test('a read that hangs fails like a lost connection after 12 seconds', async () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     serve(() => new Promise<Response>(() => {}));

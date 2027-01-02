@@ -6,10 +6,9 @@ import { Alert, AppState, ToastAndroid } from 'react-native';
 
 import { copyFolderName } from '@/offline/offlineIndex';
 import { errorMessage, notifyChanged } from '@/store/data';
-import { isNetworkError } from '@/shared/network';
 import { parentPath, withoutTrailingSlash } from '@/shared/paths';
 import { type OpenedFile, openedFileKey, type FileStat, sendEdit, stillWatched, wasEdited } from './edits';
-import type { Client, Drive, Entry } from '@/api/types';
+import { canWorkLater, type Client, type Drive, type Entry } from '@/api/types';
 
 /**
  * Opening a file in another app with the right to change it, and sending what that app saved back
@@ -144,7 +143,7 @@ async function sendAll(client: Client) {
     try {
       await sendOne(client, record, now);
     } catch (e) {
-      if (isNetworkError(e)) return; // Next time the app comes to the front
+      if (canWorkLater(e)) return; // Next time the app comes to the front
       forget(record);
       Alert.alert(
         `Couldn't save ${record.name} to the server`,

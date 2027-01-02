@@ -15,7 +15,7 @@ export function uploadSummary(items: readonly UploadItem[]): UploadSummary | nul
   if (!items.length) return null;
   const failed = items.filter((i) => i.status === 'error');
   const finished = items.filter((i) => i.status === 'done').length + failed.length;
-  const current = items.find((i) => i.status === 'uploading');
+  const current = items.find((i) => i.status === 'uploading' || i.status === 'waiting');
   const progress = (finished + (current?.progress ?? 0)) / items.length;
 
   if (items.some((i) => i.status === 'waiting')) {

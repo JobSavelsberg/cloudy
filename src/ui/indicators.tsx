@@ -7,10 +7,20 @@ import { Button } from './buttons';
 import { Icon, Text } from './Text';
 import { useColors } from './theme';
 
-export function ProgressBar({ value, style, color }: { value: number; style?: ViewStyle; color?: ColorValue }) {
+export function ProgressBar({
+  value,
+  style,
+  color,
+  trackColor,
+}: {
+  value: number;
+  style?: ViewStyle;
+  color?: ColorValue;
+  trackColor?: ColorValue;
+}) {
   const colors = useColors();
   return (
-    <View style={[styles.track, { backgroundColor: colors.secondaryContainer }, style]}>
+    <View style={[styles.track, { backgroundColor: trackColor ?? colors.secondaryContainer }, style]}>
       <View
         style={[
           styles.fill,

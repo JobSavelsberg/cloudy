@@ -1,3 +1,5 @@
+import { isNetworkError } from '@/shared/network';
+
 export type DriveType = 'personal' | 'project' | 'virtual' | 'mountpoint' | (string & {});
 
 export interface Drive {
@@ -133,3 +135,10 @@ export class HttpError extends Error {
     this.status = status;
   }
 }
+
+/** What a proxy answers when the server behind it doesn't, e.g. while it restarts. */
+const SERVER_AWAY = new Set([502, 503, 504]);
+export const isServerAway = (status: number) => SERVER_AWAY.has(status);
+
+/** Whether it failed for lack of a connection or a server, so the same thing can work later. */
+export const canWorkLater = (e: unknown) => isNetworkError(e) || (e instanceof HttpError && isServerAway(e.status));
