@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useUploads } from '@/files/uploads';
+import { cancelUploads, clearFinishedUploads, retryUploads, useUploads } from '@/files/uploads';
 import { uploadSummary } from '@/files/uploadSummary';
 import { Button } from '@/ui/buttons';
 import { ProgressBar } from '@/ui/indicators';
@@ -11,15 +11,15 @@ import { useColors } from '@/ui/theme';
 /** Snackbar-style summary of running uploads. Renders nothing when idle. */
 export function UploadBar() {
   const colors = useColors();
-  const { items, clear, retry, cancel } = useUploads();
+  const items = useUploads();
   const allDone = items.length > 0 && items.every((i) => i.status === 'done');
 
   // Hide the "done" message after a few seconds if nothing failed.
   useEffect(() => {
     if (!allDone) return;
-    const t = setTimeout(clear, 3500);
+    const t = setTimeout(clearFinishedUploads, 3500);
     return () => clearTimeout(t);
-  }, [allDone, clear]);
+  }, [allDone]);
 
   const summary = uploadSummary(items);
   if (!summary) return null;
@@ -42,9 +42,9 @@ export function UploadBar() {
             </Text>
           ) : null}
         </View>
-        {isUnfinished ? button('Cancel', cancel) : null}
-        {state === 'failed' ? button('Retry', retry) : null}
-        {isUnfinished ? null : button('Dismiss', clear)}
+        {isUnfinished ? button('Cancel', cancelUploads) : null}
+        {state === 'failed' ? button('Retry', retryUploads) : null}
+        {isUnfinished ? null : button('Dismiss', clearFinishedUploads)}
       </View>
       {isUnfinished ? <ProgressBar value={progress} style={{ marginTop: 10 }} /> : null}
     </View>

@@ -9,7 +9,7 @@ import { useDrives } from '@/store/data';
 import { fileIcon, formatSize, countOf } from '@/shared/format';
 import { folderName } from '@/shared/paths';
 import { setPendingShare, usePendingShare } from '@/files/pendingShare';
-import { useUploads } from '@/files/uploads';
+import { upload } from '@/files/uploads';
 import { AppBar } from '@/ui/AppBar';
 import { Button } from '@/ui/buttons';
 import { Icon, Text } from '@/ui/Text';
@@ -20,7 +20,6 @@ export default function SaveScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const client = useClient();
-  const uploads = useUploads();
   const files = usePendingShare();
   const drives = useDrives(client);
   // Until the user picks a location, start in Personal, where most shared files go.
@@ -46,7 +45,7 @@ export default function SaveScreen() {
 
   const save = () => {
     if (!canWriteTo(location)) return;
-    uploads.enqueue(location.drive, path, files);
+    upload(location.drive, path, files);
     setPendingShare([]);
     router.replace({ pathname: '/browse', params: { driveId: location.drive.id, path } });
   };
