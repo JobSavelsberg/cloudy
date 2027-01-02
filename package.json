@@ -55,6 +55,7 @@
     "check": "prettier --check . && tsc --noEmit && expo lint && npm test",
     "e2e": "maestro test .maestro",
     "test": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\"",
+    "test:server": "node --import ./scripts/test-hooks.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"test/server/*.test.ts\"",
     "format": "prettier --write ."
   },
   "private": true,
