@@ -14,8 +14,17 @@ import {
   type UploadOptions,
   type User,
 } from './types';
+import { sha1 } from '../../modules/file-access';
 import { fetchFromServer, isNetworkError, requestError, withTimeout } from '@/shared/network';
-import { creationHeaders, firstPartSize, nextPartSize, sendPart, uploadedBytes, UploadGoneError } from './tus';
+import {
+  creationHeaders,
+  firstPartSize,
+  nextPartSize,
+  sendPart,
+  settledBytes,
+  UploadDamagedError,
+  UploadGoneError,
+} from './tus';
 import {
   PROPFIND_BODY,
   parseListing,
@@ -326,6 +335,7 @@ export class OpenCloudClient implements Client {
     maxPartSize: number,
     onProgress: Progress | undefined,
     { signal, session }: UploadOptions,
+    isSecondTry = false,
   ): Promise<void> {
     const path = joinPath(dir, file.name);
     const earlier = await this.findUpload(session?.url, drive, path, file.size, signal);
@@ -339,9 +349,15 @@ export class OpenCloudClient implements Client {
           beforeLast: () => this.assertFree(drive, path),
         });
       } catch (e) {
+        const isDamaged = e instanceof UploadDamagedError;
         // Of no more use: under another name, or from the start, it is another upload
-        if (e instanceof UploadGoneError || (e instanceof HttpError && e.status === 412)) session?.save(null);
-        throw e;
+        if (isDamaged || e instanceof UploadGoneError || (e instanceof HttpError && e.status === 412)) {
+          session?.save(null);
+        }
+        if (!isDamaged) throw e;
+        if (isSecondTry) throw new Error(`${file.name} arrived damaged on the server, twice. Try again later`);
+        const again = { signal, session: session && { ...session, url: null } };
+        return this.uploadInParts(drive, dir, file, maxPartSize, onProgress, again, true);
       }
     }
     session?.save(null);
@@ -358,7 +374,7 @@ export class OpenCloudClient implements Client {
   ): Promise<{ url: string; sent: number } | 'complete' | null> {
     if (!url || url === SENT_WHOLE) return null;
     try {
-      return { url, sent: await uploadedBytes(url, signal) };
+      return { url, sent: await settledBytes(url, signal) };
     } catch (e) {
       if (!(e instanceof UploadGoneError)) throw e;
       // It may be gone because it was complete, and only the answer got lost
@@ -373,7 +389,8 @@ export class OpenCloudClient implements Client {
     signal?: AbortSignal,
   ): Promise<string> {
     await this.assertFree(drive, joinPath(dir, file.name));
-    const res = await this.request(this.davUrl(drive, dir), { method: 'POST', headers: creationHeaders(file), signal });
+    const headers = creationHeaders({ ...file, sha1: await sha1(file.uri) });
+    const res = await this.request(this.davUrl(drive, dir), { method: 'POST', headers, signal });
     return new URL(res.headers.get('Location') ?? '', this.server).href;
   }
 
@@ -393,9 +410,16 @@ export class OpenCloudClient implements Client {
         handle.offset = sent;
         const bytes = await handle.readBytes(partSize);
         if (!bytes.length) throw new Error(`${file.name} changed while it was uploaded`);
-        if (sent + bytes.length >= file.size) await options.beforeLast();
+        const isLast = sent + bytes.length >= file.size;
+        if (isLast) await options.beforeLast();
         const start = Date.now();
-        sent = await sendPart(url, sent, bytes, options.signal);
+        try {
+          sent = await sendPart(url, sent, bytes, options.signal);
+        } catch (e) {
+          // Its answer when the checksum is wrong; it has thrown the file away then
+          if (isLast && e instanceof HttpError && e.status === 500) throw new UploadDamagedError(e.message);
+          throw e;
+        }
         partSize = nextPartSize(partSize, Date.now() - start, maxPartSize);
       }
     } finally {

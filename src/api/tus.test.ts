@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { File } from 'expo-file-system';
 
+import { sha1 } from '../../modules/file-access';
 import { OpenCloudClient, UPLOAD_IN_PARTS_FROM } from './opencloud';
-import { creationHeaders, nextPartSize } from './tus';
+import { creationHeaders, nextPartSize, settling } from './tus';
 import type { Drive } from './types';
 import { file as davFile, multistatus, ROOT } from './webdav.fixtures';
 
@@ -12,12 +13,14 @@ const SERVER = 'https://cloud.example.com';
 const drive: Drive = { id: 'abc$123', name: 'Personal', type: 'personal', webDavUrl: ROOT };
 const SIZE = UPLOAD_IN_PARTS_FROM + 1000;
 
+settling.waitMs = 0;
+
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-/** A server that takes uploads in parts, keeping what it got. */
+/** Like OpenCloud: whatever arrives is added to the end, and only the whole is checked, when complete. */
 function fakeServer() {
   const server = {
     supportsParts: true,
@@ -26,6 +29,9 @@ function fakeServer() {
     existing: null as { size: number } | null,
     exists: false,
     log: [] as string[],
+    checksum: '',
+    /** What is left of a part that was cut off: comes in after that many other requests. */
+    late: null as { bytes: string; after: number } | null,
     /** Runs before a part is taken; can throw to lose the connection. */
     beforePart: undefined as (() => void) | undefined,
     afterPart: undefined as (() => void) | undefined,
@@ -40,8 +46,10 @@ function fakeServer() {
       server.existing
         ? new Response(multistatus(davFile('/dav/spaces/abc%24123/big.bin', server.existing.size)), { status: 207 })
         : new Response('', { status: 404 }),
-    POST: () => {
+    POST: (_url, init) => {
       server.exists = true;
+      const metadata = (init.headers as Record<string, string>)['Upload-Metadata'];
+      server.checksum = Buffer.from(/checksum ([^,]+)/.exec(metadata)?.[1] ?? '', 'base64').toString();
       server.received = '';
       return new Response(null, { status: 201, headers: { Location: `${SERVER}/data/key-1` } });
     },
@@ -59,19 +67,31 @@ function fakeServer() {
       server.beforePart?.();
       const offset = Number((init.headers as Record<string, string>)['Upload-Offset']);
       if (offset !== server.received.length) return new Response(null, { status: 409 });
-      server.received += new TextDecoder().decode(init.body as Uint8Array);
-      if (server.received.length === SIZE) {
+      const part = new TextDecoder().decode(init.body as Uint8Array);
+      arriveLate(); // after the check of the offset, as nothing is locked
+      server.received += part;
+      if (offset + part.length === SIZE) {
         server.exists = false;
+        if (server.checksum && server.received !== content) {
+          return new Response(null, { status: 500 });
+        }
         server.existing = { size: SIZE };
       }
       server.afterPart?.();
-      return new Response(null, { status: 204, headers: { 'Upload-Offset': String(server.received.length) } });
+      return new Response(null, { status: 204, headers: { 'Upload-Offset': String(offset + part.length) } });
     },
+  };
+  const arriveLate = () => {
+    if (!server.late || server.late.after-- > 0) return;
+    server.received += server.late.bytes;
+    server.late = null;
   };
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
     if (method !== 'GET') server.log.push(method);
-    return answers[method](url, init);
+    const answer = answers[method](url, init);
+    if (method === 'HEAD') arriveLate();
+    return answer;
   }) as typeof fetch;
   return server;
 }
@@ -103,6 +123,7 @@ describe('uploading a big file in parts', () => {
     const server = fakeServer();
     const { run, session, progress } = newUpload();
     await run();
+    assert.equal(server.checksum, `sha1 ${await sha1(local.uri)}`);
     assert.equal(server.received === content, true);
     assert.deepEqual(server.log.slice(-2), ['PROPFIND', 'PATCH']);
     assert.equal(progress.at(-1), 1);
@@ -155,6 +176,55 @@ describe('uploading a big file in parts', () => {
     assert.equal(server.received === content, true);
   });
 
+  /** Cuts off the third part: the server gets the rest of it `after` that many answers. */
+  async function cutOff(server: ReturnType<typeof fakeServer>, run: () => Promise<void>, after: number) {
+    let parts = 0;
+    server.beforePart = () => ++parts === 3 && lost();
+    await assert.rejects(run(), TypeError);
+    server.beforePart = undefined;
+    server.log = [];
+    const from = server.received.length;
+    server.late = { bytes: content.slice(from, from + 1000), after };
+  }
+
+  test('goes on only once what was left of a cut off part has come in', async () => {
+    const server = fakeServer();
+    const { run } = newUpload();
+    await cutOff(server, run, 0);
+    await run();
+    assert.equal(server.received === content, true);
+    assert.equal(server.log.includes('POST'), false);
+  });
+
+  test('starts over when the rest of a cut off part came in between', async () => {
+    const server = fakeServer();
+    const { run, session } = newUpload();
+    await cutOff(server, run, 2);
+    await run();
+    assert.equal(server.log.filter((method) => method === 'POST').length, 1);
+    assert.equal(server.received === content, true);
+    assert.equal(session.url, null);
+  });
+
+  test('a file that is damaged at the end is refused and sent again, but not for ever', async () => {
+    const server = fakeServer();
+    const { run, session } = newUpload();
+    const damage = () => (server.received = `#${server.received.slice(1)}`);
+    let isDamaged = false;
+    server.afterPart = () => {
+      if (!isDamaged) damage();
+      isDamaged = true;
+    };
+    await run();
+    assert.equal(server.received === content, true);
+
+    server.existing = null;
+    server.afterPart = damage;
+    await assert.rejects(run(), /arrived damaged/);
+    assert.equal(server.existing, null);
+    assert.equal(session.url, null);
+  });
+
   test('never replaces a file that appeared meanwhile', async () => {
     const server = fakeServer();
     const { run, session } = newUpload();
@@ -201,7 +271,7 @@ describe('uploading a small file in one go', () => {
 });
 
 test('the file name reaches the server whatever is in it', () => {
-  const headers = creationHeaders({ name: 'Zoë’s 日本.pdf', mime: 'application/pdf', size: 3 });
+  const headers = creationHeaders({ name: 'Zoë’s 日本.pdf', mime: 'application/pdf', size: 3, sha1: '' });
   const encoded = /filename ([^,]+)/.exec(headers['Upload-Metadata'])![1];
   assert.equal(Buffer.from(encoded, 'base64').toString('utf8'), 'Zoë’s 日本.pdf');
 });
