@@ -17,7 +17,8 @@ src/
   api/          the `Client` interface: OpenCloud (Graph + WebDAV) and the demo server
   shared/       small helpers: formatting, paths, storage, network, config
   ui/           small Material 3 component kit and theme (dynamic colours)
-modules/        our own native code: file-access (lasting access to picked files)
+modules/        our own native code: file-access (lasting access to picked files), upload-service
+                (keeps uploading in the background, with a notification)
 plugins/        config plugins that change the generated Android project
 ```
 

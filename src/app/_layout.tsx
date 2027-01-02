@@ -12,11 +12,13 @@ import { useOfflineSync } from '@/offline/offlineSync';
 import { filesFromShareIntent } from '@/files/incoming';
 import { AuthProvider, useAuth } from '@/session/auth';
 import { setPendingShare } from '@/files/pendingShare';
-import { UploadsProvider } from '@/files/uploads';
+import { startUploadBackground } from '@/files/uploadNative';
+import { setUploadClient } from '@/files/uploads';
 import { DataProvider } from '@/store/data';
 import { staticColors, useColors, useIsDark } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
+startUploadBackground();
 
 // Two schemes on purpose: cloudy:// for the app's own links, oc:// for the OIDC redirect.
 // Left in, this dev-only warning's banner also covers the "Try it with demo data" button.
@@ -42,18 +44,13 @@ export default function RootLayout() {
 }
 
 function Root() {
-  const { client } = useAuth();
-  return (
-    <UploadsProvider client={client}>
-      <Screens />
-    </UploadsProvider>
-  );
-}
-
-function Screens() {
   const { status, client } = useAuth();
   useSendEdits(client);
   useOfflineSync(client);
+  // Without a cleanup: when Cloudy is swiped away the uploads go on
+  useEffect(() => {
+    if (status !== 'loading') setUploadClient(client);
+  }, [status, client]);
   const dark = useIsDark();
   const colors = useColors();
   const base = dark ? DarkTheme : DefaultTheme;

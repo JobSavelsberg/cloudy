@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.jobsavelsberg.uploadservice'
+version = '1.0.0' // Expo wants one; it isn't used
+
+android {
+  namespace 'com.jobsavelsberg.uploadservice'
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
