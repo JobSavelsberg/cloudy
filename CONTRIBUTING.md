@@ -22,6 +22,29 @@ releases, so uninstall one before installing the other.
 The demo data is only there in development and in the UI test build, not in releases. For a release build
 with it (as `npm run e2e` needs), set `EXPO_PUBLIC_DEMO=1` while building.
 
+### Testing against a real server
+
+`npm run test:server` runs the app's own client against an OpenCloud server: signing in, the trash bin,
+moving between spaces, uploading. Run it after changing `src/api`, and for a new OpenCloud version. It is
+not part of `npm run check`. Use a throwaway server, with the
+[OpenCloud binary](https://github.com/opencloud-eu/opencloud/releases), in an empty folder outside this
+repository:
+
+```sh
+export OC_BASE_DATA_PATH=$PWD/data OC_CONFIG_DIR=$PWD/config OC_INSECURE=true OC_URL=https://localhost:9200
+IDM_ADMIN_PASSWORD=test-password opencloud init
+opencloud server
+```
+
+Then, here:
+
+```sh
+CLOUDY_TEST_PASSWORD=test-password NODE_TLS_REJECT_UNAUTHORIZED=0 npm run test:server
+```
+
+`NODE_TLS_REJECT_UNAUTHORIZED=0` accepts the server's self-signed certificate. `CLOUDY_TEST_SERVER` and
+`CLOUDY_TEST_USER` choose another server or account (default: `https://localhost:9200` and `admin`).
+
 Add packages with `npx expo install`, which picks versions that match the Expo SDK (it needs
 api.expo.dev; offline, use `EXPO_OFFLINE=1 npx expo install`). Expo APIs change between SDK
 releases, so check the docs for the SDK in `package.json`
