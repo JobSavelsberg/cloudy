@@ -1,8 +1,14 @@
 import { hasCachedInside, isFileCached } from './cached';
 import { type FirstDownload, hasOfflineInside, offlineState } from './offline';
 import { type OfflineIndex, offlineKey } from './offlineIndex';
+import type { IconName } from '@/shared/format';
 import { hasSavedListing } from '@/store/data';
 import type { Client, Drive, Entry } from '@/api/types';
+
+/** Why a download isn't running. Without a connection it has the same icon as the other messages about that. */
+export type Waiting = { icon: IconName; text: string };
+const FOR_CONNECTION: Waiting = { icon: 'cloud-off-outline', text: 'Waiting for a connection' };
+const TO_DOWNLOAD: Waiting = { icon: 'pause', text: 'Waiting to download' };
 
 /** What a file or folder in a list shows about being kept on the phone. */
 export type ItemStatus = {
@@ -15,7 +21,7 @@ export type ItemStatus = {
   /** 0..1 while it was asked for and isn't complete yet. */
   progress?: number;
   /** What an unfinished download waits for, if it isn't running. */
-  waiting?: string;
+  waiting?: Waiting;
 };
 
 export function itemStatus(
@@ -37,7 +43,7 @@ export function itemStatus(
 
   const download = downloads[offlineKey(client.server, drive.id, entry)];
   const progress = download?.progress ?? 0;
-  if (isDisconnected) return { ...status, progress, waiting: 'Waiting for a connection' };
-  if (!download?.isRunning) return { ...status, progress, waiting: 'Waiting to download' };
+  if (isDisconnected) return { ...status, progress, waiting: FOR_CONNECTION };
+  if (!download?.isRunning) return { ...status, progress, waiting: TO_DOWNLOAD };
   return { ...status, progress };
 }

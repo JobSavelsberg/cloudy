@@ -3,9 +3,8 @@ import { Alert } from 'react-native';
 
 import { isUnfinished, keepOffline, type SyncFailure, syncAll, syncListing } from './offline';
 import { offlineKey } from './offlineIndex';
-import { isNetworkError } from '@/shared/network';
 import { checkConnection, errorMessage, isDisconnected, onConnectionChange, onListing } from '@/store/data';
-import type { Client, Drive, Entry } from '@/api/types';
+import { canWorkLater, type Client, type Drive, type Entry } from '@/api/types';
 
 /** How long to wait before trying again while there is a connection; the last one repeats. */
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 5 * 60_000];
@@ -85,7 +84,7 @@ export class OfflineSync {
     if (this.isStopped) return;
     for (const { key, name, error } of failures) {
       // Without a key it was about the folder or spaces around it: worth another try as well
-      if (!key || isNetworkError(error)) this.tryAgainLater();
+      if (!key || canWorkLater(error)) this.tryAgainLater();
       // The server refused, or the phone is full: trying again soon won't help. It stays wanted, for the next start
       else if (isUnfinished(key) && !this.reported.has(key)) {
         this.reported.add(key);

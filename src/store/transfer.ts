@@ -8,7 +8,8 @@ const STALL_MS = 3_000;
  * Runs a download or upload as part of the app's connection state. On a dead connection it just
  * hangs, and Android can't tell (see connection.ts), so silence makes it check: a slow server
  * answers that and it goes on; without an answer the whole app is disconnected, and
- * every transfer stops at once with a network error.
+ * every transfer stops at once with a network error. Bytes that go through prove the connection is
+ * there: a check that got no answer meanwhile only means it is busy.
  */
 export async function transfer<T>(
   client: Client,
@@ -37,6 +38,7 @@ export async function transfer<T>(
   const report: Progress = (value) => {
     if (isDone) return;
     lastBytes = Date.now();
+    noteConnection();
     watch();
     onProgress?.(value);
   };

@@ -7,6 +7,7 @@ import {
   type Entry,
   HttpError,
   type ImageSource,
+  isServerAway,
   type LocalFile,
   type Progress,
   type SearchResult,
@@ -15,7 +16,7 @@ import {
   type User,
 } from './types';
 import { sha1 } from '../../modules/file-access';
-import { fetchFromServer, isNetworkError, requestError, withTimeout } from '@/shared/network';
+import { fetchFromServer, isNetworkError, NetworkError, requestError, withTimeout } from '@/shared/network';
 import {
   creationHeaders,
   firstPartSize,
@@ -151,11 +152,12 @@ export class OpenCloudClient implements Client {
   }
 
   async ping(): Promise<void> {
-    // Any answer will do, also an error: it only has to be there. Needs no token, so nothing else can hang
-    await withTimeout(
+    // Any answer of its own will do, also an error: it only has to be there. Needs no token, so nothing else can hang
+    const { status } = await withTimeout(
       (signal) => fetchFromServer(`${this.server}/status.php`, { method: 'HEAD', signal }),
       PING_TIMEOUT_MS,
     );
+    if (isServerAway(status)) throw new NetworkError(`HTTP ${status}`);
   }
 
   async me(): Promise<User> {

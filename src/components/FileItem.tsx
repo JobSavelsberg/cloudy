@@ -3,6 +3,7 @@ import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
 
 import { fileColor, fileIcon, formatDate, formatSize } from '@/shared/format';
 import type { Entry, ImageSource } from '@/api/types';
+import type { Waiting } from '@/offline/itemStatus';
 import { RemoteImage } from './RemoteImage';
 import { IconButton } from '@/ui/buttons';
 import { ProgressRing } from '@/ui/indicators';
@@ -15,8 +16,8 @@ type Props = {
   thumb: ImageSource | null;
   /** Download progress 0..1 while the file is being fetched for opening. */
   progress?: number;
-  /** Set while the download can't go on: what it waits for. Pauses the ring, and shows in a row. */
-  waiting?: string;
+  /** Set while the download can't go on: what it waits for. Its icon goes in the ring, its text in a row. */
+  waiting?: Waiting;
   /** Kept on the phone with "Keep on this phone": a download-circle badge. */
   offline?: boolean;
   /** No connection, and not on the phone: greyed out. */
@@ -94,8 +95,8 @@ export function FileThumbnail({
   colorized: boolean;
   /** 0..1 while downloading: a ring over the thumbnail. */
   progress?: number;
-  /** Set while the download can't go on, and what it waits for: pauses the ring. */
-  waiting?: string;
+  /** Set while the download can't go on, and what it waits for: its icon goes in the ring. */
+  waiting?: Waiting;
   /** Kept on the phone: a download-circle badge in the corner (Material's "download for offline"). */
   offline?: boolean;
   /** On a selected item, whose background is the folder colour: folders switch to the file colour to stand out. */
@@ -165,11 +166,11 @@ function OfflineBadge({ large }: { large: boolean }) {
   );
 }
 
-/** The ring over a thumbnail while its file or folder downloads, with a pause icon while it can't go on. */
-function DownloadOverlay({ progress, waiting, large }: { progress: number; waiting?: string; large: boolean }) {
+/** The ring over a thumbnail while its file or folder downloads, with an icon while it can't go on. */
+function DownloadOverlay({ progress, waiting, large }: { progress: number; waiting?: Waiting; large: boolean }) {
   // Fixed dark scrim and white ring: they sit on photos as well as icons, in both themes
   return (
-    <View style={[StyleSheet.absoluteFill, styles.scrim]} accessibilityLabel={waiting}>
+    <View style={[StyleSheet.absoluteFill, styles.scrim]} accessibilityLabel={waiting?.text}>
       <ProgressRing
         value={progress}
         size={large ? 56 : 26}
@@ -179,7 +180,7 @@ function DownloadOverlay({ progress, waiting, large }: { progress: number; waiti
       />
       {waiting ? (
         <View style={[StyleSheet.absoluteFill, styles.pause]} testID="download-paused">
-          <Icon name="pause" size={large ? 28 : 14} color="#fff" />
+          <Icon name={waiting.icon} size={large ? 28 : 14} color="#fff" />
         </View>
       ) : null}
     </View>
@@ -213,7 +214,7 @@ export const FileRow = memo(function FileRow({
   const colors = useColors();
   const sizes = SIZES[compact ? 'compact' : 'comfortable'];
   const longPress = onLongPress ?? onMenu;
-  const details = waiting ?? note ?? subtitle(entry, showSize, showModified);
+  const details = waiting?.text ?? note ?? subtitle(entry, showSize, showModified);
   return (
     <View
       style={[

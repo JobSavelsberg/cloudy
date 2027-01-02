@@ -200,6 +200,20 @@ describe('UploadQueue', () => {
     assert.equal(server.resumed.at(-2), 'upload-of-a');
   });
 
+  test('waits for a server that is away behind a proxy, which answers in its place', async () => {
+    const server = fakeServer();
+    const { queue, states } = newQueue(server.client);
+    let tries = 0;
+    server.beforeUpload = () => {
+      if (++tries < 3) throw new HttpError(502, 'Bad Gateway');
+    };
+    await queue.enqueue(drive, '/', [file('a')]);
+    assert.deepEqual(states(), ['a: waiting']);
+    await wait(40);
+    assert.deepEqual(server.uploaded, ['/a']);
+    assert.deepEqual(states(), ['a: done']);
+  });
+
   test('goes on after a restart', async () => {
     const server = fakeServer();
     server.isDown = true;

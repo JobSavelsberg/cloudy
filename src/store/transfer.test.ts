@@ -77,6 +77,26 @@ describe('transfer', () => {
     assert.equal(server.pings, 0);
   });
 
+  test('goes on when a check got no answer while bytes went through: a busy connection is not a dead one', async () => {
+    const busy = {
+      async ping() {
+        await wait(60);
+        throw new TypeError('Network request timed out');
+      },
+    } as unknown as Client;
+    const other = transfer(busy, undefined, () => wait(160).then(() => 'download'), 5);
+    const upload = async (report: Progress) => {
+      for (const p of [0.25, 0.5, 0.75, 1]) {
+        await wait(35);
+        report(p);
+      }
+      return 'upload';
+    };
+    assert.equal(await transfer(busy, undefined, upload, 5), 'upload');
+    assert.equal(isDisconnected(), false);
+    await other.catch(() => {}); // nothing goes through any more, so this one may be given up
+  });
+
   test('goes on while bytes come in, though another request failed', async () => {
     const server = fakeServer();
     const work = async (report: Progress) => {
