@@ -124,6 +124,7 @@ export class UploadQueue {
   }
 
   private save() {
+    if (this.isStopped) return; // the list is the next queue's now
     // Failed ones too: they are tried again at the next start
     this.store.save(this.client.server, [...this.jobs, ...this.failed]);
   }

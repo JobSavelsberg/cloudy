@@ -16,9 +16,11 @@ registerHooks({
     if (specifier in stubs) return { url: stubs[specifier], shortCircuit: true };
     if (specifier.startsWith('@/')) specifier = src + specifier.slice(2);
     if ((specifier.startsWith('.') || specifier.startsWith(src)) && !/\.[cm]?[jt]sx?$/.test(specifier)) {
-      try {
-        return next(`${specifier}.ts`, context);
-      } catch {}
+      for (const ending of ['.ts', '/index.ts']) {
+        try {
+          return next(specifier + ending, context);
+        } catch {}
+      }
     }
     return next(specifier, context);
   },

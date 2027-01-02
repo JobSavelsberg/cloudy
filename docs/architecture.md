@@ -41,5 +41,6 @@ load in Node, so tests get small stand-ins for `react-native` and `expo-file-sys
 - `/dav/spaces/trash-bin/{id}`: `PROPFIND` lists the trash bin, `MOVE` restores,
   `DELETE` purges
 
-Uploads are a single `PUT`, so very large files (several GB) are better uploaded from a
-desktop client for now.
+Files over 4 MB are uploaded in parts with tus, so they can go on where they stopped; smaller
+ones in a single `PUT`. The server doesn't protect parts against getting mixed up, so every
+upload in parts has the checksum of the whole file (see `src/api/tus.ts`).
